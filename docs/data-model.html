@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datenmodell – Bürgerverein-Verwaltung</title>
+<style>
+  :root { --bg:#fff; --fg:#1d1f23; --muted:#5b6170; --line:#d6d9e0; --head:#f2f4f8; --acc:#2457c5; --own:#2457c5; --ref:#b4552a; --hist:#2f8a4c; --plan:#fff6d6; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#16181d; --fg:#e6e8ec; --muted:#9aa1ad; --line:#353a45; --head:#20242c; --acc:#7aa2ff; --own:#7aa2ff; --ref:#f0a070; --hist:#6fcf8f; --plan:#3a3420; } }
+  body { background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, "Segoe UI", sans-serif; margin:0; padding:0 16px 48px; }
+  main { max-width:1100px; margin:0 auto; }
+  h1 { font-size:1.6rem; margin:24px 0 4px; } h2 { margin-top:36px; border-bottom:1px solid var(--line); padding-bottom:4px; } h3 { margin-top:24px; }
+  .note { background:var(--plan); padding:10px 14px; border-radius:6px; }
+  table { border-collapse:collapse; width:100%; margin:8px 0 16px; font-size:14px; }
+  th, td { border:1px solid var(--line); padding:4px 8px; text-align:left; vertical-align:top; }
+  th { background:var(--head); }
+  code { font-family:Consolas, monospace; font-size:13px; }
+  .wrap { overflow-x:auto; }
+  svg text { fill:var(--fg); font:12px system-ui, sans-serif; }
+  svg .box { fill:var(--head); stroke:var(--line); }
+  .own { stroke:var(--own); } .ref { stroke:var(--ref); } .hist { stroke:var(--hist); }
+  .legend span { display:inline-block; width:22px; height:3px; vertical-align:middle; margin:0 4px 0 12px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Datenmodell – Bürgerverein-Verwaltung</h1>
+<p>Stand 19.11.2026</p>
+<p class="note"><strong>Neu erzeugen, sobald sich das Modell ändert.</strong> Sobald Code existiert, wird diese Datei aus den Typen in <code>src/logic/</code> abgeleitet, nicht aus dem Gedächtnis.</p>
+
+<h2>1. Grundprinzip: jeder Wert hat Gültigkeiten</h2>
+<p>Jedes fachliche Feld (in den Tabellen unten mit ⏱ markiert) ist eine Liste von <strong>Einträgen</strong>. Der Stand zu einem Stichtag wird berechnet.</p>
+<table>
+<tr><th>Feld</th><th>Typ</th><th>Pflicht</th><th>Bedeutung</th></tr>
+<tr><td><code>wert</code></td><td>je nach Feld</td><td>ja</td><td>der Wert (auch „leer“ als bewusster Wert)</td></tr>
+<tr><td><code>gueltigAb</code></td><td>Datum</td><td></td><td>fachlich gültig ab; leer = unbekannt/seit jeher</td></tr>
+<tr><td><code>gueltigBis</code></td><td>Datum</td><td></td><td>fachlich gültig bis; leer = offen</td></tr>
+<tr><td><code>erfasstAm</code></td><td>Zeitpunkt (Serverzeit, sonst Gerätezeit)</td><td>ja</td><td>wann eingetragen</td></tr>
+<tr><td><code>erfasstVon</code></td><td>Benutzer-ID</td><td></td><td>wer eingetragen hat; leer bei SPG-Daten (unbekannt)</td></tr>
+<tr><td><code>geraet</code></td><td>Geräte-ID</td><td></td><td>auf welchem Gerät</td></tr>
+<tr><td><code>quelle</code></td><td><code>app | spg-stand | spg-protokoll | werkseinstellung</code></td><td>ja</td><td>Herkunft</td></tr>
+<tr><td><code>geschwaerzt</code></td><td><code>true</code></td><td></td><td>Z6: Wert entfernt (Art. 17, Vorgang <code>schwaerzen</code>); dann ist <code>wert</code> = <code>null</code>, Daten und Urheber bleiben. Die Person trägt dazu das Feld <code>geschwaerztAm</code></td></tr>
+</table>
+
+<h2>2. Objekte</h2>
+
+<h3>Person</h3>
+<table><tr><th>Feld</th><th>Typ</th><th>Pflicht</th><th>Bedeutung</th></tr>
+<tr><td><code>id</code></td><td>UUID</td><td>ja</td><td></td></tr>
+<tr><td><code>art</code> ⏱</td><td><code>natuerlich | organisation</code></td><td>ja</td><td>SPG-Anrede „Firma“/„Verein“ → Organisation</td></tr>
+<tr><td><code>anrede</code> ⏱</td><td>Text</td><td></td><td></td></tr>
+<tr><td><code>titel</code> ⏱</td><td>Text</td><td></td><td></td></tr>
+<tr><td><code>vorname</code> ⏱, <code>nachname</code> ⏱</td><td>Text</td><td>Nachname ja</td><td></td></tr>
+<tr><td><code>geburtsdatum</code> ⏱</td><td>Datum</td><td></td><td>Grundlage der Geburtstagsliste</td></tr>
+<tr><td><code>geschlecht</code> ⏱</td><td>Schlüssel</td><td></td><td></td></tr>
+<tr><td><code>briefanrede</code> ⏱</td><td>Text</td><td></td><td>abweichende Briefanrede</td></tr>
+<tr><td><code>notiz</code> ⏱</td><td>Text</td><td></td><td></td></tr>
+<tr><td><code>spgMitgliedId</code></td><td>Text</td><td></td><td>Herkunft beim Import (zur Zuordnung von Dokumenten)</td></tr>
+</table>
+
+<h3>Anschrift</h3>
+<table><tr><th>Feld</th><th>Typ</th><th>Pflicht</th><th>Bedeutung</th></tr>
+<tr><td><code>id</code>, <code>personId</code></td><td>UUID</td><td>ja</td><td></td></tr>
+<tr><td><code>art</code></td><td><code>haupt | post</code></td><td>ja</td><td>Post = abweichende Postanschrift</td></tr>
+<tr><td><code>zusatz</code> ⏱, <code>strasse</code> ⏱, <code>hausnummer</code> ⏱, <code>plz</code> ⏱, <code>ort</code> ⏱, <code>land</code> ⏱, <code>postfach</code> ⏱</td><td>Text</td><td></td><td></td></tr>
+</table>
+
+<h3>Kontakt</h3>
+<table><tr><th>Feld</th><th>Typ</th><th>Pflicht</th><th>Bedeutung</th></tr>
+<tr><td><code>id</code>, <code>personId</code></td><td>UUID</td><td>ja</td><td></td></tr>
+<tr><td><code>art</code></td><td><code>telefon | telefonDienst | mobil | fax | email | homepage</code></td><td>ja</td><td></td></tr>
+<tr><td><code>wert</code> ⏱</td><td>Text</td><td>ja</td><td></td></tr>
+</table>
+
+<h3>Mitgliedschaft</h3>
+<table><tr><th>Feld</th><th>Typ</th><th>Pflicht</th><th>Bedeutung</th></tr>
+<tr><td><code>id</code></td><td>UUID</td><td>ja</td><td></td></tr>
+<tr><td><code>mitgliedsnummer</code> ⏱</td><td>Text</td><td>ja</td><td>aus SPG übernommen; Nummernwechsel sind Änderungen</td></tr>
+<tr><td><code>art</code> ⏱</td><td>Schlüssel <code>einzel | familie | …</code></td><td>ja</td><td></td></tr>
+<tr><td><code>eintritt</code> ⏱, <code>kuendigungAm</code> ⏱, <code>kuendigungsgrund</code> ⏱, <code>austritt</code> ⏱</td><td>Datum / Schlüssel</td><td>Eintritt ja</td><td></td></tr>
+<tr><td><code>zahlerPersonId</code> ⏱</td><td>UUID</td><td></td><td>wer zahlt (Familie: einer)</td></tr>
+</table>
+
+<h3>Teilnahme (Person in einer Mitgliedschaft)</h3>
+<table><tr><th>Feld</th><th>Typ</th><th>Pflicht</th><th>Bedeutung</th></tr>
+<tr><td><code>id</code>, <code>mitgliedschaftId</code>, <code>personId</code></td><td>UUID</td><td>ja</td><td></td></tr>
+<tr><td><code>rolle</code> ⏱</td><td>Schlüssel <code>haupt | partner | kind | …</code></td><td>ja</td><td></td></tr>
+<tr><td>Gültigkeit</td><td>über die Einträge von <code>rolle</code></td><td></td><td>Ein- und Austritt der Person in der Familie</td></tr>
+</table>
+
+<h3>Beitragszuordnung</h3>
+<table><tr><th>Feld</th><th>Typ</th><th>Pflicht</th><th>Bedeutung</th></tr>
+<tr><td><code>id</code>, <code>mitgliedschaftId</code></td><td>UUID</td><td>ja</td><td></td></tr>
+<tr><td><code>beitragsartId</code> ⏱, <code>zahlweise</code> ⏱, <code>zahlart</code> ⏱</td><td>Bezug / Schlüssel</td><td>ja</td><td></td></tr>
+<tr><td><code>status</code> ⏱</td><td>Schlüssel</td><td></td><td>aus SPG <code>StatusID</code> (Bedeutung offen)</td></tr>
+<tr><td><code>erhebungAb</code> ⏱, <code>ermaessigungBis</code> ⏱</td><td>Datum</td><td></td><td></td></tr>
+</table>
+
+<h3>Abteilung · Beitragsart · Beitragssatz</h3>
+<table><tr><th>Objekt</th><th>Felder</th><th>Bedeutung</th></tr>
+<tr><td>Abteilung</td><td><code>id</code>, <code>bezeichnung</code> ⏱</td><td>SPG: 1 Abteilung</td></tr>
+<tr><td>Beitragsart</td><td><code>id</code>, <code>abteilungId</code>, <code>bezeichnung</code> ⏱, <code>mitgliedschaftsart</code></td><td>z. B. Einzel, Familie, ermäßigt</td></tr>
+<tr><td>Beitragssatz</td><td><code>beitragsartId</code>, <code>zahlweise</code>, <code>betrag</code> ⏱</td><td>Betrag mit Gültigkeit (SPG kennt keine)</td></tr>
+</table>
+
+<h3>Bankverbindung · SEPA-Mandat</h3>
+<table><tr><th>Objekt</th><th>Felder</th><th>Bedeutung</th></tr>
+<tr><td>Bankverbindung</td><td><code>id</code>, <code>personId</code>, <code>iban</code> ⏱, <code>bic</code> ⏱, <code>lautetAuf</code> ⏱ (<code>Mitglied | Mitglied und Partner | Partner | anderer</code>), <code>kontoinhaberName</code> ⏱</td><td>Schuldnername in der pain.008 und in der Vorabankündigung (<code>schuldnerName</code>, GLD-12, Entscheidung 10 vom 28.11.2026): bei <code>lautetAuf = anderer</code> oder <code>Partner</code> der eingetragene <code>kontoinhaberName</code> – fehlt er, wird nicht eingezogen (<code>SCHULDNER_NAME_FEHLT</code>); bei <code>Mitglied und Partner</code> der eingetragene Name, sonst die Person; sonst der Name der Person der Bankverbindung.</td></tr>
+<tr><td>SEPA-Mandat</td><td><code>id</code>, <code>bankverbindungId</code>, <code>mitgliedschaftId</code>, <code>referenz</code> ⏱, <code>datum</code> ⏱, <code>folge</code> ⏱ (<code>erst | folge</code>), <code>widerrufenAm</code> ⏱, <code>beendetAm</code> (Tag, Seite „Mandate“), <code>ruecklastschriftAm</code> (Tag der Rücklastschrift; leerer Text = Markierung aufgehoben, frühere Einträge bleiben), <code>letzteLastschrift</code> (Tag, nur von einem Importmodul)</td><td>SPG: Mandatsreferenz + Datum + Ausführungskennzeichen. Ein Mandat mit <code>beendetAm</code> ≤ Ausführungstag wird übergangen (<code>MANDAT_BEENDET</code>); ein markiertes, nicht beendetes Mandat sperrt den Einzug der ganzen Mitgliedschaft (<code>MANDAT_RUECKLASTSCHRIFT</code>, auch kein älteres Mandat), sie wird gemahnt (Entscheidungen 8 und 9). Nutzung für die 36-Monats-Frist nur echte Lastschriften: Vermerke (<code>bisherEingezogen</code>), <code>letzteLastschrift</code>, sonst das Mandatsdatum; Zahlungen zählen nicht (GLD-14, Entscheidung 11)</td></tr>
+</table>
+
+<h3>Ehrung · Dokument · Zusatzfeld</h3>
+<table><tr><th>Objekt</th><th>Felder</th><th>Bedeutung</th></tr>
+<tr><td>Ehrung</td><td><code>id</code>, <code>personId</code>, <code>ehrungsart</code> ⏱, <code>datum</code> ⏱</td><td>SPG: „Jubilare“, Ehrungsart „GS“ (= Geburtstag in der Vereinszeitschrift erwähnt)</td></tr>
+<tr><td>Dokument</td><td><code>id</code>, <code>personId</code>, <code>typ</code> ⏱ (<code>beitritt | kuendigung | austritt | rechnung | mandat | sonstiges</code>), <code>datum</code> ⏱, <code>datei</code>, <code>quelle</code></td><td>Datei verschlüsselt außerhalb des Webverzeichnisses</td></tr>
+<tr><td>Zusatzfeld-Definition</td><td><code>id</code>, <code>bezeichnung</code> ⏱, <code>typ</code></td><td>ersetzt SPG-Benutzerfelder</td></tr>
+<tr><td>Zusatzfeld-Wert</td><td><code>definitionId</code>, <code>personId</code>, <code>wert</code> ⏱</td><td></td></tr>
+</table>
+
+<h3>Beitragskonto · Lastschriftlauf</h3>
+<table><tr><th>Objekt</th><th>Felder</th><th>Bedeutung</th></tr>
+<tr><td>Kontobuchung</td><td><code>id</code>, <code>mitgliedschaftId</code>, <code>datum</code>, <code>art</code> (<code>soll | gebuehr | vortrag | zahlung | zahlungGebuehr | stornoSoll</code>), <code>betragCent</code>, <code>text</code>, <code>laufId</code>, <code>endeZuEndeId</code> (optional: End-to-End-Referenz der Lastschrift aus dem Kontoauszug), <code>ruecklastschriftVon</code> (optional: Storno und Bankgebühr einer gebuchten Rücklastschrift tragen deren Referenz)</td><td>Buchungen werden nicht geändert, nur storniert. Eine Zahlung mit <code>endeZuEndeId</code> deckt genau den vermerkten Posten mit dieser Referenz</td></tr>
+<tr><td>Lastschriftlauf</td><td><code>id</code>, <code>datum</code>, <code>ausfuehrung</code>, <code>summe</code>, <code>anzahl</code>, <code>datei</code> (pain.008)</td><td></td></tr>
+<tr><td>Lastschriftposition</td><td><code>laufId</code>, <code>mitgliedschaftId</code>, <code>mandatId</code>, <code>betrag</code>, <code>verwendungszweck</code></td><td>IBAN/Mandat zum Zeitpunkt des Laufs festgehalten</td></tr>
+<tr><td>Vermerkter Einzug (<code>einzug</code>, so umgesetzt)</td><td><code>ausfuehrungsdatum</code>, <code>dateiname</code>, <code>summeCent</code>, <code>mitgliedschaften</code> (JSON-Liste <code>{m, mandat, cent, seq, e2e?}</code>, <code>e2e</code> = End-to-End-Referenz des Postens in der Datei, höchstens 35 Zeichen, seit 28.11.2026), <code>stichtag</code> (Stichtag des Laufs, seit 28.11.2026), je Freigabe <code>frei_&lt;n&gt;</code> = <code>true</code> und je gebuchter Rücklastschrift <code>zurueck_&lt;n&gt;</code> = Tag der Rücklastschrift für den n-ten Posten der Liste, ab 0 gezählt (optional; die Kennung der Mitgliedschaft enthält <code>:</code> und darf deshalb nicht im Feldnamen stehen)</td><td>Vermerkte Beträge werden nicht erneut eingezogen, bis sie bezahlt, freigegeben oder als Rücklastschrift gebucht sind (Entscheidung „Einzug“ vom 28.11.2026). Sicher zugeordnet wird eine Zahlung nur über die End-to-End-Referenz: sie deckt genau den Posten mit dieser Referenz; eine Zahlung mit der Referenz eines freigegebenen Postens deckt keinen anderen. Eine Zahlung ohne bekannte Referenz deckt nach einer vorsichtigen Regel (im Zweifel zurückhalten, nie doppelt einziehen): nur ab dem Ausführungsdatum, älteste Vermerke zuerst, und zuerst Forderungen, die nach dem Stichtag des ältesten offenen Vermerks entstanden und in keinem späteren Vermerk sind (ein späterer Vermerk nimmt seine an seinem Stichtag heraus); Vermerke ohne <code>stichtag</code> (älter) rechnen ab dem Ausführungsdatum. Stornierte Zahlungen zählen nicht, ein Storno erst ab seinem Buchungstag. Wer und wann: im Eintrag des Felds. Ein freigegebener oder zurückgekommener Posten zählt nur als Mandatsnutzung, wenn eine nicht stornierte Zahlung für ihn steht. Referenzschema: <code>BV-&lt;Mitgliedsnummer&gt;-&lt;JJJJMMTT Ausführung&gt;</code>, ab dem zweiten Vermerk der Mitgliedschaft <code>-&lt;n&gt;</code>; eine Referenz, die in einem wartenden Posten steht, lehnt <code>einzugVermerken</code> ab. Ein Vermerk läuft nie von selbst aus; ist ein Posten mehr als <code>VERMERK_ALT_TAGE</code> = 56 Tage nach dem Ausführungsdatum noch offen, zeigt die Seite ihn als „alt, bitte prüfen“ (<code>vermerkAlt(ausfuehrungsdatum, heute)</code>). Im Abgleich trägt der Vorgang je Mitgliedschaft den Eindeutigkeitsschlüssel <code>einzug-posten:&lt;mitgliedschaftId&gt;:&lt;n&gt;</code> (n = bisherige Vermerke mit ihr, freigegebene mitgezählt): vermerken zwei Geräte ohne gegenseitiges Wissen dasselbe Mitglied, wird der zweite Vorgang ein Vorschlag. Keine Buchung.</td></tr>
+</table>
+
+<h3>Änderung · Vorschlag (Abgleich)</h3>
+<table><tr><th>Feld</th><th>Typ</th><th>Pflicht</th><th>Bedeutung</th></tr>
+<tr><td><code>id</code></td><td>UUID</td><td>ja</td><td></td></tr>
+<tr><td><code>objekt</code>, <code>objektId</code>, <code>feld</code></td><td>Text / UUID</td><td>ja</td><td>was geändert wurde</td></tr>
+<tr><td><code>vorher</code>, <code>nachher</code></td><td>Liste von Einträgen</td><td>ja</td><td><strong>vollständiger</strong> Zustand des Felds mit allen Gültigkeiten</td></tr>
+<tr><td><code>erfasstAm</code>, <code>erfasstVon</code>, <code>geraet</code>, <code>grund</code>, <code>quelle</code></td><td></td><td></td><td></td></tr>
+<tr><td><code>status</code></td><td><code>angewendet | vorschlag | verworfen</code></td><td>ja</td><td>Vorschlag = nach Offline-Arbeit, <strong>nicht anwendbar</strong> bis bestätigt</td></tr>
+<tr><td><code>bestaetigtVon</code>, <code>bestaetigtAm</code>, <code>vorschlagId</code></td><td></td><td></td><td>bei Übernahme eines (ggf. bearbeiteten) Vorschlags</td></tr>
+</table>
+
+<h3>Verein · Benutzer · Gerät · Schlüssellisten</h3>
+<table><tr><th>Objekt</th><th>Felder</th><th>Bedeutung</th></tr>
+<tr><td>Verein</td><td><code>name</code> ⏱, Anschrift ⏱, <code>glaeubigerId</code> ⏱, Bankkonto ⏱</td><td>aus SPG <code>tbl_Verein</code> (ohne Passwörter/Schlüssel)</td></tr>
+<tr><td>Benutzer</td><td><code>id</code>, <code>personId</code>, <code>anmeldename</code></td><td>persönliche Anmeldung</td></tr>
+<tr><td>Gerät</td><td><code>id</code>, <code>benutzerId</code>, <code>name</code>, <code>angemeldetSeit</code>, <code>letzterKontakt</code>, <code>gesperrt</code></td><td></td></tr>
+<tr><td>Schlüsselliste</td><td><code>liste</code>, <code>code</code>, <code>bezeichnung</code> ⏱, <code>sortierung</code></td><td>Zahlweise, Zahlart, Kündigungsgrund, Ehrungsart, Geschlecht, Rolle, Mitgliedschaftsart – Daten, nicht Code</td></tr>
+</table>
+
+<h2>3. Beziehungen</h2>
+<p class="legend"><span style="background:var(--own)"></span>gehört zu <span style="background:var(--ref)"></span>verweist auf <span style="background:var(--hist)"></span>Protokoll</p>
+<div class="wrap">
+<svg viewBox="0 0 1040 520" width="1040" height="520" role="img" aria-label="Beziehungen der Objekte">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#888"/></marker></defs>
+  <g fill="none" stroke-width="2" marker-end="url(#a)">
+    <path class="own" d="M150,95 L150,145"/>
+    <path class="own" d="M95,95 L60,145"/>
+    <path class="own" d="M205,95 L260,145"/>
+    <path class="own" d="M350,80 L245,80"/>
+    <path class="own" d="M520,80 L460,80"/>
+    <path class="ref" d="M520,95 L520,150"/>
+    <path class="ref" d="M640,165 L715,165"/>
+    <path class="ref" d="M790,140 L790,95"/>
+    <path class="own" d="M410,95 L410,245"/>
+    <path class="ref" d="M410,295 L300,345"/>
+    <path class="own" d="M245,370 L150,95"/>
+    <path class="own" d="M520,270 L460,270"/>
+    <path class="own" d="M555,95 L620,245"/>
+    <path class="own" d="M780,270 L715,270"/>
+    <path class="ref" d="M840,295 L620,295"/>
+    <path class="own" d="M80,295 L120,95"/>
+    <path class="own" d="M80,390 L110,95"/>
+    <path class="own" d="M960,270 L960,190"/>
+    <path class="hist" d="M900,440 L560,440"/>
+    <path class="ref" d="M715,288 L780,288"/>
+  </g>
+  <g>
+    <rect class="box" x="90" y="50" width="155" height="45" rx="6"/><text x="105" y="77">Person</text>
+    <rect class="box" x="10" y="145" width="110" height="40" rx="6"/><text x="22" y="170">Anschrift</text>
+    <rect class="box" x="130" y="145" width="90" height="40" rx="6"/><text x="142" y="170">Kontakt</text>
+    <rect class="box" x="230" y="145" width="100" height="40" rx="6"/><text x="242" y="170">Ehrung</text>
+    <rect class="box" x="350" y="55" width="110" height="40" rx="6"/><text x="362" y="80">Teilnahme</text>
+    <rect class="box" x="520" y="50" width="150" height="45" rx="6"/><text x="532" y="77">Mitgliedschaft</text>
+    <rect class="box" x="455" y="150" width="185" height="40" rx="6"/><text x="467" y="175">Beitragszuordnung</text>
+    <rect class="box" x="715" y="140" width="130" height="50" rx="6"/><text x="727" y="170">Beitragsart</text>
+    <rect class="box" x="715" y="50" width="150" height="45" rx="6"/><text x="727" y="77">Beitragssatz</text>
+    <rect class="box" x="890" y="140" width="140" height="50" rx="6"/><text x="902" y="170">Abteilung</text>
+    <rect class="box" x="350" y="245" width="140" height="50" rx="6"/><text x="362" y="275">Bankverbindung</text>
+    <rect class="box" x="200" y="345" width="130" height="45" rx="6"/><text x="212" y="372">SEPA-Mandat</text>
+    <rect class="box" x="520" y="245" width="195" height="50" rx="6"/><text x="532" y="275">Kontobuchung</text>
+    <rect class="box" x="780" y="245" width="160" height="50" rx="6"/><text x="792" y="275">Lastschriftlauf</text>
+    <rect class="box" x="840" y="300" width="190" height="40" rx="6"/><text x="852" y="325">Lastschriftposition</text>
+    <rect class="box" x="10" y="250" width="140" height="45" rx="6"/><text x="22" y="277">Dokument</text>
+    <rect class="box" x="10" y="390" width="160" height="45" rx="6"/><text x="22" y="417">Zusatzfeld-Wert</text>
+    <rect class="box" x="900" y="415" width="130" height="50" rx="6"/><text x="912" y="445">Änderung</text>
+    <rect class="box" x="400" y="415" width="160" height="50" rx="6"/><text x="412" y="437">alle Objekte</text><text x="412" y="455">(jedes ⏱-Feld)</text>
+  </g>
+</svg>
+</div>
+
+<table>
+<tr><th>Von</th><th>Feld</th><th>Nach</th><th>Kardinalität</th></tr>
+<tr><td>Anschrift</td><td><code>personId</code></td><td>Person</td><td>n : 1</td></tr>
+<tr><td>Kontakt</td><td><code>personId</code></td><td>Person</td><td>n : 1</td></tr>
+<tr><td>Ehrung</td><td><code>personId</code></td><td>Person</td><td>n : 1</td></tr>
+<tr><td>Dokument</td><td><code>personId</code></td><td>Person</td><td>n : 1</td></tr>
+<tr><td>Zusatzfeld-Wert</td><td><code>personId</code>, <code>definitionId</code></td><td>Person, Zusatzfeld-Definition</td><td>n : 1</td></tr>
+<tr><td>Teilnahme</td><td><code>personId</code></td><td>Person</td><td>n : 1</td></tr>
+<tr><td>Teilnahme</td><td><code>mitgliedschaftId</code></td><td>Mitgliedschaft</td><td>n : 1 (Familie: mehrere)</td></tr>
+<tr><td>Mitgliedschaft</td><td><code>zahlerPersonId</code></td><td>Person</td><td>n : 1</td></tr>
+<tr><td>Beitragszuordnung</td><td><code>mitgliedschaftId</code></td><td>Mitgliedschaft</td><td>n : 1</td></tr>
+<tr><td>Beitragszuordnung</td><td><code>beitragsartId</code></td><td>Beitragsart</td><td>n : 1</td></tr>
+<tr><td>Beitragsart</td><td><code>abteilungId</code></td><td>Abteilung</td><td>n : 1</td></tr>
+<tr><td>Beitragssatz</td><td><code>beitragsartId</code></td><td>Beitragsart</td><td>n : 1</td></tr>
+<tr><td>Bankverbindung</td><td><code>personId</code></td><td>Person</td><td>n : 1</td></tr>
+<tr><td>SEPA-Mandat</td><td><code>bankverbindungId</code></td><td>Bankverbindung</td><td>n : 1</td></tr>
+<tr><td>SEPA-Mandat</td><td><code>mitgliedschaftId</code></td><td>Mitgliedschaft</td><td>n : 1</td></tr>
+<tr><td>Kontobuchung</td><td><code>mitgliedschaftId</code></td><td>Mitgliedschaft</td><td>n : 1</td></tr>
+<tr><td>Kontobuchung</td><td><code>laufId</code></td><td>Lastschriftlauf</td><td>n : 0..1</td></tr>
+<tr><td>Lastschriftposition</td><td><code>laufId</code>, <code>mandatId</code></td><td>Lastschriftlauf, SEPA-Mandat</td><td>n : 1</td></tr>
+<tr><td>Vermerkter Einzug</td><td><code>mitgliedschaften[].m</code> (auch über <code>frei_&lt;n&gt;</code>)</td><td>Mitgliedschaft</td><td>n : m</td></tr>
+<tr><td>Vermerkter Einzug</td><td><code>mitgliedschaften[].mandat</code></td><td>SEPA-Mandat</td><td>n : m</td></tr>
+<tr><td>Kontobuchung</td><td><code>endeZuEndeId</code>, <code>ruecklastschriftVon</code></td><td>Posten eines vermerkten Einzugs (<code>mitgliedschaften[].e2e</code>)</td><td>n : 0..1</td></tr>
+<tr><td>Benutzer</td><td><code>personId</code></td><td>Person</td><td>1 : 0..1</td></tr>
+<tr><td>Gerät</td><td><code>benutzerId</code></td><td>Benutzer</td><td>n : 1</td></tr>
+<tr><td>Änderung</td><td><code>objekt</code>, <code>objektId</code>, <code>feld</code></td><td>jedes Objekt</td><td>n : 1</td></tr>
+<tr><td>Änderung</td><td><code>erfasstVon</code>, <code>bestaetigtVon</code>, <code>geraet</code></td><td>Benutzer, Gerät</td><td>n : 0..1</td></tr>
+<tr><td>Änderung</td><td><code>vorschlagId</code></td><td>Änderung (Vorschlag)</td><td>0..1 : 1</td></tr>
+</table>
+
+<h2>4. Methoden (reine Logik in <code>src/logic/</code>)</h2>
+<table>
+<tr><th>Funktion</th><th>Zweck</th></tr>
+<tr><td><code>wertAm(eintraege, stichtag)</code></td><td>gültigen Wert eines Felds zu einem Stichtag</td></tr>
+<tr><td><code>standAm(bestand, stichtag)</code></td><td>Stand aller Objekte zu einem Stichtag</td></tr>
+<tr><td><code>aendern(bestand, objekt, feld, nachher, wer, geraet)</code></td><td>Änderung mit vorher/nachher erzeugen und anwenden; lehnt einen Feldnamen ab, der kein einfacher Bezeichner ist (<code>istFeldname</code>: <code>[A-Za-z][A-Za-z0-9_]{0,63}</code>, dieselbe Regel wie in der Austauschdatei)</td></tr>
+<tr><td><code>vorschlagPruefen(bestand, vorschlag)</code></td><td>vorher / jetzt / vorgeschlagen gegenüberstellen</td></tr>
+<tr><td><code>vorschlagBestaetigen(bestand, vorschlag, bearbeitet, wer)</code></td><td>(bearbeiteten) Vorschlag als neue Änderung übernehmen</td></tr>
+<tr><td><code>vorschlagVerwerfen(bestand, vorschlag, wer)</code></td><td>Vorschlag verwerfen (bleibt im Protokoll)</td></tr>
+<tr><td><code>spgAbbilden(auszug)</code></td><td>SPG-Auszug → Bestand + Prüfprotokoll + Vergleichsliste</td></tr>
+<tr><td><code>pseudoSpgErzeugen(startwert)</code></td><td>erfundenen SPG-Auszug erzeugen (Werkseinstellung, Tests)</td></tr>
+<tr><td><code>einzugAusBestand(bestand, tag, optionen)</code></td><td>Lastschriftlauf: offener Saldo abzüglich vermerkter, unbezahlter Beträge; Ausgeschlossene und Zurückgehaltene mit Grund</td></tr>
+<tr><td><code>mitErstellzeit(einzug, erstelltAm)</code></td><td>Erstellzeit der Datei setzen, <code>MsgId</code> = <code>BV</code> + Ziffern der Zeit, <code>PmtInfId</code> = <code>MsgId-Sequenz</code>: jede geladene Datei hat eigene Kennungen</td></tr>
+<tr><td><code>einzugVermerken(bestand, neu, lauf, angaben, wer)</code></td><td>Lauf als eingezogen vermerken, mit den End-to-End-Referenzen der Posten und dem Stichtag (<code>lauf.stichtag</code>); die Seite vermerkt den Lauf der zuletzt geladenen Datei</td></tr>
+<tr><td><code>endeZuEndeId(nummer, ausfuehrung, n)</code></td><td>Referenz eines Postens (siehe Vermerkter Einzug), höchstens 35 Zeichen, die Nummer wird gekürzt</td></tr>
+<tr><td><code>einziehbarAm(bestand, mitgliedschaftId, tag)</code></td><td>zieht die Lastschrift die Mitgliedschaft am Tag wirklich ein (aktiv, Zahlart <code>s</code>, kein markiertes Mandat, ein Mandat besteht jede Prüfung)? Der Mahnlauf gibt nur dann „bitte den Einzug abwarten“, sonst wird gemahnt; das Mahnschreiben nennt das Mandat nur dann (GLD-5, Entscheidung 8)</td></tr>
+<tr><td><code>schuldnerName(bank, halter, tag)</code> · <code>letzteNutzung(mandat, bisher, tag)</code></td><td>Name des Kontoinhabers (GLD-12); letzte Nutzung eines Mandats (GLD-14), auch auf der Seite „Mandate“</td></tr>
+<tr><td><code>ruecklastschriftFinden(bestand, e2e)</code> · <code>ruecklastschriftZeile(bestand, zeile)</code> · <code>ruecklastschriftBuchen(bestand, neu, r, wer)</code> (<code>lastschrift/ruecklastschrift.ts</code>)</td><td>Rücklastschrift nur über die Referenz: findet den Posten (wartender zuerst) und die Zahlung mit der Referenz, sonst einen Grund (dann wird nichts gebucht). Buchen in einem Zug: Storno der Zahlung, Bankgebühr als <code>gebuehr</code> (aus dem Auszug, <code>CamtZeile.gebuehrCent</code>, sonst eingetippt; 0 = keine), <code>zurueck_&lt;n&gt;</code> am Vermerk, <code>ruecklastschriftAm</code> am Mandat; einmal je Referenz (im Abgleich Schlüssel <code>ruecklastschrift:&lt;Referenz&gt;</code>, atomar). Recht: „Rückstände“ (<code>ruecklastschrift-buchen</code>), das die beiden Felder auch schreiben darf</td></tr>
+<tr><td><code>mandatBeenden(bestand, neu, mandatId, ab, wer)</code> · <code>ruecklastschriftMarkeAufheben(bestand, neu, mandatId, wer)</code></td><td>Seite „Mandate“, Recht „Mandate“ (<code>mandat-beenden</code>, <code>mandat-markierung-aufheben</code>): Mandat ab einem Tag beenden (nur einmal) bzw. die Markierung einer Rücklastschrift aufheben; beide hängen einen Eintrag an</td></tr>
+<tr><td><code>erefAus(zweck)</code> · <code>kontoauszugLesen</code> (Referenz)</td><td>die End-to-End-Referenz einer CSV-Zeile: Spalte „Kundenreferenz (End-to-End)“ (auch „End-to-End-Referenz“, „EREF“), sonst <code>EREF+…</code> im Verwendungszweck; nicht Teil des Zeilenschlüssels. <code>zahlungenZuordnen</code> schlägt bei einer Referenz eines vermerkten Postens dessen Mitgliedschaft sicher vor (Grund <code>lastschrift</code>)</td></tr>
+<tr><td><code>einzugStaende(bestand, tag)</code> · <code>offeneVermerke(bestand, tag)</code></td><td>je Posten bezahlt / offen / freigegeben</td></tr>
+<tr><td><code>vermerkAlt(ausfuehrungsdatum, heute)</code> · <code>verlaufAufbereiten(bestand, tag, heute)</code></td><td>Vermerk älter als 8 Wochen (<code>VERMERK_ALT_TAGE</code>); Einzugsverlauf für die Seite, alte offene Posten mit „alt, bitte prüfen“</td></tr>
+<tr><td><code>einzugFreigeben(bestand, neu, einzugId, mitgliedschaftIds, wer)</code></td><td>vermerkte Beträge wieder freigeben (Recht wie Vermerken)</td></tr>
+<tr><td><code>freigebbarePosten(bestand)</code></td><td>Posten, die eine Freigabe jetzt annimmt (<code>einzugId|mitgliedschaftId</code>, mit allen bekannten Zahlungen gerechnet wie <code>einzugFreigeben</code>); nur für sie zeigt die Seite den Knopf, auch bei einem Stichtag in der Vergangenheit</td></tr>
+<tr><td><code>mahnschreibenFuer(bestand, mahnungIds, tag)</code> → <code>{ briefe, uebersprungen }</code></td><td>Mahnschreiben eines Laufs; wer inzwischen bezahlt hat, bekommt keins und steht mit Grund in <code>uebersprungen</code></td></tr>
+<tr><td><code>auszugText(bytes)</code> · <code>auszugLesen(name, text)</code></td><td>Kontoauszug-Datei erst streng als UTF-8, sonst als Windows-1252 lesen; dann camt.053 oder CSV</td></tr>
+<tr><td><code>abtrennen</code> · <code>umhaengen</code> · <code>personenZusammenfuehren</code></td><td>Eigene Beitragszuordnungen einer Person ziehen mit (<code>zuordnungenMitnehmen</code>): Kopie ab dem Stichtag mit dem geplanten Ende des Originals, Original endet am Vortag; bei der Zusammenführung wechselt <code>bezug.personId</code> auf die behaltene Person</td></tr>
+<tr><td><code>stornoPaare(buchungen, tag)</code></td><td>stornierte Zahlung und ihr Storno (bis zum Tag) fallen beim Verrechnen gemeinsam weg (<code>aeltesteOffene</code>, <code>offenePosten</code>): die Forderung behält ihr Alter und ihre Mahnstufe</td></tr>
+<tr><td><code>artBeenden(bestand, neu, art, bis, wer)</code></td><td>Dokumentart nach <code>bis</code> nicht mehr anbieten; eine Art, die erst ab dem Folgetag gilt (heute angelegt), wird aus der Liste genommen (das Protokoll behält sie)</td></tr>
+<tr><td><code>beitragsartBeenden</code> · <code>beitragszuordnungBeenden</code> · <code>geplantesEnde(objekt, tag)</code></td><td>letzter Tag in Kraft; ein Ende vor dem Beginn wird als solches gemeldet; <code>geplantesEnde</code> liefert ein schon eingetragenes Ende (die Seiten zeigen es, <code>BeitragsartZeile.endetAm</code>)</td></tr>
+<tr><td><code>wertText(objektart, feld, wert)</code> · <code>FeldAnsicht.text</code></td><td>Wert im Mitglieddetail in Klartext: ja/nein, TT.MM.JJJJ, Codes mit Namen (Art, Geschlecht, Zahlart, Zahlweise), geplantes Ende „(bis …)“; unbekannte Codes bleiben, wie sie sind</td></tr>
+<tr><td><code>seitenRechtUmschalten(alt, spalte, an)</code></td><td>ein Häkchen der Rechtetabelle: „schreiben“ an setzt „lesen“, „lesen“ aus nimmt „schreiben“, nur „schreiben“ aus behält „lesen“</td></tr>
+<tr><td><code>bearbeitungAnwenden(vorgeschlagen, werte, urheber, feldname?)</code></td><td>bearbeiteten Vorschlag zur Eintragsliste machen; ein ungültiges oder halbes Datum und eine unklare Zahl in einem Zahlfeld (nach <code>zahlfeldLesen(feldname, …)</code>) kommen als <code>{ fehler }</code> zurück statt zu werfen</td></tr>
+<tr><td><code>betragParsen(text)</code> · <code>betragEingabeLesen(text, untergrenze)</code> · <code>jahresbetragLesen(text)</code> (<code>modell/betrag.ts</code>)</td><td>der eine Leser für jeden eingetippten oder aus einer CSV gelesenen Betrag, in Cent, ohne Gleitkomma: deutsch (<code>1.000</code> = 1.000 €, <code>1.000,50</code>, <code>12,5</code>), mit Dezimalpunkt wie in Bankdateien (<code>12.50</code>, <code>1,234.56</code>), Vorzeichen vorn oder Minus hinten, <code>€</code>/<code>EUR</code> vorn oder hinten, Leerzeichen nur als Tausendergruppen. Was zwei Beträge meinen kann (<code>1,000</code>, <code>1.00.0</code>) oder mehr als zwei Nachkommastellen hat, wird abgelehnt; <code>betragEingabeLesen</code> nennt den Grund auf Deutsch und prüft die Untergrenze (<code>keine | nichtNegativ | positiv</code>); <code>jahresbetragLesen</code> liefert den Jahresbetrag einer Beitragsart in Euro (<code>betragJahr</code>) oder wirft <code>EintragFehler</code> (R12-1). Benutzt von „Beitragsarten“, „Mahnvorlagen“, „Zahlung erfassen“, dem Filter „ab Betrag“, dem Konfigurator (<code>betragInCent</code>) und dem Kontoauszug-CSV; camt.053 liest weiter streng <code>1234.56</code></td></tr>
+<tr><td><code>zahlParsen(text)</code> · <code>zahlfeldLesen(feld, text)</code></td><td>Zahlfelder in den Feldeditoren (Mitglieddetail, Vereinsdaten) und in bearbeiteten Vorschlägen: Felder auf <code>…Cent</code> nur ganze Zahlen, <code>betragJahr</code> als Betrag, sonst ganze Zahl oder Dezimalkomma (ein gespeichertes <code>12.5</code> geht auch); ein Punkt vor genau drei Ziffern ist mehrdeutig und wird mit <code>EintragFehler</code> abgelehnt, ebenso ein Text – ein Zahlfeld wird nie still zu Text. Leer bleibt leer (R12-1)</td></tr>
+<tr><td><code>kontakteMitOffenem(kontakte, art, offen)</code></td><td>beim Anlegen einen getippten, nicht übernommenen Kontakt mitnehmen</td></tr>
+<tr><td><code>benutzerAnlegenAblauf(o)</code></td><td>Benutzer im Verein, dann auf diesem Gerät anlegen; scheitert der zweite Teil: Fehler, Eingaben bleiben, ein zweiter Versuch wiederholt nur diesen Teil</td></tr>
+<tr><td><code>beimServer(ausgang, kennung)</code></td><td>hat der Server einen eigenen Vorgang (Eingangsnummer)? Erst dann löscht die Maschine einen aufgenommenen Vorschlag am Server</td></tr>
+<tr><td><code>ungesendetZahl(ausstehend, ausgang)</code> · <code>istUngesendet(status)</code></td><td>wie viele eigene ausstehende Vorgänge noch keine Eingangsnummer haben (<code>Maschine.status().ungesendet</code>, <code>BetriebStatus.ungesendet</code>); nur dann gibt die Schreibsperre nicht zurück. Was der Server schon hat, das Gerät aber noch nicht zurückgeholt hat, zählt nicht. Vor der ersten Runde zählt jeder ausstehende Vorgang</td></tr>
+<tr><td><code>einzugTagOk(tag)</code> · <code>ausfuehrungVorschlag(stichtag, vorlauf)</code></td><td>Seite „Einzug“: nur echte Tage ab 1900 gehen an den Bankkalender; ein halb getipptes Jahr („0002-…“) gibt keinen Vorschlag, statt die Seite abstürzen zu lassen</td></tr>
+<tr><td><code>bestandSchreiben(neu)</code> (Oberfläche, <code>ui/aenderung.ts</code>)</td><td>der einzige Weg, den Bestand zu ändern: erfüllt sich erst, wenn die Änderung gespeichert bzw. als Vorgang notiert ist, und lehnt mit dem Grund ab. Ohne Abgleich nimmt <code>ablegenMitRuecknahme</code> eine nicht gespeicherte Änderung aus dem Speicher zurück (kein Doppeltes beim erneuten Versuch); kam schon eine weitere Änderung, bleibt sie und wird mit dieser gespeichert – nur wenn jede spätere auf ihr aufbaut (<code>bautAuf(neu, alt)</code>: das Protokoll von <code>alt</code> steckt ganz in <code>neu</code>); ein Laden, eine Übernahme oder ein früher gebauter Bestand ist ein Bruch, dann heißt die Meldung „neu laden und prüfen“ (<code>SPAETER_ERSETZT</code>, R5B-4). Scheitert in <code>bestandSpeichern</code> nach dem Kopf nur das Entfernen alter Blöcke, gilt das Speichern als gelungen; der nächste Lauf räumt sie ab (R5B-5). <code>schreibenMit</code> liefert das Ergebnis einer Änderung erst nach dem Speichern</td></tr>
+<tr><td><code>hauptanschriftenAm(bestand, tag)</code> · <code>hauptanschriftAm(bestand, personId, tag)</code></td><td>Hauptanschrift je Person am Tag für Mitgliederliste und Auswertungen: nur eine Anschrift mit einem am Tag gültigen Wert zählt; die SPG-Anschrift hat Vorrang, solange sie gilt, sonst die zuletzt begonnene (MIT-5)</td></tr>
+<tr><td><code>auswertungAusfuehren(bestand, definition, tag)</code> · <code>alsText(t)</code> · <code>alsCsv(t)</code></td><td>Filter, Sortierung, Gruppen und Summen einer Auswertung. Bei einer Textspalte heißt „ist gleich“ mit leerem Wert „ist leer“, „ist nicht gleich“ mit leerem Wert „ist nicht leer“ (R10-A); die Gruppenspalte wird in der Richtung ihres eigenen Sortierschlüssels sortiert, ohne einen aufsteigend (R10-B). Text und CSV haben in Summenzeilen eine Zelle je Spalte, die Beschriftung steht in der ersten, wenn dort keine Summe steht (R9-1)</td></tr>
+<tr><td>Auswertung „Buchungen“ · Spalte „Saldo“</td><td>eine Buchung der Mitgliedschaft (ohne <code>bezug.personId</code>) nennt Nummer der Mitgliedschaft und Hauptmitglied (MIT-6); der Saldo rechnet mit <code>saldoCent</code> wie das Mitglieddetail (MIT-13)</td></tr>
+<tr><td><code>abtrennen</code> (Nummer, Mandat)</td><td>die SPG-Nummer der Person nur, wenn keine Mitgliedschaft sie schon trägt, sonst <code>naechsteMitgliedsnummer</code> (MIT-10); kopiert nur Mandate mit am Vortag gültiger Referenz und teilt die Referenz am Stichtag (<code>teilenAm(feld, ab, wer)</code>): die Kopie trägt sie erst ab dem Stichtag, eine schon vorgemerkte spätere Referenz geht mit der Kopie, das Original endet am Vortag; eine Referenz, die schon am Vortag endet, bleibt, wie sie ist, und das Mandat wird nicht kopiert (MIT-15, R5A-1 bis R5A-3). Mandate aus <code>mandatAnlegen</code> haben kein <code>bezug.personId</code> und werden deshalb nie mitgenommen</td></tr>
+<tr><td><code>bestandPruefen</code> (Mandat außerhalb seiner Referenz)</td><td>vor dem Beginn des ersten und nach dem Ende des letzten Referenzeintrags gilt ein Mandat nicht: seine Pflichtfelder fehlen dann nicht (eine abgetrennte Kopie vor dem Stichtag, das Original danach, R5A-3)</td></tr>
+<tr><td><code>hauptmitgliedWechseln</code> (Ende)</td><td>die neue Rolle behält ein schon vorgemerktes Ende der Teilnahme; ein Hinweis nennt den Tag (MIT-12)</td></tr>
+<tr><td><code>einwilligungWiderrufen(bestand, neu, id, am, wer)</code></td><td>ein Widerruf am Tag der Einwilligung (oder vor ihrem Beginn) gilt: der Eintrag wird zu „nicht erteilt“ an seinem ersten Tag, die Einwilligung hat nie gegolten; eine neue Einwilligung ist danach möglich (NEU-G)</td></tr>
+<tr><td><code>personenOhneTeilnahme(bestand, tag)</code></td><td>Personen ohne jede Teilnahme (nur Zahler, Kontoinhaber, zusammengeführt, ohne Bezug), mit Grund; sie werden nie Löschkandidat und stehen deshalb gesondert auf der Seite „Datenschutz“ (MIT-14)</td></tr>
+<tr><td><code>auskunftErstellen</code> (Zahler, Mahnungen, Dokumente)</td><td>nimmt auch Mitgliedschaften, die die Person nur zahlt (oder zahlte), und den Verlauf der Mahnungen auf (MIT-11), bis zur Entscheidung des Inhabers aber nur, wenn nie eine andere Person Zahler war: ein früherer Zahler bekommt weder Mitgliedschaft noch Mandat, Zahlungen oder Mahnungen des späteren Zahlers; eigene Mandate (an der eigenen Bankverbindung) bleiben (R5A-4); Dokumente nach der Zuordnung am Tag (<code>zugeordnetPerson</code>), ebenso beim Anonymisieren und Zusammenführen (MIT-16)</td></tr>
+<tr><td><code>laufVorschau</code> (Fälligkeitstag, teilweise gedeckt)</td><td>jede Rate wird an ihrem Fälligkeitstag (1. des Monats) beurteilt: Mitgliedschaft aktiv, Zuordnung zählt, Zahlweise und Satz dieses Tages; der Stichtag der Einstellung wird nur vermerkt (GLD-6, Entscheidung 13). Ist von einer Rate nur ein Teil der Monate schon gebucht, kommt sie mit „teilweise schon gebucht … bitte von Hand buchen“ in <code>nichtZuordenbar</code>; ein Monat, in dem eine Zuordnung zählt, den aber keine Rate deckt (Eintritt oder Wechsel der Zahlweise im Jahr), mit „… Monate ohne Rate …, nicht anteilig berechnet“ (GLD-16, Entscheidung 12)</td></tr>
+<tr><td><code>kontoauszugLesen(csv)</code> (Soll/Haben)</td><td>eine Spalte „Soll/Haben“ bzw. „S/H“ gibt dem Betrag das Vorzeichen (<code>S</code> Ausgang, <code>H</code> Eingang, anderes wird mit der Zeile abgelehnt); getrennte Spalten „Soll“ und „Haben“ werden verrechnet, beide gefüllt wird abgelehnt (GLD-18)</td></tr>
+<tr><td><code>leseFreigegeben(antwort)</code></td><td>Antwort auf das Freigeben der Schreibsperre; <code>war = false</code>: der Server hielt sie nicht mehr</td></tr>
+<tr><td><code>darf(benutzer, aktion, objekt)</code> · <code>darfAktion(bestand, benutzer, aktion, tag, objekt)</code></td><td>zentrale Rechteprüfung: ohne vergebene Rechte „ja“, sonst nach dem Schreibrecht der Seiten in <code>AKTION_SEITE</code> (<code>rechte/aktionen.ts</code>); eine unbekannte Aktion wird abgelehnt. Die Seite „Abgleich“ verlangt ihr Schreibrecht zum Einlesen einer Datei (<code>abgleich-einlesen</code>) und zum Vertrauen eines Geräts (<code>geraet-vertrauen</code>, UI-14)</td></tr>
+<tr><td><code>darfMitgliedOeffnen(bestand, benutzer, tag)</code> · <code>mitgliedOeffnen(bestand, benutzer, personId, tag)</code> · <code>offenesMitglied(bestand, benutzer, tag, personId?)</code> (<code>rechte/mitgliedOeffnen.ts</code>)</td><td>die eine Regel für das Mitgliedsdetail (Entscheidung des Inhabers 28.11.2026, UI-2/UI-18): es gehört zur Seite <code>MITGLIED_SEITE</code> = „Mitglieder“ und wird nur gebaut, wenn der Benutzer sie am Tag lesen darf (ohne vergebene Rechte: ja). <code>mitgliedOeffnen</code> liefert <code>kein-recht</code> (vor jeder Suche nach der Person), <code>nicht-gefunden</code> oder <code>ok</code> mit dem Detail; <code>offenesMitglied</code> verwirft ein von einer Seite gemerktes offenes Mitglied ohne das Recht. Die Seiten „Rückstände“, „Mandate“ und „Einzug“ („Zahlart nachtragen“) bieten „Mitglied öffnen“ nur mit diesem Recht an; im Detail gilt das Schreibrecht von „Mitglieder“, nicht das der Seite, von der es geöffnet wurde</td></tr>
+<tr><td><code>passphraseWiederholtPruefen(neu, wiederholt)</code></td><td>eine gesetzte Passphrase (erster Benutzer, Start-Passphrase ersetzen, eigene ändern) wird zweimal eingegeben; ungleich ergibt den Fehlertext (UI-9)</td></tr>
+<tr><td><code>entwurfGeaendert(entwurf, basis)</code></td><td>Konfigurator: weicht der Entwurf vom zuletzt geladenen oder gespeicherten ab, fragt das Laden eines anderen bzw. der Quellenwechsel vorher (UI-26)</td></tr>
+<tr><td>Anwenden eines Vorgangs (geschwärzter Teil)</td><td>ein als geschwärzt markierter Teil der Art „feld“ muss ein reines Skelett sein (jeder Eintrag in <code>vorher</code> und <code>nachher</code> mit <code>geschwaerzt: true</code> und <code>wert: null</code>), sonst wird der Vorgang mit <code>GESCHWAERZT_MIT_WERTEN</code> abgelehnt (ABG-7); Verlaufsteile behalten ihre nicht geschwärzten Zeilen und werden so nicht geprüft</td></tr>
+<tr><td><code>abweichendeAbgelehnt(ergebnisse, abweichend)</code></td><td>eigene ausstehende Vorgänge, unter deren Nummer der Server einen anderen Inhalt hat (<code>ausstehendBereinigen(...).abweichend</code>), bekommen in „Meine Änderungen“ „abgelehnt“ mit <code>ABWEICHEND_GRUND</code> statt des Ausgangs des fremden Vorgangs (ABG-10)</td></tr>
+<tr><td><code>dateienZuGross(bytes)</code> · <code>SICHERUNG_DATEIEN_MAX_BYTES</code></td><td>eine Sicherung mit Dokumentdateien geht bis 250 MB Dateien; darüber die Meldung mit „Bitte ohne Dateien sichern“, <code>sicherungVerschluesseln</code> lehnt vor jedem Kodieren ab (SPE-6). Das Format <code>bv-sicherung:1</code> bleibt</td></tr>
+<tr><td><code>gebrauchteDokumentKennungen(stand, tag)</code></td><td>Dateien der am Tag geltenden Dokumente; nur deren Fehlen meldet „Sicherung speichern“ (SPE-8). Die Datei eines entfernten oder anonymisierten Dokuments wurde absichtlich freigegeben und ist keine Lücke (R5B-2)</td></tr>
+<tr><td><code>Maschine.bestaetigt()</code> · <code>nachAnnahmeFreigeben(maschine, kennungen, tag, freigeben, melden)</code></td><td>mit Abgleich gibt das Anonymisieren die Dokumentdateien erst frei, wenn der bestätigte Bestand (ohne eigene ausstehende Vorgänge) sie nicht mehr braucht; ist nichts mehr ausstehend und die Datei weiter gebraucht (abgelehnt, Vorschlag), bleibt sie (R5B-1). Ohne Abgleich sofort nach dem Speichern (NEU-B)</td></tr>
+<tr><td><code>Maschine.stellen</code> (Gerät nicht aufgenommen)</td><td>kennt die Sicht (bestätigter Bestand mit den eigenen ausstehenden Vorgängen) das eigene Gerät nicht, wird nichts erzeugt (<code>NichtAufgenommen</code>); die Schlüsselpflege der Runde übergeht ein solches Gerät (ABG-9)</td></tr>
+<tr><td>Löschmarke <code>geraet:geloeschtWegenSperre</code></td><td><code>{ zeit, anlass, fertig? }</code>: <code>fertig: true</code> steht, sobald alles gelöscht ist (<code>loeschungFertig</code>); die Prüfung jede Minute führt nur eine nicht fertige Löschung zu Ende, damit das Wiederbefüllen nicht erneut gelöscht wird; eine Sperre durch den Verein löscht weiter (SPE-2). Liegt bei fertiger Marke wieder ein Schlüsselbund vor (Wiederbefüllen läuft oder wurde abgebrochen), wird die Frist ab dem letzten Kontakt weiter bewertet; das Wiederbefüllen vermerkt seine Anmeldung am Server als Kontakt, bevor es etwas einrichtet; läuft die Frist ab, wird wieder gelöscht (R5B-3). Eine ältere Marke ohne <code>fertig</code> gilt als nicht fertig. Die Löschung und die Marke laufen auch in einem Tab, der nur liest (SPE-10)</td></tr>
+<tr><td><code>zuordnungZaehltAm(o, tag)</code> · <code>zuordnungZaehltAb(o, tag)</code> · <code>zuordnungenUeberschneiden(x, y)</code> · <code>doppelteZuordnungen(bestand, mitgliedschaftId)</code></td><td>eine Beitragszuordnung zählt an einem Tag, wenn sie in Kraft ist und ihr <code>seit</code> erreicht ist (wie im Beitragslauf); <code>zuordnungZaehltAb</code> liefert den ersten Tag ab <code>tag</code>, an dem sie zählt (geprüft an den Grenztagen von <code>gueltig</code> und <code>seit</code>), <code>undefined</code> = nie mehr. <code>beitragszuordnungAnlegen</code> lehnt eine gleiche Zuordnung (Mitgliedschaft, Beitragsart, Person) ab, die an „Seit“ <strong>oder später</strong> zählt, auch eine erst künftig beginnende (R7A-1). <code>doppelteZuordnungen</code>: sich überschneidende gleiche Zuordnungen (Import, zwei Geräte offline), die Seite „Beitrag zuordnen“ markiert sie</td></tr>
+<tr><td><code>beitragszuordnungZuruecknehmen(bestand, neu, id, tag, wer)</code></td><td>eine noch nicht begonnene Zuordnung zählt nie (<code>gueltig</code> = ein Eintrag <code>false</code> ohne Beginn; das Protokoll behält den alten Wert); eine schon zählende wird abgelehnt („bitte mit einem letzten Tag beenden“). Die Seite „Beitrag zuordnen“ zeigt auch künftige Zuordnungen („ab …“) mit „zurücknehmen“ und „beenden“ (R7A-1)</td></tr>
+<tr><td><code>laufVorschau</code> (doppelt zugeordnet)</td><td>merkt sich die Deckungsschlüssel (Mitgliedschaft, Person, Beitragsart, Jahr, Monat) der schon in dieser Vorschau angelegten Raten; eine zweite Zuordnung, die einen davon noch einmal decken würde, bucht nichts und steht einmal je Zuordnung mit „doppelt zugeordnet …“ in <code>nichtZuordenbar</code> (nach Kennung sortiert: die erste bucht). <code>laufBuchen</code> rechnet die Vorschau neu und bucht so nie zwei Raten mit demselben Schlüssel (R7A-1)</td></tr>
+<tr><td><code>kopplungsPruefcode(antwortDaten)</code> · <code>antwortText</code> · <code>antwortLesen</code> (Format <code>bv-koppeln-antwort:2</code>)</td><td>Prüfcode beim Koppeln: SHA-256 über alle Angaben der Antwort (Verein, Server-Kennung <code>geraetId</code>, Name, Signatur- und Tauschschlüssel; als JSON-Liste mit Zweck <code>bv-koppeln-pruefcode:2</code>), die ersten 16 Byte als 32 Hex-Zeichen (128 Bit). Beide Geräte rechnen ihn selbst; <code>antwortText</code> setzt ihn, <code>antwortLesen</code> rechnet nach und lehnt eine Antwort ab, deren mitgeschickter Code nicht passt. Eine Antwort im alten Format <code>bv-koppeln-antwort:1</code> (Code über die lokale Kennung <code>g-…</code>, nicht nachrechenbar) wird abgelehnt (R7B-1)</td></tr>
+<tr><td><code>antwortPruefen(betrieb, text)</code> · <code>geraetAufnehmen(betrieb, text, { benutzer, ersetzt?, bestaetigt })</code> · <code>pruefcodeBestaetigt(antwort, code)</code></td><td>das einladende Gerät liest die Antwort und zeigt den selbst berechneten Prüfcode, bevor etwas eingetragen ist; aufgenommen wird nur mit dem bestätigten Code, und nur wenn er der aus dieser Antwort ist. <code>Maschine.geraetAufnehmen</code> und die Gründung legen im Geräteobjekt (<code>bezug.pruefcode</code>) den berechneten Code ab, nie den aus der Nachricht (R7B-1)</td></tr>
+</table>
+
+<h2>5. Werkseinstellungen</h2>
+<table>
+<tr><th>Was</th><th>Wann</th><th>Änderbar / zurücksetzbar</th></tr>
+<tr><td><strong>Beispielverein</strong> = fertig abgebildeter, erfundener Bestand <code>src/daten/beispielverein.stand.json.gz</code> (160 Personen, Familien, Beiträge, Protokoll, Platzhalter-Dokumente, 97 Mandate mit <code>letzteLastschrift</code> aus dem erfundenen SPG-Lauf-Archiv – am 19.11.2026 22 einziehbare Mitgliedschaften, 8 davon mit verfallenem Mandat ausgeschlossen –, Ehrungsarten „Jubilare“ und „Musterehrung (erfunden)“; erfundene, prüfziffergültige IBANs, Gläubiger-IBAN des Vereins <code>DE97999999990000012345</code>, Gläubiger-ID <code>DE98ZZZ09999999999</code>); im Build eingebettet, nie gespeichert</td><td>bei jedem Laden ohne eigenen Bestand</td><td>Änderungen nur bis zum Neuladen; ersetzt durch einen eigenen Bestand</td></tr>
+<tr><td>Schlüssellisten (Zahlweise, Zahlart, Geschlecht, Rolle, Mitgliedschaftsart, Dokumenttyp)</td><td>einmal beim ersten Start; beim SPG-Import um die SPG-Codes ergänzt</td><td>ja (Bezeichnungen mit Gültigkeit)</td></tr>
+<tr><td>Anzeigenamen der Codes im Mitglieddetail (Art, Geschlecht, Mitgliedschaftsart, Zahlart, Zahlweise; <code>mitgliedDetail.ts</code>)</td><td>fest im Code</td><td>nein</td></tr>
+<tr><td>Regelsatz Geburtstagsliste</td><td>einmal beim ersten Start</td><td>ja</td></tr>
+</table>
+</main>
+</body>
+</html>

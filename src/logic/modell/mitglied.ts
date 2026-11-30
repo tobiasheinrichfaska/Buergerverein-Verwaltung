@@ -1,0 +1,360 @@
+// Creating a member and recording a leaving: a new person with address, contacts and an
+// individual membership (number = next free one), and the leaving of a whole membership with its
+// participations. Everything runs through `aendern`, so every step is in the log with the field before
+// and after; nothing is ever removed — a withdrawn leaving is a correcting entry.
+import { endenAm, eintragErsetzen, neuerWertAb } from './bearbeiten';
+import { aendern, BestandFehler, objektAnlegen, type Wer } from './bestand';
+import { istTag, wertAm } from './eintraege';
+import type { Kennungen } from './familie';
+import type { Bestand, Eintrag, Objekt, Tag, Wert } from './typen';
+
+export const KONTAKTARTEN = [
+  'telefon',
+  'telefonDienst',
+  'mobil',
+  'fax',
+  'email',
+  'homepage',
+] as const;
+export type Kontaktart = (typeof KONTAKTARTEN)[number];
+
+/**
+ * The contacts of a new member with a value still in the input (UI-16): typed but not taken with „Kontakt
+ * übernehmen“, it was dropped silently on „Mitglied anlegen“; now it goes in.
+ */
+export function kontakteMitOffenem(
+  kontakte: readonly { readonly art: Kontaktart; readonly wert: string }[],
+  art: Kontaktart,
+  offen: string | undefined,
+): { art: Kontaktart; wert: string }[] {
+  const wert = (offen ?? '').trim();
+  return wert === '' ? [...kontakte] : [...kontakte, { art, wert }];
+}
+export const ANSCHRIFTSARTEN = ['haupt', 'post'] as const;
+export type Anschriftsart = (typeof ANSCHRIFTSARTEN)[number];
+
+export interface AnschriftDaten {
+  readonly zusatz?: string;
+  readonly strasse?: string;
+  readonly hausnummer?: string;
+  readonly plz?: string;
+  readonly ort?: string;
+  readonly land?: string;
+}
+
+export interface NeuesMitglied {
+  /** `organisation`: `nachname` holds the name of the organisation. Default `natuerlich`. */
+  readonly art?: 'natuerlich' | 'organisation';
+  readonly anrede?: string | undefined;
+  readonly titel?: string | undefined;
+  readonly vorname?: string | undefined;
+  readonly nachname: string;
+  readonly geburtsdatum?: Tag | undefined;
+  readonly geschlecht?: string | undefined;
+  readonly anschrift?: AnschriftDaten;
+  readonly kontakte?: readonly { readonly art: Kontaktart; readonly wert: string }[];
+  readonly eintritt: Tag;
+  /** Default: `naechsteMitgliedsnummer`. */
+  readonly mitgliedsnummer?: string;
+}
+
+export interface AngelegtesMitglied {
+  readonly bestand: Bestand;
+  readonly personId: string;
+  readonly mitgliedschaftId: string;
+  readonly teilnahmeId: string;
+  readonly mitgliedsnummer: string;
+}
+
+const leer = (s: string | undefined | null) => s === undefined || s === null || s.trim() === '';
+
+/** Every number already taken: memberships and persons (a dependant keeps their SPG number). */
+function vergebeneNummern(b: Bestand): Set<string> {
+  const nummern = new Set<string>();
+  for (const o of b.objekte.values()) {
+    if (o.art === 'mitgliedschaft') {
+      for (const e of o.felder.mitgliedsnummer ?? []) {
+        if (e.wert !== null && String(e.wert).trim() !== '') nummern.add(String(e.wert).trim());
+      }
+    } else if (o.art === 'person' && o.bezug.spgMitgliedId) {
+      nummern.add(o.bezug.spgMitgliedId.trim());
+    }
+  }
+  return nummern;
+}
+
+/**
+ * The next free membership number: the highest purely numeric one + 1, written in the format of the
+ * existing ones (a highest number with leading zeros keeps its width: `0099` → `0100`). `1` if there is
+ * none yet. Numbers that are not purely numeric are ignored.
+ */
+export function naechsteMitgliedsnummer(b: Bestand): string {
+  let hoechste: bigint | undefined;
+  let breite = 0;
+  let nullen = false;
+  for (const n of vergebeneNummern(b)) {
+    if (!/^\d+$/.test(n)) continue;
+    const wert = BigInt(n);
+    if (hoechste === undefined || wert > hoechste) hoechste = wert;
+    if (n.length > 1 && n.startsWith('0')) {
+      nullen = true;
+      breite = Math.max(breite, n.length);
+    }
+  }
+  const nächste = ((hoechste ?? 0n) + 1n).toString();
+  return nullen ? nächste.padStart(breite, '0') : nächste;
+}
+
+const eintrag = (wert: Wert, ab: Tag | undefined, wer: Wer): Eintrag => ({
+  wert,
+  ...(ab ? { gueltigAb: ab } : {}),
+  erfasstAm: wer.am,
+  quelle: wer.quelle ?? 'app',
+  ...(wer.von !== undefined ? { erfasstVon: wer.von } : {}),
+  ...(wer.geraet !== undefined ? { geraet: wer.geraet } : {}),
+});
+
+function setzen(
+  b: Bestand,
+  neu: Kennungen,
+  objektId: string,
+  feld: string,
+  wert: Wert,
+  ab: Tag | undefined,
+  wer: Wer,
+): Bestand {
+  return aendern(b, `mit-${neu()}`, objektId, feld, [eintrag(wert, ab, wer)], wer);
+}
+
+function objektVon(b: Bestand, id: string): Objekt {
+  const o = b.objekte.get(id);
+  if (!o) throw new BestandFehler(`Objekt ${id} unbekannt`);
+  return o;
+}
+
+function anschriftFelder(
+  b: Bestand,
+  neu: Kennungen,
+  id: string,
+  daten: AnschriftDaten,
+  wer: Wer,
+): Bestand {
+  let r = b;
+  for (const [feld, wert] of Object.entries(daten)) {
+    if (!leer(wert)) r = setzen(r, neu, id, feld, wert.trim(), undefined, wer);
+  }
+  return r;
+}
+
+const hatAnschrift = (a: AnschriftDaten) => Object.values(a).some((w) => !leer(w));
+
+/** A new address of a person (`anschrift:<art>:<id>`); at least one field must be filled. */
+export function anschriftAnlegen(
+  b: Bestand,
+  neu: Kennungen,
+  personId: string,
+  art: Anschriftsart,
+  daten: AnschriftDaten,
+  wer: Wer,
+): { readonly bestand: Bestand; readonly id: string } {
+  if (objektVon(b, personId).art !== 'person') throw new BestandFehler('Keine Person');
+  if (!ANSCHRIFTSARTEN.includes(art)) throw new BestandFehler(`Unbekannte Anschriftsart ${art}`);
+  if (!hatAnschrift(daten)) throw new BestandFehler('Die Anschrift ist leer');
+  const id = `anschrift:${art}:${neu()}`;
+  const r = objektAnlegen(b, id, 'anschrift', { personId, art });
+  return { bestand: anschriftFelder(r, neu, id, daten, wer), id };
+}
+
+/** A new contact (phone, e-mail …) of a person; the value must not be empty. */
+export function kontaktAnlegen(
+  b: Bestand,
+  neu: Kennungen,
+  personId: string,
+  art: Kontaktart,
+  wert: string,
+  wer: Wer,
+): { readonly bestand: Bestand; readonly id: string } {
+  if (objektVon(b, personId).art !== 'person') throw new BestandFehler('Keine Person');
+  if (!KONTAKTARTEN.includes(art)) throw new BestandFehler(`Unbekannte Kontaktart ${art}`);
+  if (leer(wert)) throw new BestandFehler('Der Kontakt ist leer');
+  const id = `kontakt:${neu()}`;
+  const r = objektAnlegen(b, id, 'kontakt', { personId, art });
+  return { bestand: setzen(r, neu, id, 'wert', wert.trim(), undefined, wer), id };
+}
+
+/**
+ * Creates a member: person, optional main address, contacts, an individual membership (entry day, number),
+ * the participation as head from the entry day and the person as payer. Required: last name (name of the
+ * organisation) and a real entry day. A number already taken is refused. Nothing is changed when it throws.
+ */
+export function mitgliedAnlegen(
+  b: Bestand,
+  neu: Kennungen,
+  daten: NeuesMitglied,
+  wer: Wer,
+): AngelegtesMitglied {
+  const art = daten.art ?? 'natuerlich';
+  if (art !== 'natuerlich' && art !== 'organisation') throw new BestandFehler('Unbekannte Art');
+  if (leer(daten.nachname))
+    throw new BestandFehler(art === 'organisation' ? 'Der Name fehlt' : 'Der Nachname fehlt');
+  if (!istTag(daten.eintritt)) throw new BestandFehler('Das Eintrittsdatum ist kein echter Tag');
+  if (!leer(daten.geburtsdatum) && !istTag(daten.geburtsdatum ?? ''))
+    throw new BestandFehler('Das Geburtsdatum ist kein echter Tag');
+  for (const k of daten.kontakte ?? []) {
+    if (!KONTAKTARTEN.includes(k.art)) throw new BestandFehler(`Unbekannte Kontaktart ${k.art}`);
+  }
+  const nummer = leer(daten.mitgliedsnummer)
+    ? naechsteMitgliedsnummer(b)
+    : (daten.mitgliedsnummer ?? '').trim();
+  const schluessel = (n: string) => (/^\d+$/.test(n) ? BigInt(n).toString() : n);
+  if ([...vergebeneNummern(b)].some((n) => schluessel(n) === schluessel(nummer)))
+    throw new BestandFehler(`Die Mitgliedsnummer ${nummer} ist schon vergeben`);
+
+  const eintritt = daten.eintritt;
+  const person = `person:${neu()}`;
+  let r = objektAnlegen(b, person, 'person');
+  r = setzen(r, neu, person, 'art', art, undefined, wer);
+  const felder: [string, string | undefined][] = [
+    ['anrede', daten.anrede],
+    ['titel', daten.titel],
+    ['vorname', daten.vorname],
+    ['nachname', daten.nachname],
+    ['geburtsdatum', daten.geburtsdatum],
+    ['geschlecht', daten.geschlecht],
+  ];
+  for (const [feld, wert] of felder) {
+    if (!leer(wert)) r = setzen(r, neu, person, feld, (wert ?? '').trim(), undefined, wer);
+  }
+  if (daten.anschrift && hatAnschrift(daten.anschrift)) {
+    r = anschriftAnlegen(r, neu, person, 'haupt', daten.anschrift, wer).bestand;
+  }
+  for (const k of daten.kontakte ?? []) {
+    if (!leer(k.wert)) r = kontaktAnlegen(r, neu, person, k.art, k.wert, wer).bestand;
+  }
+  const mid = `mitgliedschaft:${neu()}`;
+  r = objektAnlegen(r, mid, 'mitgliedschaft');
+  r = setzen(r, neu, mid, 'mitgliedsnummer', nummer, undefined, wer);
+  r = setzen(r, neu, mid, 'art', 'einzel', eintritt, wer);
+  r = setzen(r, neu, mid, 'eintritt', eintritt, eintritt, wer);
+  r = setzen(r, neu, mid, 'zahlerPersonId', person, eintritt, wer);
+  const tid = `teilnahme:${neu()}`;
+  r = objektAnlegen(r, tid, 'teilnahme', { mitgliedschaftId: mid, personId: person });
+  r = setzen(r, neu, tid, 'rolle', 'haupt', eintritt, wer);
+  return {
+    bestand: r,
+    personId: person,
+    mitgliedschaftId: mid,
+    teilnahmeId: tid,
+    mitgliedsnummer: nummer,
+  };
+}
+
+export interface Austritt {
+  readonly kuendigungAm?: Tag;
+  readonly austritt: Tag;
+  readonly grund?: string;
+}
+
+const tagVon = (wer: Wer): Tag => wer.am.slice(0, 10);
+
+/**
+ * The new entry list of a field with one value: the first entry has no validity (as in the import);
+ * later ones end the open entries the day before and start on the day of the recording.
+ */
+function neuerStand(objekt: Objekt, feld: string, wert: Wert, wer: Wer) {
+  const alt = objekt.felder[feld] ?? [];
+  return alt.length === 0
+    ? [eintrag(wert, undefined, wer)]
+    : neuerWertAb(alt, wert, tagVon(wer), wer);
+}
+
+function mitgliedschaft(b: Bestand, id: string): Objekt {
+  const m = objektVon(b, id);
+  if (m.art !== 'mitgliedschaft') throw new BestandFehler('Keine Mitgliedschaft');
+  return m;
+}
+
+const teilnahmen = (b: Bestand, mitgliedschaftId: string) =>
+  [...b.objekte.values()].filter(
+    (o) => o.art === 'teilnahme' && o.bezug.mitgliedschaftId === mitgliedschaftId,
+  );
+
+/** Is the membership a family one on that day? */
+const istFamilie = (m: Objekt, tag: Tag) => wertAm(m.felder.art, tag) === 'familie';
+
+/**
+ * Records the leaving of a whole membership: sets or changes `kuendigungAm`, `kuendigungsgrund` (when
+ * given) and `austritt` as new entries (the log keeps the list before and after). For a family the
+ * leaving ends every participation on the leaving day.
+ */
+export function austrittErfassen(
+  b: Bestand,
+  neu: Kennungen,
+  mitgliedschaftId: string,
+  p: Austritt,
+  wer: Wer,
+): Bestand {
+  const m = mitgliedschaft(b, mitgliedschaftId);
+  if (!istTag(p.austritt)) throw new BestandFehler('Das Austrittsdatum ist kein echter Tag');
+  if (p.kuendigungAm !== undefined && p.kuendigungAm !== '' && !istTag(p.kuendigungAm))
+    throw new BestandFehler('Das Kündigungsdatum ist kein echter Tag');
+  const eintritt = m.felder.eintritt?.at(-1)?.wert;
+  if (typeof eintritt === 'string' && eintritt !== '' && p.austritt < eintritt)
+    throw new BestandFehler('Der Austritt liegt vor dem Eintritt');
+
+  const stand = (feld: string, wert: Wert, r: Bestand) => {
+    const o = objektVon(r, mitgliedschaftId);
+    if (wertAm(o.felder[feld], tagVon(wer)) === wert && o.felder[feld]?.length) return r;
+    return aendern(r, `mit-${neu()}`, mitgliedschaftId, feld, neuerStand(o, feld, wert, wer), wer);
+  };
+  let r = b;
+  if (p.kuendigungAm !== undefined && p.kuendigungAm !== '')
+    r = stand('kuendigungAm', p.kuendigungAm, r);
+  if (!leer(p.grund)) r = stand('kuendigungsgrund', (p.grund ?? '').trim(), r);
+  r = stand('austritt', p.austritt, r);
+
+  if (istFamilie(m, p.austritt)) {
+    for (const t of teilnahmen(r, mitgliedschaftId)) {
+      const rolle = t.felder.rolle ?? [];
+      if (!rolle.some((e) => e.gueltigBis === undefined || e.gueltigBis > p.austritt)) continue;
+      r = aendern(r, `mit-${neu()}`, t.id, 'rolle', endenAm(rolle, p.austritt, wer), wer);
+    }
+  }
+  return r;
+}
+
+/**
+ * Makes a recorded leaving open again with a correcting entry (the value becomes empty from today; the
+ * old entry stays, ended the day before). For a family the participations that ended on the leaving
+ * day are open again. The cancellation date and reason are left as they are.
+ */
+export function austrittZuruecknehmen(
+  b: Bestand,
+  neu: Kennungen,
+  mitgliedschaftId: string,
+  wer: Wer,
+): Bestand {
+  const m = mitgliedschaft(b, mitgliedschaftId);
+  const heute = tagVon(wer);
+  const alt = wertAm(m.felder.austritt, heute);
+  if (alt === null || alt === '')
+    throw new BestandFehler('Für diese Mitgliedschaft ist kein Austritt erfasst');
+  let r = aendern(
+    b,
+    `mit-${neu()}`,
+    mitgliedschaftId,
+    'austritt',
+    neuerWertAb(m.felder.austritt ?? [], null, heute, wer),
+    wer,
+  );
+  if (istFamilie(m, String(alt))) {
+    for (const t of teilnahmen(r, mitgliedschaftId)) {
+      let rolle = t.felder.rolle ?? [];
+      const treffer = rolle.map((e, i) => (e.gueltigBis === alt ? i : -1)).filter((i) => i >= 0);
+      if (treffer.length === 0) continue;
+      for (const i of treffer) rolle = eintragErsetzen(rolle, i, { gueltigBis: null }, wer);
+      r = aendern(r, `mit-${neu()}`, t.id, 'rolle', rolle, wer);
+    }
+  }
+  return r;
+}

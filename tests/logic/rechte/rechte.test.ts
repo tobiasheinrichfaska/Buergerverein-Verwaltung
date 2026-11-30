@@ -1,0 +1,286 @@
+import { describe, expect, it } from 'vitest';
+import { aendern, objektAnlegen } from '../../../src/logic/modell/bestand';
+import { LEERER_BESTAND, type Bestand } from '../../../src/logic/modell/typen';
+import {
+  RechteFehler,
+  alleRechte,
+  darfRechteVerwalten,
+  darfSeiteLesen,
+  darfSeiteSchreiben,
+  nurWeniger,
+  rechteAktiv,
+  rechteAlsText,
+  rechteAusText,
+  rechteSetzen,
+  rechteVon,
+  type Rechte,
+} from '../../../src/logic/rechte/rechte';
+import { IMMER_OFFEN, RECHTE_SEITEN, istRechteSeite } from '../../../src/logic/rechte/seiten';
+
+const wer = { am: '2026-11-20T10:00:00', von: 'anna', geraet: 'pc' };
+const TAG = '2026-11-20';
+let n = 0;
+const id = () => `c${++n}`;
+
+const nurLesen = (...seiten: (typeof RECHTE_SEITEN)[number][]): Rechte => ({
+  seiten: Object.fromEntries(seiten.map((s) => [s, { lesen: true, schreiben: false }])),
+  rechteVerwalten: false,
+});
+
+/** Anna creates the rights and gives bert read access to the member list. */
+function mitBert(): Bestand {
+  return rechteSetzen(LEERER_BESTAND, id(), 'anna', 'bert', nurLesen('mitglieder'), TAG, wer);
+}
+
+describe('rights per page', () => {
+  it('without a rights object everybody may do everything (today)', () => {
+    expect(rechteAktiv(LEERER_BESTAND)).toBe(false);
+    expect(darfSeiteLesen(LEERER_BESTAND, 'x', 'einzug', TAG)).toBe(true);
+    expect(darfSeiteSchreiben(LEERER_BESTAND, 'x', 'einzug', TAG)).toBe(true);
+    expect(darfRechteVerwalten(LEERER_BESTAND, 'x', TAG)).toBe(true);
+  });
+
+  it('the first user who creates rights gets all of them; the target only what is given', () => {
+    const b = mitBert();
+    expect(rechteAktiv(b)).toBe(true);
+    expect(rechteVon(b, 'anna', TAG)).toEqual(alleRechte());
+    expect(darfSeiteLesen(b, 'bert', 'mitglieder', TAG)).toBe(true);
+    expect(darfSeiteSchreiben(b, 'bert', 'mitglieder', TAG)).toBe(false);
+    expect(darfSeiteLesen(b, 'bert', 'einzug', TAG)).toBe(false);
+    expect(darfRechteVerwalten(b, 'bert', TAG)).toBe(false);
+  });
+
+  it('a user without a rights object has no rights once rights exist', () => {
+    const b = mitBert();
+    expect(darfSeiteLesen(b, 'carla', 'mitglieder', TAG)).toBe(false);
+    expect(darfRechteVerwalten(b, 'carla', TAG)).toBe(false);
+  });
+
+  it('identifier case does not matter', () => {
+    const b = mitBert();
+    expect(darfSeiteLesen(b, ' BERT ', 'mitglieder', TAG)).toBe(true);
+  });
+
+  it('own data, help and the user page are always open', () => {
+    const b = mitBert();
+    for (const s of IMMER_OFFEN) {
+      expect(darfSeiteLesen(b, 'carla', s, TAG)).toBe(true);
+      expect(darfSeiteSchreiben(b, 'carla', s, TAG)).toBe(true);
+      expect(RECHTE_SEITEN).not.toContain(s);
+    }
+  });
+
+  it('writing implies reading', () => {
+    const b = rechteSetzen(
+      mitBert(),
+      id(),
+      'anna',
+      'bert',
+      { seiten: { einzug: { lesen: false, schreiben: true } }, rechteVerwalten: false },
+      TAG,
+      wer,
+    );
+    expect(darfSeiteLesen(b, 'bert', 'einzug', TAG)).toBe(true);
+    expect(darfSeiteSchreiben(b, 'bert', 'einzug', TAG)).toBe(true);
+  });
+
+  it('refuses someone who may not manage rights', () => {
+    const b = mitBert();
+    expect(() => rechteSetzen(b, id(), 'bert', 'carla', nurLesen('mitglieder'), TAG, wer)).toThrow(
+      RechteFehler,
+    );
+  });
+
+  it('nobody gives themselves more, taking away from oneself is fine', () => {
+    let b = mitBert();
+    b = rechteSetzen(
+      b,
+      id(),
+      'anna',
+      'anna',
+      {
+        ...alleRechte(),
+        seiten: { ...alleRechte().seiten, einzug: { lesen: true, schreiben: false } },
+      },
+      TAG,
+      wer,
+    );
+    expect(darfSeiteSchreiben(b, 'anna', 'einzug', TAG)).toBe(false);
+    expect(() => rechteSetzen(b, id(), 'anna', 'anna', alleRechte(), TAG, wer)).toThrow(
+      /selbst keine Rechte geben/,
+    );
+    b = rechteSetzen(
+      b,
+      id(),
+      'anna',
+      'bert',
+      { seiten: { einzug: { lesen: true, schreiben: true } }, rechteVerwalten: false },
+      TAG,
+      wer,
+    );
+    expect(darfSeiteSchreiben(b, 'bert', 'einzug', TAG)).toBe(true);
+  });
+
+  it('the self rule holds for a differently written identifier', () => {
+    const b = rechteSetzen(
+      mitBert(),
+      id(),
+      'anna',
+      'anna',
+      { seiten: {}, rechteVerwalten: true },
+      TAG,
+      wer,
+    );
+    expect(() => rechteSetzen(b, id(), 'ANNA', 'anna', alleRechte(), TAG, wer)).toThrow(
+      /selbst keine Rechte geben/,
+    );
+  });
+
+  it('the last manager cannot give up managing', () => {
+    const b = mitBert();
+    const ohne = { ...alleRechte(), rechteVerwalten: false };
+    expect(() => rechteSetzen(b, id(), 'anna', 'anna', ohne, TAG, wer)).toThrow(/Mindestens ein/);
+    const zwei = rechteSetzen(b, id(), 'anna', 'bert', alleRechte(), TAG, wer);
+    const danach = rechteSetzen(zwei, id(), 'anna', 'anna', ohne, TAG, wer);
+    expect(darfRechteVerwalten(danach, 'anna', TAG)).toBe(false);
+    expect(darfRechteVerwalten(danach, 'bert', TAG)).toBe(true);
+  });
+
+  it('a failed change leaves the stock untouched', () => {
+    const b = mitBert();
+    const vorher = b.objekte.size;
+    expect(() => rechteSetzen(b, id(), 'bert', 'bert', alleRechte(), TAG, wer)).toThrow();
+    expect(b.objekte.size).toBe(vorher);
+  });
+
+  it('validity from a day: before it the old rights apply', () => {
+    let b = mitBert();
+    b = rechteSetzen(b, id(), 'anna', 'bert', nurLesen('mitglieder', 'einzug'), '2026-12-01', wer);
+    expect(darfSeiteLesen(b, 'bert', 'einzug', '2026-11-30')).toBe(false);
+    expect(darfSeiteLesen(b, 'bert', 'einzug', '2026-12-01')).toBe(true);
+    expect(darfSeiteLesen(b, 'bert', 'mitglieder', '2026-11-30')).toBe(true);
+  });
+
+  it('the history keeps the whole field before and after', () => {
+    const b = rechteSetzen(mitBert(), id(), 'anna', 'bert', nurLesen('einzug'), TAG, wer);
+    const letzte = b.protokoll.at(-1);
+    expect(letzte?.objektId).toBe('rechte:bert');
+    expect(letzte?.feld).toBe('seiten');
+    expect(letzte?.vorher.length).toBeGreaterThan(0);
+  });
+
+  it('an unusable stored value fails closed', () => {
+    let b = objektAnlegen(LEERER_BESTAND, 'rechte:anna', 'rechte');
+    b = aendern(
+      b,
+      id(),
+      'rechte:anna',
+      'seiten',
+      [{ wert: 'kaputt', erfasstAm: wer.am, quelle: 'app' }],
+      wer,
+    );
+    expect(rechteAktiv(b)).toBe(true);
+    expect(darfSeiteLesen(b, 'anna', 'mitglieder', TAG)).toBe(false);
+    expect(darfRechteVerwalten(b, 'anna', TAG)).toBe(false);
+  });
+
+  it('unknown pages are never allowed once rights exist', () => {
+    expect(darfSeiteLesen(mitBert(), 'anna', 'gibt-es-nicht', TAG)).toBe(false);
+  });
+
+  it('text form: round trip and strict reading', () => {
+    const r = rechteVon(mitBert(), 'bert', TAG);
+    expect(rechteAusText(rechteAlsText(r))).toEqual(r);
+    expect(rechteAusText('nope')).toBeUndefined();
+    expect(rechteAusText(5)).toBeUndefined();
+    expect(rechteAusText('{"v":2,"seiten":{},"rechteVerwalten":false}')).toBeUndefined();
+    expect(rechteAusText('{"v":1,"seiten":{"x":"l"},"rechteVerwalten":false}')).toBeUndefined();
+    expect(
+      rechteAusText('{"v":1,"seiten":{"einzug":"x"},"rechteVerwalten":false}'),
+    ).toBeUndefined();
+    expect(rechteAusText('{"v":1,"seiten":{"hilfe":"l"},"rechteVerwalten":false}')).toBeUndefined();
+    expect(rechteAusText('{"v":1,"seiten":[],"rechteVerwalten":false}')).toBeUndefined();
+  });
+
+  it('nurWeniger compares page by page and the special right', () => {
+    expect(nurWeniger(alleRechte(), nurLesen('einzug'))).toBe(true);
+    expect(nurWeniger(nurLesen('einzug'), alleRechte())).toBe(false);
+    expect(nurWeniger(nurLesen('einzug'), nurLesen('mandate'))).toBe(false);
+    expect(nurWeniger(nurLesen('einzug'), { seiten: {}, rechteVerwalten: true })).toBe(false);
+  });
+
+  it('the page list has the extra tabs and only known pages', () => {
+    expect(RECHTE_SEITEN).toEqual(
+      expect.arrayContaining(['familien', 'datenschutz', 'ohne-zahlart']),
+    );
+    expect(RECHTE_SEITEN.every(istRechteSeite)).toBe(true);
+    expect(new Set(RECHTE_SEITEN).size).toBe(RECHTE_SEITEN.length);
+  });
+});
+
+describe('owner decision 4 (MIT-3)', () => {
+  it('refuses a first grant that begins in the future', () => {
+    expect(() =>
+      rechteSetzen(
+        LEERER_BESTAND,
+        id(),
+        'anna',
+        'bert',
+        nurLesen('mitglieder'),
+        '2026-12-01',
+        wer,
+        TAG,
+      ),
+    ).toThrow(/ab heute oder früher/);
+    // today is fine, and without `heute` nothing is checked
+    const b = rechteSetzen(
+      LEERER_BESTAND,
+      id(),
+      'anna',
+      'bert',
+      nurLesen('mitglieder'),
+      TAG,
+      wer,
+      TAG,
+    );
+    expect(darfSeiteLesen(b, 'anna', 'einzug', TAG)).toBe(true);
+  });
+
+  it('a withdrawal also cancels rights scheduled for later', () => {
+    let b = mitBert();
+    // scheduled: bert may also read „einzug“ from 2027-01-01
+    b = rechteSetzen(
+      b,
+      id(),
+      'anna',
+      'bert',
+      nurLesen('mitglieder', 'einzug'),
+      '2027-01-01',
+      wer,
+      TAG,
+    );
+    expect(darfSeiteLesen(b, 'bert', 'einzug', '2027-02-01')).toBe(true);
+    // withdrawal today: bert keeps nothing, and the scheduled right does not come back
+    b = rechteSetzen(b, id(), 'anna', 'bert', nurLesen(), TAG, wer, TAG);
+    expect(darfSeiteLesen(b, 'bert', 'mitglieder', TAG)).toBe(false);
+    expect(darfSeiteLesen(b, 'bert', 'einzug', '2027-02-01')).toBe(false);
+  });
+
+  it('a change that adds something keeps rights scheduled for later', () => {
+    let b = mitBert();
+    b = rechteSetzen(
+      b,
+      id(),
+      'anna',
+      'bert',
+      nurLesen('mitglieder', 'einzug'),
+      '2027-01-01',
+      wer,
+      TAG,
+    );
+    // adding a right today is no withdrawal
+    b = rechteSetzen(b, id(), 'anna', 'bert', nurLesen('mitglieder', 'mandate'), TAG, wer, TAG);
+    expect(darfSeiteLesen(b, 'bert', 'mandate', TAG)).toBe(true);
+    expect(darfSeiteLesen(b, 'bert', 'einzug', '2027-02-01')).toBe(true);
+  });
+});

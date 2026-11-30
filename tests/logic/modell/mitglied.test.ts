@@ -1,0 +1,396 @@
+import { describe, expect, it } from 'vitest';
+import { mitgliedDetail } from '../../../src/logic/ansichten/mitgliedDetail';
+import { mitgliederliste } from '../../../src/logic/ansichten/mitgliederliste';
+import { aendern, BestandFehler, objektAnlegen } from '../../../src/logic/modell/bestand';
+import { wertAm } from '../../../src/logic/modell/eintraege';
+import {
+  anschriftAnlegen,
+  austrittErfassen,
+  austrittZuruecknehmen,
+  kontaktAnlegen,
+  mitgliedAnlegen,
+  naechsteMitgliedsnummer,
+} from '../../../src/logic/modell/mitglied';
+import { LEERER_BESTAND, type Bestand } from '../../../src/logic/modell/typen';
+import { beispielAbbildung } from '../speicher/beispielstand';
+
+const { bestand } = beispielAbbildung();
+const wer = { am: '2026-11-19T10:00:00', von: 'anna', geraet: 'pc' };
+// one shared counter: ids must stay unique across the stocks a test builds on each other
+let n = 0;
+const zaehler = () => () => `t${++n}`;
+const tag = '2026-11-19';
+
+/** A stock with only memberships that have the given numbers. */
+function mitNummern(...nummern: string[]): Bestand {
+  let b: Bestand = LEERER_BESTAND;
+  nummern.forEach((n, i) => {
+    b = objektAnlegen(b, `mitgliedschaft:${i}`, 'mitgliedschaft');
+    b = aendern(
+      b,
+      `c${i}`,
+      `mitgliedschaft:${i}`,
+      'mitgliedsnummer',
+      [{ wert: n, erfasstAm: wer.am, quelle: 'app' }],
+      wer,
+    );
+  });
+  return b;
+}
+
+describe('next membership number', () => {
+  it('is 1 in an empty stock', () => {
+    expect(naechsteMitgliedsnummer(LEERER_BESTAND)).toBe('1');
+  });
+  it('is highest numeric + 1 and ignores other numbers', () => {
+    expect(naechsteMitgliedsnummer(mitNummern('5', '12', 'A7', '9'))).toBe('13');
+  });
+  it('keeps leading zeros of the existing format', () => {
+    expect(naechsteMitgliedsnummer(mitNummern('0007', '0099'))).toBe('0100');
+    expect(naechsteMitgliedsnummer(mitNummern('0999'))).toBe('1000');
+  });
+  it('counts a person’s SPG number, too', () => {
+    const b = objektAnlegen(LEERER_BESTAND, 'person:50', 'person', { spgMitgliedId: '50' });
+    expect(naechsteMitgliedsnummer(b)).toBe('51');
+  });
+  it('is above every number of the example club', () => {
+    const n = Number(naechsteMitgliedsnummer(bestand));
+    const nummern = mitgliederliste(bestand, tag).map((z) => Number(z.nummer));
+    expect(n).toBeGreaterThan(Math.max(...nummern.filter((x) => !Number.isNaN(x))));
+  });
+});
+
+describe('creating a member', () => {
+  const daten = {
+    anrede: 'Frau',
+    vorname: 'Erika',
+    nachname: 'Neumann',
+    geburtsdatum: '1980-05-17',
+    geschlecht: 'w',
+    anschrift: { strasse: 'Lindenweg', hausnummer: '3', plz: '12345', ort: 'Beispielstadt' },
+    kontakte: [{ art: 'email' as const, wert: 'erika@example.org' }],
+    eintritt: '2026-12-01',
+  };
+
+  it('creates person, address, contact, membership, participation and payer', () => {
+    const r = mitgliedAnlegen(bestand, zaehler(), daten, wer);
+    const b = r.bestand;
+    expect(r.mitgliedsnummer).toBe(naechsteMitgliedsnummer(bestand));
+    const m = b.objekte.get(r.mitgliedschaftId);
+    expect(wertAm(m?.felder.mitgliedsnummer, '2027-01-01')).toBe(r.mitgliedsnummer);
+    expect(wertAm(m?.felder.art, '2026-12-01')).toBe('einzel');
+    expect(wertAm(m?.felder.eintritt, '2026-12-01')).toBe('2026-12-01');
+    expect(wertAm(m?.felder.zahlerPersonId, '2026-12-01')).toBe(r.personId);
+    expect(wertAm(b.objekte.get(r.teilnahmeId)?.felder.rolle, '2026-12-01')).toBe('haupt');
+    expect(wertAm(b.objekte.get(r.teilnahmeId)?.felder.rolle, '2026-11-30')).toBeNull();
+    const p = b.objekte.get(r.personId);
+    expect(wertAm(p?.felder.art, tag)).toBe('natuerlich');
+    expect(wertAm(p?.felder.nachname, tag)).toBe('Neumann');
+    const d = mitgliedDetail(b, r.personId, '2026-12-02');
+    expect(d?.anschriften).toHaveLength(1);
+    expect(d?.anschriften[0]?.id).toMatch(/^anschrift:haupt:/);
+    expect(d?.kontakte[0]?.felder.find((f) => f.feld === 'wert')?.wert).toBe('erika@example.org');
+    expect(d?.mitgliedschaften[0]?.gilt).toBe(true);
+    // the new member is in the list with the place of the new address, active from the entry day
+    const z = mitgliederliste(b, '2026-12-02').find((x) => x.personId === r.personId);
+    expect(z).toMatchObject({ nachname: 'Neumann', ort: 'Beispielstadt', aktiv: true });
+    expect(z?.nummer).toBe(r.mitgliedsnummer);
+    expect(mitgliederliste(b, '2026-11-30').find((x) => x.personId === r.personId)?.aktiv).toBe(
+      false,
+    );
+    // everything is in the log with before (empty) and after
+    expect(b.protokoll.length).toBeGreaterThan(bestand.protokoll.length + 10);
+    expect(b.protokoll.at(-1)?.erfasstVon).toBe('anna');
+  });
+
+  it('the second member gets the following number', () => {
+    const k = zaehler();
+    const a = mitgliedAnlegen(bestand, k, daten, wer);
+    const c = mitgliedAnlegen(a.bestand, k, { ...daten, nachname: 'Zweiter' }, wer);
+    expect(Number(c.mitgliedsnummer)).toBe(Number(a.mitgliedsnummer) + 1);
+  });
+
+  it('an organisation needs only a name and an entry day', () => {
+    const r = mitgliedAnlegen(
+      LEERER_BESTAND,
+      zaehler(),
+      { art: 'organisation', nachname: 'Muster GmbH', eintritt: '2026-01-01' },
+      wer,
+    );
+    expect(r.mitgliedsnummer).toBe('1');
+    expect(wertAm(r.bestand.objekte.get(r.personId)?.felder.art, tag)).toBe('organisation');
+    expect(mitgliedDetail(r.bestand, r.personId, tag)?.anschriften).toHaveLength(0);
+  });
+
+  it('uses a given number and refuses a taken one', () => {
+    const k = zaehler();
+    const r = mitgliedAnlegen(LEERER_BESTAND, k, { ...daten, mitgliedsnummer: '0042' }, wer);
+    expect(r.mitgliedsnummer).toBe('0042');
+    expect(() => mitgliedAnlegen(r.bestand, k, { ...daten, mitgliedsnummer: '0042' }, wer)).toThrow(
+      /schon vergeben/,
+    );
+    const eine = mitgliederliste(bestand, tag)[0]?.nummer ?? '';
+    expect(() => mitgliedAnlegen(bestand, k, { ...daten, mitgliedsnummer: eine }, wer)).toThrow(
+      BestandFehler,
+    );
+  });
+
+  it('refuses a missing name, a missing or false entry day, a false birthday', () => {
+    const k = zaehler();
+    expect(() => mitgliedAnlegen(bestand, k, { ...daten, nachname: '  ' }, wer)).toThrow(
+      /Nachname/,
+    );
+    expect(() =>
+      mitgliedAnlegen(bestand, k, { ...daten, art: 'organisation', nachname: '' }, wer),
+    ).toThrow(/Name fehlt/);
+    expect(() => mitgliedAnlegen(bestand, k, { ...daten, eintritt: '' }, wer)).toThrow(/Eintritt/);
+    expect(() => mitgliedAnlegen(bestand, k, { ...daten, eintritt: '2026-02-30' }, wer)).toThrow(
+      /Eintritt/,
+    );
+    expect(() =>
+      mitgliedAnlegen(bestand, k, { ...daten, geburtsdatum: '1980-13-01' }, wer),
+    ).toThrow(/Geburtsdatum/);
+  });
+
+  it('leaves the stock untouched when it refuses', () => {
+    const vorher = bestand.protokoll.length;
+    expect(() =>
+      mitgliedAnlegen(bestand, zaehler(), { ...daten, eintritt: 'gestern' }, wer),
+    ).toThrow();
+    expect(bestand.protokoll).toHaveLength(vorher);
+  });
+});
+
+describe('address and contact of an existing person', () => {
+  const r = mitgliedAnlegen(
+    LEERER_BESTAND,
+    zaehler(),
+    { nachname: 'Test', eintritt: '2026-01-01' },
+    wer,
+  );
+  it('adds an address and a contact as new objects', () => {
+    const k = zaehler();
+    const a = anschriftAnlegen(r.bestand, k, r.personId, 'post', { ort: 'Ort', plz: ' ' }, wer);
+    const c = kontaktAnlegen(a.bestand, k, r.personId, 'mobil', ' 0170 1 ', wer);
+    const d = mitgliedDetail(c.bestand, r.personId, tag);
+    expect(d?.anschriften[0]?.titel).toBe('Postanschrift');
+    expect(d?.anschriften[0]?.felder.find((f) => f.feld === 'plz')?.eintraege).toEqual([]);
+    expect(d?.kontakte[0]?.titel).toBe('Mobil');
+    expect(d?.kontakte[0]?.felder.find((f) => f.feld === 'wert')?.wert).toBe('0170 1');
+  });
+  it('refuses empty ones, unknown kinds and non-persons', () => {
+    expect(() =>
+      anschriftAnlegen(r.bestand, zaehler(), r.personId, 'haupt', { ort: ' ' }, wer),
+    ).toThrow(/leer/);
+    expect(() => kontaktAnlegen(r.bestand, zaehler(), r.personId, 'email', '', wer)).toThrow(
+      /leer/,
+    );
+    expect(() =>
+      kontaktAnlegen(r.bestand, zaehler(), r.personId, 'brieftaube' as 'email', 'x', wer),
+    ).toThrow(/Unbekannte/);
+    expect(() =>
+      kontaktAnlegen(r.bestand, zaehler(), r.mitgliedschaftId, 'email', 'x', wer),
+    ).toThrow(/Keine Person/);
+    expect(() => kontaktAnlegen(r.bestand, zaehler(), 'nix', 'email', 'x', wer)).toThrow(
+      /unbekannt/,
+    );
+  });
+});
+
+describe('recording a leaving', () => {
+  const k = zaehler();
+  const einzel = mitgliedAnlegen(bestand, k, { nachname: 'Einzel', eintritt: '2026-01-01' }, wer);
+
+  it('sets cancellation, reason and leaving as new entries with before/after', () => {
+    const b = austrittErfassen(
+      einzel.bestand,
+      k,
+      einzel.mitgliedschaftId,
+      { kuendigungAm: '2026-10-01', austritt: '2026-12-31', grund: 'Umzug' },
+      wer,
+    );
+    const m = b.objekte.get(einzel.mitgliedschaftId);
+    expect(wertAm(m?.felder.austritt, tag)).toBe('2026-12-31');
+    expect(wertAm(m?.felder.kuendigungAm, tag)).toBe('2026-10-01');
+    expect(wertAm(m?.felder.kuendigungsgrund, tag)).toBe('Umzug');
+    const aenderung = b.protokoll.filter((a) => a.feld === 'austritt').at(-1);
+    expect(aenderung?.vorher).toEqual([]);
+    expect(aenderung?.nachher).toHaveLength(1);
+    const z = (t: string) =>
+      mitgliederliste(b, t).find((x) => x.personId === einzel.personId)?.aktiv;
+    expect(z('2026-12-31')).toBe(true);
+    expect(z('2027-01-01')).toBe(false);
+  });
+
+  it('a changed leaving keeps the old entry, ended the day before', () => {
+    const k2 = zaehler();
+    const a = austrittErfassen(
+      einzel.bestand,
+      k2,
+      einzel.mitgliedschaftId,
+      { austritt: '2026-12-31' },
+      wer,
+    );
+    const b = austrittErfassen(a, k2, einzel.mitgliedschaftId, { austritt: '2027-03-31' }, wer);
+    const feld = b.objekte.get(einzel.mitgliedschaftId)?.felder.austritt ?? [];
+    expect(feld).toHaveLength(2);
+    expect(feld[0]?.wert).toBe('2026-12-31');
+    expect(feld[0]?.gueltigBis).toBe('2026-11-18');
+    expect(wertAm(feld, tag)).toBe('2027-03-31');
+    expect(b.protokoll.at(-1)?.vorher).toHaveLength(1);
+  });
+
+  it('refuses false days, a leaving before the entry and non-memberships', () => {
+    const id = einzel.mitgliedschaftId;
+    expect(() => austrittErfassen(einzel.bestand, k, id, { austritt: 'x' }, wer)).toThrow(
+      /Austritt/,
+    );
+    expect(() =>
+      austrittErfassen(
+        einzel.bestand,
+        k,
+        id,
+        { austritt: '2026-12-01', kuendigungAm: '2026-02-30' },
+        wer,
+      ),
+    ).toThrow(/Kündigung/);
+    expect(() => austrittErfassen(einzel.bestand, k, id, { austritt: '2025-12-31' }, wer)).toThrow(
+      /vor dem Eintritt/,
+    );
+    expect(() =>
+      austrittErfassen(einzel.bestand, k, einzel.personId, { austritt: '2026-12-31' }, wer),
+    ).toThrow(/Keine Mitgliedschaft/);
+  });
+
+  it('a family leaving ends every participation on the leaving day', () => {
+    const liste = mitgliederliste(bestand, tag);
+    const partner = liste.find((z) => z.rolle === 'partner' && z.aktiv);
+    if (!partner) throw new Error('no active partner');
+    const mid = partner.mitgliedschaftId;
+    const b = austrittErfassen(bestand, zaehler(), mid, { austritt: '2027-06-30' }, wer);
+    const zeilen = (t: string) => mitgliederliste(b, t).filter((z) => z.mitgliedschaftId === mid);
+    const vorher = zeilen('2027-06-30').filter((z) => z.aktiv);
+    expect(vorher.length).toBeGreaterThan(1);
+    expect(zeilen('2027-07-01').filter((z) => z.aktiv)).toHaveLength(0);
+    for (const t of [...b.objekte.values()].filter(
+      (o) => o.art === 'teilnahme' && o.bezug.mitgliedschaftId === mid,
+    )) {
+      expect(wertAm(t.felder.rolle, '2027-06-30')).not.toBeNull();
+      expect(wertAm(t.felder.rolle, '2027-07-01')).toBeNull();
+    }
+  });
+
+  it('an earlier leaving of a dependant is left alone', () => {
+    const liste = mitgliederliste(bestand, tag);
+    const partner = liste.find((z) => z.rolle === 'partner' && z.aktiv);
+    if (!partner) throw new Error('no active partner');
+    const t = [...bestand.objekte.values()].find(
+      (o) => o.art === 'teilnahme' && o.bezug.personId === partner.personId,
+    );
+    const rolle = t?.felder.rolle ?? [];
+    const frueh = aendern(
+      bestand,
+      'frueh',
+      t?.id ?? '',
+      'rolle',
+      rolle.map((e) => ({ ...e, gueltigBis: '2027-01-31' })),
+      wer,
+    );
+    const b = austrittErfassen(
+      frueh,
+      zaehler(),
+      partner.mitgliedschaftId,
+      { austritt: '2027-06-30' },
+      wer,
+    );
+    expect(wertAm(b.objekte.get(t?.id ?? '')?.felder.rolle, '2027-02-01')).toBeNull();
+    expect(b.objekte.get(t?.id ?? '')?.felder.rolle?.[0]?.gueltigBis).toBe('2027-01-31');
+  });
+});
+
+describe('taking a leaving back', () => {
+  it('makes the leaving open again with a correcting entry, nothing is removed', () => {
+    const k = zaehler();
+    const e = mitgliedAnlegen(bestand, k, { nachname: 'Zurueck', eintritt: '2026-01-01' }, wer);
+    const a = austrittErfassen(e.bestand, k, e.mitgliedschaftId, { austritt: '2026-12-31' }, wer);
+    const b = austrittZuruecknehmen(a, k, e.mitgliedschaftId, wer);
+    const feld = b.objekte.get(e.mitgliedschaftId)?.felder.austritt ?? [];
+    expect(feld.map((x) => x.wert)).toEqual(['2026-12-31', null]);
+    expect(wertAm(feld, tag)).toBeNull();
+    expect(b.protokoll.length).toBe(a.protokoll.length + 1);
+    expect(mitgliederliste(b, '2027-06-01').find((z) => z.personId === e.personId)?.aktiv).toBe(
+      true,
+    );
+    expect(() => austrittZuruecknehmen(b, k, e.mitgliedschaftId, wer)).toThrow(/kein Austritt/);
+  });
+
+  it('reopens the participations of a family that ended on the leaving day', () => {
+    const partner = mitgliederliste(bestand, tag).find((z) => z.rolle === 'partner' && z.aktiv);
+    if (!partner) throw new Error('no active partner');
+    const mid = partner.mitgliedschaftId;
+    const k = zaehler();
+    const a = austrittErfassen(bestand, k, mid, { austritt: '2027-06-30' }, wer);
+    const b = austrittZuruecknehmen(a, k, mid, wer);
+    expect(
+      mitgliederliste(b, '2027-07-02').filter((z) => z.mitgliedschaftId === mid && z.aktiv).length,
+    ).toBeGreaterThan(1);
+    expect(b.protokoll.length).toBeGreaterThan(a.protokoll.length);
+  });
+
+  it('refuses without a recorded leaving', () => {
+    const m = mitgliederliste(bestand, tag).find((z) => z.austritt === '' && z.aktiv);
+    expect(() => austrittZuruecknehmen(bestand, zaehler(), m?.mitgliedschaftId ?? '', wer)).toThrow(
+      /kein Austritt/,
+    );
+  });
+});
+
+describe('empty known fields in the detail view', () => {
+  const r = mitgliedAnlegen(
+    LEERER_BESTAND,
+    zaehler(),
+    { nachname: 'Leer', eintritt: '2026-01-01' },
+    wer,
+  );
+  const d = mitgliedDetail(r.bestand, r.personId, tag);
+  const feld = (o: { felder: readonly { feld: string }[] } | undefined, name: string) =>
+    o?.felder.find((f) => f.feld === name);
+
+  it('shows the person’s and the membership’s known fields without entries', () => {
+    const geb = d?.person.felder.find((f) => f.feld === 'geburtsdatum');
+    expect(geb).toMatchObject({ wert: null, eintraege: [], bezeichnung: 'Geburtsdatum' });
+    const m = d?.mitgliedschaften[0]?.objekt;
+    expect(m?.felder.find((f) => f.feld === 'austritt')).toMatchObject({
+      wert: null,
+      eintraege: [],
+    });
+    expect(feld(m, 'kuendigungAm')).toBeDefined();
+  });
+
+  it('shows fields with entries once, before the empty ones', () => {
+    const namen = d?.person.felder.map((f) => f.feld) ?? [];
+    expect(new Set(namen).size).toBe(namen.length);
+    expect(namen.indexOf('nachname')).toBeLessThan(namen.indexOf('geburtsdatum'));
+  });
+
+  it('shows empty address, contact, bank and mandate fields of existing objects', () => {
+    const p = mitgliederliste(bestand, tag).find((z) => z.aktiv)?.personId ?? '';
+    const x = mitgliedDetail(bestand, p, tag);
+    for (const a of x?.anschriften ?? []) {
+      expect(feld(a, 'postfachOrt')).toBeDefined();
+      expect(feld(a, 'strasse')).toBeDefined();
+    }
+    for (const k of x?.kontakte ?? []) expect(feld(k, 'wert')).toBeDefined();
+    for (const bk of x?.banken ?? []) expect(feld(bk, 'bic')).toBeDefined();
+    const mandate = [
+      ...(x?.mitgliedschaften ?? []).flatMap((m) => m.mandate),
+      ...(x?.ruhendeMandate ?? []),
+    ];
+    for (const md of mandate) expect(feld(md, 'folge')).toBeDefined();
+  });
+
+  it('a first value can be entered into an empty field (first leaving)', () => {
+    const f = d?.mitgliedschaften[0]?.objekt.felder.find((x) => x.feld === 'austritt');
+    expect(f?.eintraege).toEqual([]);
+  });
+});

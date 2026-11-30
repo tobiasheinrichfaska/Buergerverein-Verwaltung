@@ -1,0 +1,12 @@
+dist/
+dist-live/
+dist-testbereich/
+coverage/
+.tmp/
+docs/*.html
+package-lock.json
+*.md
+tests/fixtures/
+werkzeuge/
+src/testrahmen/
+server/

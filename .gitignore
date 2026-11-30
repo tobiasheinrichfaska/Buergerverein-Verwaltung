@@ -1,0 +1,50 @@
+# Dependencies & build output
+node_modules
+dist/
+coverage/
+
+# Project-bound scratch area
+.tmp/
+
+# Delivered material (SPG backups, real member data) — NEVER committed (repo root only:
+# `src/logic/import/` is code)
+/import/
+/import-archiv/
+*.spg
+*.spgbak
+*.zip
+*.bak
+# …except the INVENTED example backups (test fixtures, tests/fixtures/spg/)
+!tests/fixtures/spg/beispiel-*.zip
+
+# Exports and databases (may hold real member data); invented test fixtures stay tracked
+*.csv
+*.sqlite
+*.sql
+*.db
+!tests/**/*.csv
+!tests/fixtures/**
+
+# Local environment / editor
+.env
+.env.*
+.vscode/
+.idea/
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Server access data — local only
+deploy/.local/
+
+# test area package (built, uploaded by hand)
+dist-testbereich/
+
+# Exchange server: real config, database and stored blocks never committed
+/server/config.php
+/server/storage/
+
+# Live package (built and signed on the admin PC, uploaded by hand)
+dist-live/

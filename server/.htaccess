@@ -1,0 +1,8 @@
+# Safety net: only public/ belongs to the web. If the document root is wrongly set to this folder,
+# nothing (config.php, src/, storage/) is served. Set the document root to public/ (see README.md).
+<IfModule mod_authz_core.c>
+Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+Deny from all
+</IfModule>

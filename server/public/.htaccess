@@ -1,0 +1,22 @@
+# Headers and rewriting only; no secrets. The API is reached as /api/<route> (internally api.php).
+
+Options -Indexes -MultiViews
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule ^api/(.*)$ api.php/$1 [L,QSA]
+</IfModule>
+
+<IfModule mod_headers.c>
+Header always set X-Content-Type-Options "nosniff"
+Header always set Referrer-Policy "no-referrer"
+Header always set Strict-Transport-Security "max-age=31536000"
+</IfModule>
+
+# Hidden files and anything but the entry point are not scripts to run.
+<FilesMatch "^\.">
+Require all denied
+</FilesMatch>
+
+# The default limit of request bodies is the host's; the API enforces its own limits (10 MB, 64 MB).
+# If the host allows it, you may set: LimitRequestBody 70000000

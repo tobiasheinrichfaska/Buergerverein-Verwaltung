@@ -1,0 +1,68 @@
+# Mitglied anlegen, Austritt, leere Felder
+
+Beispielverein genügt (Änderungen gelten dann nur bis zum Neuladen).
+
+## MT-10-01: Neues Mitglied anlegen
+
+1. Seite „Neues Mitglied“ öffnen. Nachnamen leer lassen, „Mitglied anlegen“ antippen.
+2. Nachnamen, Vornamen, Anschrift (Ort) und eine E-Mail („Kontakt übernehmen“) eintragen, Eintritt auf einen
+   Tag in der Zukunft setzen, „Mitglied anlegen“.
+3. Mitgliedsnummer „1“ eintragen (eine vorhandene Nummer), „Mitglied anlegen“.
+4. In der Mitgliederliste das neue Mitglied suchen und öffnen.
+
+**Erwartet:** 1. Fehlermeldung „Der Nachname fehlt“. 2. grüner Hinweis mit der Mitgliedsnummer (höchste
+vorhandene Nummer + 1; hat der Verein Nummern mit führenden Nullen, dasselbe Format). 3. Fehlermeldung „schon
+vergeben“. 4. Das Mitglied zeigt Anschrift und E-Mail; „Verlauf“ nennt jede Eintragung; bis zum Eintrittstag
+ist es in der Liste nur mit „Ehemalige“ sichtbar.
+
+## MT-10-02: Austritt erfassen und zurücknehmen
+
+1. Ein Einzelmitglied öffnen, im Abschnitt „Austritt“ „Austritt erfassen …“: Kündigung, Austrittsdatum, Grund,
+   „Speichern“.
+2. Dasselbe mit einer Familie (Hauptmitglied): Austrittsdatum in der Zukunft.
+3. „Austritt zurücknehmen“ und die Rückfrage (sie nennt die Namen und den Austrittstag, UI-12) mit „OK“ bestätigen.
+
+**Erwartet:** 1. „Ausgetreten zum …“; die Felder „Kündigung am“, „Kündigungsgrund“, „Austritt“ zeigen die
+Werte, im Verlauf stehen sie. 2. Alle Teilnehmer der Familie enden am Austrittstag. 3. Der Austritt ist wieder
+offen, die Teilnehmer sind wieder dabei; der alte Eintrag bleibt in „Ändern / Verlauf“ sichtbar.
+
+## MT-10-03: Leere Felder und fehlende Anschrift/Kontakte
+
+1. Ein Mitglied ohne E-Mail öffnen: „Kontakt hinzufügen“, Art „E-Mail“, Wert, „Speichern“.
+2. „Anschrift hinzufügen“ (Postanschrift) mit Ort, „Speichern“.
+3. Bei der Person das Feld „Titel“ (ohne Wert, „–“) mit „Ändern / Verlauf“ öffnen, einen Titel eintragen.
+
+**Erwartet:** neue Karten „E-Mail“ bzw. „Postanschrift“; leere Felder erscheinen mit „–“ und lassen sich füllen.
+
+## MT-10-04: Getippter, nicht übernommener Kontakt
+
+Die Regel ist automatisch getestet (`tests/logic/modell/kontakteMitOffenem.test.ts`). Hier nur die Anzeige.
+
+1. Auf „Neues Mitglied“ Nachname `Kontaktprobe` eintragen, bei „Kontakte“ die Art „E-Mail“ wählen und `probe@beispiel.invalid` tippen, **nicht** auf „Kontakt übernehmen“ klicken.
+   Die Adresse steht nur im Eingabefeld, nicht in der Liste darüber.
+2. Auf „Mitglied anlegen“ klicken.
+   Grün erscheint „Mitglied Kontaktprobe angelegt, Mitgliedsnummer …“.
+3. Das neue Mitglied unter „Mitglieder“ öffnen.
+   Der Kontakt „E-Mail“ mit `probe@beispiel.invalid` ist da.
+
+## MT-10-05: Keine Erfolgsmeldung, wenn das Speichern scheitert
+
+Nur mit eigenem (gespeichertem) Bestand; auslösbar mit stark begrenztem Speicherkontingent (Entwicklerwerkzeuge).
+
+1. Nachname `Speichertest` eintragen und auf „Mitglied anlegen“ klicken, während das Speichern scheitert.
+   Rot erscheint „Mitglied nicht gespeichert: …“ und oben „Nicht auf diesem Gerät gespeichert“. Die grüne Meldung „… angelegt, Mitgliedsnummer …“ erscheint **nicht**, auch keine ältere von vorher. Die Eingaben bleiben stehen.
+2. Das Speicherkontingent wieder aufheben.
+   Nichts ändert sich auf der Seite.
+3. Noch einmal auf „Mitglied anlegen“ klicken.
+   Grün erscheint „Mitglied Speichertest angelegt, Mitgliedsnummer …“.
+4. „Mitglieder“ öffnen und nach `Speichertest` suchen.
+   Es gibt **genau ein** Mitglied „Speichertest“ (der gescheiterte erste Versuch hat kein zweites angelegt; automatisch getestet in `tests/ui/aenderungRuecknahme.test.ts`).
+
+## MT-10-06: Mitglieddetail in Klartext
+
+Die Texte sind automatisch getestet (`tests/logic/ansichten/mitgliedDetailTexte.test.ts`). Hier nur die Anzeige.
+
+1. Unter „Mitglieder“ ein Mitglied mit Geburtsdatum und Beitrag öffnen.
+   „Art“ zeigt „Person“ (nicht „natuerlich“), das Geburtsdatum steht als TT.MM.JJJJ, die Zahlweise als „jährlich“ (nicht „j“), der Beitrag mit Komma („15,00 €/Jahr“).
+2. Bei „Gültig“ der Beitragszuordnung „Ändern / Verlauf“ öffnen.
+   Der Eintrag zeigt „ja“.

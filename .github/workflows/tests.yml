@@ -1,0 +1,79 @@
+# Every push to main and test and every pull request: types, lint, format, unit tests, build.
+# The job „Server-Tests“ runs server/tests/run.php on SQLite and MariaDB; the Vitest PHP suites run only where php is present.
+name: Tests
+
+on:
+  push:
+    branches: [main, test]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  zweigregel:
+    name: Zweigregel (nach main nur von test)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/zweigregel.mjs
+        env:
+          PR_ZIEL: ${{ github.base_ref }}
+          PR_QUELLE: ${{ github.head_ref }}
+          REPO: ${{ github.repository }}
+          PR_QUELL_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+
+  checks:
+    name: Typen, Lint, Format, Unit-Tests, Build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run build
+
+  server-mariadb:
+    name: Server-Tests (PHP, SQLite und MariaDB)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_DATABASE: bvtest
+          MARIADB_USER: bvtest
+          MARIADB_PASSWORD: nur-test-pw
+          MARIADB_ROOT_PASSWORD: nur-test-root-pw
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, pdo_mysql, openssl
+      # throw-away database of the service container, invented credentials, no secrets
+      - run: php server/tests/run.php
+      - run: php server/tests/run.php
+        env:
+          BV_TEST_DSN: mysql:host=127.0.0.1;port=3306;dbname=bvtest;charset=utf8mb4
+          BV_TEST_USER: bvtest
+          BV_TEST_PASS: nur-test-pw

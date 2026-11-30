@@ -1,0 +1,1321 @@
+{
+  "_hinweis": "Testfälle Z-01 bis Z-25 als Daten (Z2). Feldwerte: eine Liste; ein Element ist ein Wert (Text, Zahl) oder ein ganzer Eintrag als Objekt. Jeder Lauf ist eine Serverreihenfolge; die Namen verweisen auf 'vorgaenge'. 'basis' > 0 nimmt der Spieler den Kettenwert des Servers bis dorthin. Fälle mit status 'offen' brauchen Z4 bis Z6 und werden nicht abgespielt.",
+  "tag": "2026-11-20",
+  "faelle": [
+    {
+      "id": "Z-01",
+      "titel": "Eine Änderung ohne Konkurrenz wird angewendet",
+      "start": { "objekte": [{ "id": "p1", "art": "person", "felder": { "nachname": ["X"] } }] },
+      "vorgaenge": {
+        "A1": {
+          "geraet": "A", "nr": 1, "benutzer": "anna",
+          "teile": [{ "typ": "feld", "objekt": "p1", "feld": "nachname", "vorher": ["X"], "nachher": ["Y"] }]
+        }
+      },
+      "laeufe": [
+        { "reihenfolge": ["A1"], "erwartet": { "ausgaenge": { "A1": "uebernommen" }, "felder": { "p1.nachname": ["Y"] }, "offen": [] } }
+      ]
+    },
+    {
+      "id": "Z-02",
+      "titel": "Verschiedene Felder desselben Objekts gelten beide",
+      "start": { "objekte": [{ "id": "p1", "art": "person", "felder": { "nachname": ["X"], "vorname": ["V0"] } }] },
+      "vorgaenge": {
+        "A1": {
+          "geraet": "A", "nr": 1, "benutzer": "anna",
+          "teile": [{ "typ": "feld", "objekt": "p1", "feld": "nachname", "vorher": ["X"], "nachher": ["Y"] }]
+        },
+        "B1": {
+          "geraet": "B", "nr": 1, "benutzer": "berta",
+          "teile": [{ "typ": "feld", "objekt": "p1", "feld": "vorname", "vorher": ["V0"], "nachher": ["V"] }]
+        }
+      },
+      "laeufe": [
+        {
+          "reihenfolge": ["A1", "B1"],
+          "erwartet": { "ausgaenge": { "A1": "uebernommen", "B1": "uebernommen" }, "felder": { "p1.nachname": ["Y"], "p1.vorname": ["V"] }, "offen": [] }
+        }
+      ]
+    },
+    {
+      "id": "Z-03",
+      "titel": "Dieselbe Feldliste: der erste gilt, der zweite wird Vorschlag (beide Serverreihenfolgen)",
+      "start": { "objekte": [{ "id": "p1", "art": "person", "felder": { "nachname": ["X"] } }] },
+      "vorgaenge": {
+        "A1": {
+          "geraet": "A", "nr": 1, "benutzer": "anna",
+          "teile": [{ "typ": "feld", "objekt": "p1", "feld": "nachname", "vorher": ["X"], "nachher": ["Y"] }]
+        },
+        "B1": {
+          "geraet": "B", "nr": 1, "benutzer": "berta",
+          "teile": [{ "typ": "feld", "objekt": "p1", "feld": "nachname", "vorher": ["X"], "nachher": ["Z"] }]
+        }
+      },
+      "laeufe": [
+        {
+          "reihenfolge": ["A1", "B1"],
+          "erwartet": {
+            "ausgaenge": { "A1": "uebernommen", "B1": "vorschlag" },
+            "felder": { "p1.nachname": ["Y"] },
+            "offen": [{ "vorgang": "B:1", "objekt": "p1", "feld": "nachname", "vorher": ["X"], "jetzt": ["Y"], "vorgeschlagen": ["Z"] }]
+          }
+        },
+        {
+          "reihenfolge": ["B1", "A1"],
+          "erwartet": {
+            "ausgaenge": { "B1": "uebernommen", "A1": "vorschlag" },
+            "felder": { "p1.nachname": ["Z"] },
+            "offen": [{ "vorgang": "A:1", "objekt": "p1", "feld": "nachname", "vorher": ["X"], "jetzt": ["Z"], "vorgeschlagen": ["Y"] }]
+          }
+        }
+      ]
+    },
+    {
+      "id": "Z-04",
+      "titel": "Gleiche Liste von zwei Geräten: der zweite ist gleich, kein Vorschlag",
+      "start": { "objekte": [{ "id": "p1", "art": "person", "felder": { "nachname": ["X"] } }] },
+      "vorgaenge": {
+        "A1": {
+          "geraet": "A", "nr": 1, "benutzer": "anna",
+          "teile": [{ "typ": "feld", "objekt": "p1", "feld": "nachname", "vorher": ["X"], "nachher": ["Y"] }]
+        },
+        "B1": {
+          "geraet": "B", "nr": 1, "benutzer": "berta",
+          "teile": [{ "typ": "feld", "objekt": "p1", "feld": "nachname", "vorher": ["X"], "nachher": ["Y"] }]
+        }
+      },
+      "laeufe": [
+        {
+          "reihenfolge": ["A1", "B1"],
+          "erwartet": { "ausgaenge": { "A1": "uebernommen", "B1": "gleich" }, "felder": { "p1.nachname": ["Y"] }, "offen": [] }
+        }
+      ]
+    },
+    {
+      "id": "Z-05",
+      "titel": "Vorschlag: einer übernimmt bearbeitet, ein anderer verwirft gleichzeitig; die erste Entscheidung gilt",
+      "start": { "objekte": [{ "id": "p1", "art": "person", "felder": { "nachname": ["X"] } }] },
+      "vorgaenge": {
+        "A1": {
+          "geraet": "A", "nr": 1, "benutzer": "anna",
+          "teile": [{ "typ": "feld", "objekt": "p1", "feld": "nachname", "vorher": ["X"], "nachher": ["Y"] }]
+        },
+        "B1": {
+          "geraet": "B", "nr": 1, "benutzer": "berta",
+          "teile": [{ "typ": "feld", "objekt": "p1", "feld": "nachname", "vorher": ["X"], "nachher": ["Z"] }]
+        },
+        "C1": {
+          "geraet": "C", "nr": 1, "basis": 2, "benutzer": "carl", "art": "entscheidung", "bezugVorschlag": "B:1:0",
+          "teile": [{ "typ": "feld", "objekt": "p1", "feld": "nachname", "vorher": ["Y"], "nachher": ["Z2"] }]
+        },
+        "A2": { "geraet": "A", "nr": 2, "basis": 2, "benutzer": "anna", "art": "entscheidung", "bezugVorschlag": "B:1:0", "teile": [] }
+      },
+      "laeufe": [
+        {
+          "reihenfolge": ["A1", "B1", "C1", "A2"],
+          "erwartet": {
+            "ausgaenge": { "A1": "uebernommen", "B1": "vorschlag", "C1": "uebernommen", "A2": "gleich" },
+            "felder": { "p1.nachname": ["Z2"] },
+            "offen": [],
+            "status": { "B:1:0": "uebernommen" },
+            "meldungen": ["schon entschieden"]
+          }
+        },
+        {
+          "reihenfolge": ["A1", "B1", "A2", "C1"],
+          "erwartet": {
+            "ausgaenge": { "A1": "uebernommen", "B1": "vorschlag", "A2": "uebernommen", "C1": "uebernommen" },
+            "felder": { "p1.nachname": ["Z2"] },
+            "offen": [],
+            "status": { "B:1:0": "verworfen" },
+            "hinweis": "Verwerfen kam zuerst: C1 findet den Vorschlag entschieden; sein vorher [Y] stimmt mit dem Stand, also gilt es als gewöhnliche Änderung."
+          }
+        }
+      ]
+    },
+    {
+      "id": "Z-06",
+      "titel": "Offline-Arbeit nach neun Tagen gilt automatisch",
+      "start": { "objekte": [{ "id": "a1", "art": "anschrift", "felder": { "strasse": ["Altweg 1"] } }] },
+      "vorgaenge": {
+        "A1": {
+          "geraet": "A", "nr": 1, "benutzer": "anna", "geraetezeit": "2026-11-11T09:00:00",
+          "teile": [{ "typ": "feld", "objekt": "a1", "feld": "strasse", "vorher": ["Altweg 1"], "nachher": ["Neuweg 2"] }]
+        }
+      },
+      "laeufe": [
+        { "reihenfolge": ["A1"], "erwartet": { "ausgaenge": { "A1": "uebernommen" }, "felder": { "a1.strasse": ["Neuweg 2"] }, "offen": [] } }
+      ]
+    },
+    {
+      "id": "Z-07",
+      "titel": "Doppelt eingeliefert: einmal angewendet, Protokoll ohne Doppel",
+      "start": { "objekte": [{ "id": "p1", "art": "person", "felder": { "nachname": ["X"] } }] },
+      "vorgaenge": {
+        "A1": {
+          "geraet": "A", "nr": 1, "benutzer": "anna",
+          "teile": [{ "typ": "feld", "objekt": "p1", "feld": "nachname", "vorher": ["X"], "nachher": ["Y"] }]
+        }
+      },
+      "laeufe": [
+        {
+          "reihenfolge": ["A1", "A1", "A1"],
+          "erwartet": { "ausgaenge": { "A1": "uebernommen" }, "felder": { "p1.nachname": ["Y"] }, "offen": [], "zeilenVon": { "A:1": 1 } }
+        }
+      ]
+    },
+    {
+      "id": "Z-08",
+      "titel": "Nummer 2 vor Nummer 1: zurückgestellt, nach 1 angewendet, derselbe Endstand",
+      "start": { "objekte": [{ "id": "p1", "art": "person", "felder": { "nachname": ["X"], "vorname": ["V0"] } }] },
+      "vorgaenge": {
+        "A1": {
+          "geraet": "A", "nr": 1, "benutzer": "anna",
+          "teile": [{ "typ": "feld", "objekt": "p1", "feld": "nachname", "vorher": ["X"], "nachher": ["Y"] }]
+        },
+        "A2": {
+          "geraet": "A", "nr": 2, "benutzer": "anna",
+          "teile": [{ "typ": "feld", "objekt": "p1", "feld": "vorname", "vorher": ["V0"], "nachher": ["V"] }]
+        }
+      },
+      "objekteGleich": true,
+      "laeufe": [
+        {
+          "reihenfolge": ["A1", "A2"],
+          "erwartet": { "ausgaenge": { "A1": "uebernommen", "A2": "uebernommen" }, "felder": { "p1.nachname": ["Y"], "p1.vorname": ["V"] }, "zurueckgestellt": 0 }
+        },
+        {
+          "reihenfolge": ["A2", "A1"],
+          "erwartet": { "ausgaenge": { "A1": "uebernommen", "A2": "uebernommen" }, "felder": { "p1.nachname": ["Y"], "p1.vorname": ["V"] }, "zurueckgestellt": 0 }
+        }
+      ]
+    },
+    {
+      "id": "Z-09",
+      "titel": "Zwei verschiedene Vorgänge mit derselben Nummer: Fälschungsverdacht",
+      "hinweis": "Abweichung vom Entwurf: der erste in der Serverreihenfolge ist schon angewendet und wird nicht rückwirkend zurückgenommen; der zweite wird abgelehnt, das Gerät als verdächtig markiert (alles Spätere abgelehnt) und gemeldet.",
+      "start": { "objekte": [{ "id": "p1", "art": "person", "felder": { "nachname": ["X"], "vorname": ["V0"] } }] },
+      "vorgaenge": {
+        "A1": {
+          "geraet": "A", "nr": 1, "benutzer": "anna",
+          "teile": [{ "typ": "feld", "objekt": "p1", "feld": "nachname", "vorher": ["X"], "nachher": ["X1"] }]
+        },
+        "A2": {
+          "geraet": "A", "nr": 2, "benutzer": "anna",
+          "teile": [{ "typ": "feld", "objekt": "p1", "feld": "nachname", "vorher": ["X1"], "nachher": ["X2"] }]
+        },
+        "A3a": {
+          "geraet": "A", "nr": 3, "benutzer": "anna",
+          "teile": [{ "typ": "feld", "objekt": "p1", "feld": "vorname", "vorher": ["V0"], "nachher": ["Va"] }]
+        },
+        "A3b": {
+          "geraet": "A", "nr": 3, "benutzer": "anna",
+          "teile": [{ "typ": "feld", "objekt": "p1", "feld": "vorname", "vorher": ["V0"], "nachher": ["Vb"] }]
+        },
+        "A4": {
+          "geraet": "A", "nr": 4, "benutzer": "anna",
+          "teile": [{ "typ": "feld", "objekt": "p1", "feld": "nachname", "vorher": ["X2"], "nachher": ["X4"] }]
+        }
+      },
+      "laeufe": [
+        {
+          "reihenfolge": ["A1", "A2", "A3a", "A3b", "A4"],
+          "erwartet": {
+            "ausgaenge": {
+              "A1": "uebernommen",
+              "A2": "uebernommen",
+              "A3a": "uebernommen",
+              "A3b": { "art": "abgelehnt", "grundEnthaelt": "zwei verschiedene Vorgänge mit Nummer 3" },
+              "A4": { "art": "abgelehnt", "grundEnthaelt": "gesperrt" }
+            },
+            "felder": { "p1.vorname": ["Va"], "p1.nachname": ["X2"] },
+            "meldungen": ["zwei verschiedene Vorgänge mit Nummer 3"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "Z-10",
+      "titel": "Zwei Geräte vergeben dieselbe Mitgliedsnummer: das später eingehende Mitglied bekommt die nächste freie",
+      "start": {
+        "objekte": [{ "id": "m0", "art": "mitgliedschaft", "felder": { "mitgliedsnummer": ["0123"] } }],
+        "eindeutig": ["mitgliedsnummer:0123"]
+      },
+      "vorgaenge": {
+        "A1": {
+          "geraet": "A", "nr": 1, "benutzer": "anna",
+          "eindeutig": ["mitgliedsnummer:0124"],
+          "teile": [
+            { "typ": "anlegen", "objekt": "mA", "objektart": "mitgliedschaft" },
+            { "typ": "feld", "objekt": "mA", "feld": "mitgliedsnummer", "vorher": [], "nachher": ["0124"] }
+          ]
+        },
+        "B1": {
+          "geraet": "B", "nr": 1, "benutzer": "berta",
+          "eindeutig": ["mitgliedsnummer:0124"],
+          "teile": [
+            { "typ": "anlegen", "objekt": "mB", "objektart": "mitgliedschaft" },
+            { "typ": "feld", "objekt": "mB", "feld": "mitgliedsnummer", "vorher": [], "nachher": ["0124"] }
+          ]
+        }
+      },
+      "laeufe": [
+        {
+          "reihenfolge": ["A1", "B1"],
+          "erwartet": {
+            "ausgaenge": { "A1": "uebernommen", "B1": { "art": "nummer-neu", "alt": "0124", "neu": "0125" } },
+            "felder": { "mA.mitgliedsnummer": ["0124"], "mB.mitgliedsnummer": ["0125"] },
+            "offen": []
+          }
+        },
+        {
+          "reihenfolge": ["B1", "A1"],
+          "erwartet": {
+            "ausgaenge": { "B1": "uebernommen", "A1": { "art": "nummer-neu", "alt": "0124", "neu": "0125" } },
+            "felder": { "mB.mitgliedsnummer": ["0124"], "mA.mitgliedsnummer": ["0125"] },
+            "offen": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "Z-11",
+      "titel": "Mandatsreferenz schon vergeben (Groß/klein egal): laufende Nummer am Ende zählt weiter",
+      "start": {
+        "objekte": [{ "id": "d1", "art": "mandat", "felder": { "referenz": ["BV-0124-1"] } }],
+        "eindeutig": ["mandatsreferenz:BV-0124-1"]
+      },
+      "vorgaenge": {
+        "B1": {
+          "geraet": "B", "nr": 1, "benutzer": "berta",
+          "eindeutig": ["mandatsreferenz:bv-0124-1"],
+          "teile": [
+            { "typ": "anlegen", "objekt": "d2", "objektart": "mandat" },
+            { "typ": "feld", "objekt": "d2", "feld": "referenz", "vorher": [], "nachher": ["bv-0124-1"] }
+          ]
+        }
+      },
+      "laeufe": [
+        {
+          "reihenfolge": ["B1"],
+          "erwartet": {
+            "ausgaenge": { "B1": { "art": "nummer-neu", "alt": "bv-0124-1", "neu": "bv-0124-2" } },
+            "felder": { "d2.referenz": ["bv-0124-2"], "d1.referenz": ["BV-0124-1"] },
+            "offen": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "Z-12",
+      "titel": "Derselbe Beitragslauf auf zwei Geräten: der zweite ganz als Vorschlag, keine einzige Buchung gilt",
+      "start": { "objekte": [] },
+      "vorgaenge": {
+        "A1": {
+          "geraet": "A", "nr": 1, "benutzer": "anna", "atomar": true,
+          "eindeutig": ["soll:z1:2027", "soll:z2:2027"],
+          "teile": [
+            { "typ": "anlegen", "objekt": "b1", "objektart": "kontobuchung" },
+            { "typ": "feld", "objekt": "b1", "feld": "betrag", "vorher": [], "nachher": [3000] },
+            { "typ": "anlegen", "objekt": "b2", "objektart": "kontobuchung" },
+            { "typ": "feld", "objekt": "b2", "feld": "betrag", "vorher": [], "nachher": [1500] }
+          ]
+        },
+        "B1": {
+          "geraet": "B", "nr": 1, "benutzer": "berta", "atomar": true,
+          "eindeutig": ["soll:z1:2027", "soll:z2:2027"],
+          "teile": [
+            { "typ": "anlegen", "objekt": "b3", "objektart": "kontobuchung" },
+            { "typ": "feld", "objekt": "b3", "feld": "betrag", "vorher": [], "nachher": [3000] },
+            { "typ": "anlegen", "objekt": "b4", "objektart": "kontobuchung" },
+            { "typ": "feld", "objekt": "b4", "feld": "betrag", "vorher": [], "nachher": [1500] }
+          ]
+        }
+      },
+      "laeufe": [
+        {
+          "reihenfolge": ["A1", "B1"],
+          "erwartet": {
+            "ausgaenge": { "A1": "uebernommen", "B1": { "art": "vorschlag", "grundEnthaelt": "schon vergeben" } },
+            "objekte": { "vorhanden": ["b1", "b2"], "fehlen": ["b3", "b4"] },
+            "offenAnzahl": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "Z-13",
+      "titel": "Beitragssatz inzwischen geändert: der Lauf auf altem Stand wird als Ganzes Vorschlag",
+      "start": { "objekte": [{ "id": "s1", "art": "beitragssatz", "felder": { "betragJahr": ["30"] } }] },
+      "vorgaenge": {
+        "A1": {
+          "geraet": "A", "nr": 1, "benutzer": "anna",
+          "teile": [{ "typ": "feld", "objekt": "s1", "feld": "betragJahr", "vorher": ["30"], "nachher": ["36"] }]
+        },
+        "B1": {
+          "geraet": "B", "nr": 1, "benutzer": "berta", "atomar": true,
+          "eindeutig": ["soll:z1:2027"],
+          "voraussetzungen": [{ "objekt": "s1", "feld": "betragJahr", "gelesen": ["30"] }],
+          "teile": [
+            { "typ": "anlegen", "objekt": "b1", "objektart": "kontobuchung" },
+            { "typ": "feld", "objekt": "b1", "feld": "betrag", "vorher": [], "nachher": [3000] }
+          ]
+        }
+      },
+      "laeufe": [
+        {
+          "reihenfolge": ["A1", "B1"],
+          "erwartet": {
+            "ausgaenge": { "A1": "uebernommen", "B1": { "art": "vorschlag", "grundEnthaelt": "inzwischen geändert" } },
+            "objekte": { "fehlen": ["b1"] },
+            "felder": { "s1.betragJahr": ["36"] },
+            "offenAnzahl": 1
+          }
+        },
+        {
+          "reihenfolge": ["B1", "A1"],
+          "erwartet": {
+            "ausgaenge": { "B1": "uebernommen", "A1": "uebernommen" },
+            "objekte": { "vorhanden": ["b1"] },
+            "felder": { "s1.betragJahr": ["36"] },
+            "offenAnzahl": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "Z-14",
+      "titel": "Derselbe Lauf auf zwei Geräten rückgängig gemacht: nur einmal storniert",
+      "start": { "objekte": [{ "id": "b1", "art": "kontobuchung", "felder": { "betrag": [3000] } }] },
+      "vorgaenge": {
+        "A1": {
+          "geraet": "A", "nr": 1, "benutzer": "anna", "atomar": true,
+          "eindeutig": ["storno:b1"],
+          "teile": [
+            { "typ": "anlegen", "objekt": "g1", "objektart": "kontobuchung" },
+            { "typ": "feld", "objekt": "g1", "feld": "betrag", "vorher": [], "nachher": [-3000] }
+          ]
+        },
+        "B1": {
+          "geraet": "B", "nr": 1, "benutzer": "berta", "atomar": true,
+          "eindeutig": ["storno:b1"],
+          "teile": [
+            { "typ": "anlegen", "objekt": "g2", "objektart": "kontobuchung" },
+            { "typ": "feld", "objekt": "g2", "feld": "betrag", "vorher": [], "nachher": [-3000] }
+          ]
+        }
+      },
+      "laeufe": [
+        {
+          "reihenfolge": ["A1", "B1"],
+          "erwartet": {
+            "ausgaenge": { "A1": "uebernommen", "B1": { "art": "vorschlag", "grundEnthaelt": "schon vergeben" } },
+            "objekte": { "vorhanden": ["g1"], "fehlen": ["g2"] }
+          }
+        }
+      ]
+    },
+    {
+      "id": "Z-15",
+      "titel": "Zwei gegenläufige Zusammenführungen: die zweite scheitert an der Voraussetzung, keine halbe Kopie",
+      "start": { "objekte": [{ "id": "p1", "art": "person", "felder": {} }, { "id": "p2", "art": "person", "felder": {} }] },
+      "vorgaenge": {
+        "A1": {
+          "geraet": "A", "nr": 1, "benutzer": "anna", "atomar": true,
+          "voraussetzungen": [
+            { "objekt": "p1", "feld": "zusammengefuehrtMit", "gelesen": [] },
+            { "objekt": "p2", "feld": "zusammengefuehrtMit", "gelesen": [] }
+          ],
+          "teile": [
+            { "typ": "anlegen", "objekt": "kA", "objektart": "anschrift", "bezug": { "person": "p2" } },
+            { "typ": "feld", "objekt": "kA", "feld": "strasse", "vorher": [], "nachher": ["Kopie von p1"] },
+            { "typ": "feld", "objekt": "p1", "feld": "zusammengefuehrtMit", "vorher": [], "nachher": ["p2"] }
+          ]
+        },
+        "B1": {
+          "geraet": "B", "nr": 1, "benutzer": "berta", "atomar": true,
+          "voraussetzungen": [
+            { "objekt": "p1", "feld": "zusammengefuehrtMit", "gelesen": [] },
+            { "objekt": "p2", "feld": "zusammengefuehrtMit", "gelesen": [] }
+          ],
+          "teile": [
+            { "typ": "anlegen", "objekt": "kB", "objektart": "anschrift", "bezug": { "person": "p1" } },
+            { "typ": "feld", "objekt": "kB", "feld": "strasse", "vorher": [], "nachher": ["Kopie von p2"] },
+            { "typ": "feld", "objekt": "p2", "feld": "zusammengefuehrtMit", "vorher": [], "nachher": ["p1"] }
+          ]
+        }
+      },
+      "laeufe": [
+        {
+          "reihenfolge": ["A1", "B1"],
+          "erwartet": {
+            "ausgaenge": { "A1": "uebernommen", "B1": { "art": "vorschlag", "grundEnthaelt": "inzwischen geändert" } },
+            "objekte": { "vorhanden": ["kA"], "fehlen": ["kB"] },
+            "felder": { "p1.zusammengefuehrtMit": ["p2"], "p2.zusammengefuehrtMit": [] }
+          }
+        }
+      ]
+    },
+    {
+      "id": "Z-16",
+      "titel": "Änderung an einer inzwischen zusammengeführten Person gilt am Quellobjekt, die Kopie bleibt",
+      "start": {
+        "objekte": [
+          { "id": "p1", "art": "person", "felder": {} },
+          { "id": "p2", "art": "person", "felder": {} },
+          { "id": "a1", "art": "anschrift", "bezug": { "person": "p1" }, "felder": { "strasse": ["Alt 1"] } }
+        ]
+      },
+      "vorgaenge": {
+        "A1": {
+          "geraet": "A", "nr": 1, "benutzer": "anna", "atomar": true,
+          "teile": [
+            { "typ": "anlegen", "objekt": "a2", "objektart": "anschrift", "bezug": { "person": "p2", "kopiertVon": "a1" } },
+            { "typ": "feld", "objekt": "a2", "feld": "strasse", "vorher": [], "nachher": ["Alt 1"] },
+            { "typ": "feld", "objekt": "p1", "feld": "zusammengefuehrtMit", "vorher": [], "nachher": ["p2"] }
+          ]
+        },
+        "B1": {
+          "geraet": "B", "nr": 1, "benutzer": "berta",
+          "teile": [{ "typ": "feld", "objekt": "a1", "feld": "strasse", "vorher": ["Alt 1"], "nachher": ["Neu 2"] }]
+        }
+      },
+      "laeufe": [
+        {
+          "reihenfolge": ["A1", "B1"],
+          "erwartet": {
+            "ausgaenge": { "A1": "uebernommen", "B1": "uebernommen" },
+            "felder": { "a1.strasse": ["Neu 2"], "a2.strasse": ["Alt 1"], "p1.zusammengefuehrtMit": ["p2"] },
+            "offen": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "Z-17",
+      "titel": "Recht zwischendurch entzogen: Vorgang danach abgelehnt, nicht Vorschlag",
+      "start": {
+        "objekte": [
+          {
+            "id": "rechte:admin",
+            "art": "rechte",
+            "felder": {
+              "seiten": [
+                "{\"v\":1,\"seiten\":{\"geraete\":\"ls\",\"mitglieder\":\"ls\"},\"rechteVerwalten\":true}"
+              ]
+            }
+          },
+          {
+            "id": "rechte:u",
+            "art": "rechte",
+            "felder": {
+              "seiten": [
+                "{\"v\":1,\"seiten\":{\"mandate\":\"ls\"},\"rechteVerwalten\":false}"
+              ]
+            }
+          },
+          {
+            "id": "benutzer:admin",
+            "art": "benutzer",
+            "felder": {
+              "status": [
+                "aktiv"
+              ]
+            }
+          },
+          {
+            "id": "benutzer:u",
+            "art": "benutzer",
+            "felder": {
+              "status": [
+                "aktiv"
+              ]
+            }
+          },
+          {
+            "id": "geraet:A",
+            "art": "geraet",
+            "bezug": {
+              "signaturSchluessel": "A-schluessel"
+            },
+            "felder": {
+              "benutzer": [
+                "admin"
+              ],
+              "status": [
+                "aktiv"
+              ]
+            }
+          },
+          {
+            "id": "geraet:G",
+            "art": "geraet",
+            "bezug": {
+              "signaturSchluessel": "G-schluessel"
+            },
+            "felder": {
+              "benutzer": [
+                "u"
+              ],
+              "status": [
+                "aktiv"
+              ]
+            }
+          },
+          {
+            "id": "b1",
+            "art": "bankverbindung",
+            "felder": {
+              "iban": [
+                "DE00"
+              ]
+            }
+          }
+        ]
+      },
+      "vorgaenge": {
+        "R": {
+          "geraet": "A",
+          "nr": 1,
+          "benutzer": "admin",
+          "teile": [
+            {
+              "typ": "feld",
+              "objekt": "rechte:u",
+              "feld": "seiten",
+              "vorher": [
+                "{\"v\":1,\"seiten\":{\"mandate\":\"ls\"},\"rechteVerwalten\":false}"
+              ],
+              "nachher": [
+                "{\"v\":1,\"seiten\":{},\"rechteVerwalten\":false}"
+              ]
+            }
+          ]
+        },
+        "U1": {
+          "geraet": "G",
+          "nr": 1,
+          "benutzer": "u",
+          "teile": [
+            {
+              "typ": "feld",
+              "objekt": "b1",
+              "feld": "iban",
+              "vorher": [
+                "DE00"
+              ],
+              "nachher": [
+                "DE11"
+              ]
+            }
+          ]
+        }
+      },
+      "laeufe": [
+        {
+          "reihenfolge": [
+            "R",
+            "U1"
+          ],
+          "erwartet": {
+            "ausgaenge": {
+              "R": "uebernommen",
+              "U1": {
+                "art": "abgelehnt",
+                "grundEnthaelt": "Schreibrecht"
+              }
+            },
+            "felder": {
+              "b1.iban": [
+                "DE00"
+              ]
+            },
+            "offenAnzahl": 0
+          }
+        },
+        {
+          "reihenfolge": [
+            "U1",
+            "R"
+          ],
+          "erwartet": {
+            "ausgaenge": {
+              "U1": "uebernommen",
+              "R": "uebernommen"
+            },
+            "felder": {
+              "b1.iban": [
+                "DE11"
+              ],
+              "rechte:u.seiten": [
+                "{\"v\":1,\"seiten\":{},\"rechteVerwalten\":false}"
+              ]
+            },
+            "offenAnzahl": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "Z-18",
+      "titel": "Ein Vorgang berührt zwei Seiten, eine fehlt: ganz abgelehnt",
+      "start": {
+        "objekte": [
+          {
+            "id": "rechte:admin",
+            "art": "rechte",
+            "felder": {
+              "seiten": [
+                "{\"v\":1,\"seiten\":{\"geraete\":\"ls\",\"mitglieder\":\"ls\"},\"rechteVerwalten\":true}"
+              ]
+            }
+          },
+          {
+            "id": "rechte:u",
+            "art": "rechte",
+            "felder": {
+              "seiten": [
+                "{\"v\":1,\"seiten\":{\"mitglieder\":\"ls\"},\"rechteVerwalten\":false}"
+              ]
+            }
+          },
+          {
+            "id": "benutzer:admin",
+            "art": "benutzer",
+            "felder": {
+              "status": [
+                "aktiv"
+              ]
+            }
+          },
+          {
+            "id": "benutzer:u",
+            "art": "benutzer",
+            "felder": {
+              "status": [
+                "aktiv"
+              ]
+            }
+          },
+          {
+            "id": "geraet:A",
+            "art": "geraet",
+            "bezug": {
+              "signaturSchluessel": "A-schluessel"
+            },
+            "felder": {
+              "benutzer": [
+                "admin"
+              ],
+              "status": [
+                "aktiv"
+              ]
+            }
+          },
+          {
+            "id": "geraet:G",
+            "art": "geraet",
+            "bezug": {
+              "signaturSchluessel": "G-schluessel"
+            },
+            "felder": {
+              "benutzer": [
+                "u"
+              ],
+              "status": [
+                "aktiv"
+              ]
+            }
+          },
+          {
+            "id": "a1",
+            "art": "anschrift",
+            "felder": {
+              "strasse": [
+                "Alt 1"
+              ]
+            }
+          },
+          {
+            "id": "m1",
+            "art": "beitragsart",
+            "felder": {
+              "bezeichnung": [
+                "s"
+              ]
+            }
+          }
+        ]
+      },
+      "vorgaenge": {
+        "U1": {
+          "geraet": "G",
+          "nr": 1,
+          "benutzer": "u",
+          "teile": [
+            {
+              "typ": "feld",
+              "objekt": "a1",
+              "feld": "strasse",
+              "vorher": [
+                "Alt 1"
+              ],
+              "nachher": [
+                "Neu 2"
+              ]
+            },
+            {
+              "typ": "feld",
+              "objekt": "m1",
+              "feld": "bezeichnung",
+              "vorher": [
+                "s"
+              ],
+              "nachher": [
+                "b"
+              ]
+            }
+          ]
+        },
+        "U2": {
+          "geraet": "G",
+          "nr": 2,
+          "benutzer": "u",
+          "teile": [
+            {
+              "typ": "feld",
+              "objekt": "a1",
+              "feld": "strasse",
+              "vorher": [
+                "Alt 1"
+              ],
+              "nachher": [
+                "Neu 2"
+              ]
+            }
+          ]
+        }
+      },
+      "laeufe": [
+        {
+          "reihenfolge": [
+            "U1"
+          ],
+          "erwartet": {
+            "ausgaenge": {
+              "U1": {
+                "art": "abgelehnt",
+                "grundEnthaelt": "beitragsarten"
+              }
+            },
+            "felder": {
+              "a1.strasse": [
+                "Alt 1"
+              ],
+              "m1.bezeichnung": [
+                "s"
+              ]
+            },
+            "offenAnzahl": 0
+          }
+        },
+        {
+          "reihenfolge": [
+            "U1",
+            "U2"
+          ],
+          "erwartet": {
+            "ausgaenge": {
+              "U1": "abgelehnt",
+              "U2": "uebernommen"
+            },
+            "felder": {
+              "a1.strasse": [
+                "Neu 2"
+              ],
+              "m1.bezeichnung": [
+                "s"
+              ]
+            },
+            "offenAnzahl": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "Z-19",
+      "titel": "Gesperrtes Gerät: offline Geschriebenes nach der Sperre abgelehnt, davor Angewendetes bleibt",
+      "start": {
+        "objekte": [
+          {
+            "id": "rechte:admin",
+            "art": "rechte",
+            "felder": {
+              "seiten": [
+                "{\"v\":1,\"seiten\":{\"geraete\":\"ls\",\"mitglieder\":\"ls\"},\"rechteVerwalten\":true}"
+              ]
+            }
+          },
+          {
+            "id": "rechte:u",
+            "art": "rechte",
+            "felder": {
+              "seiten": [
+                "{\"v\":1,\"seiten\":{\"mitglieder\":\"ls\"},\"rechteVerwalten\":false}"
+              ]
+            }
+          },
+          {
+            "id": "benutzer:admin",
+            "art": "benutzer",
+            "felder": {
+              "status": [
+                "aktiv"
+              ]
+            }
+          },
+          {
+            "id": "benutzer:u",
+            "art": "benutzer",
+            "felder": {
+              "status": [
+                "aktiv"
+              ]
+            }
+          },
+          {
+            "id": "geraet:A",
+            "art": "geraet",
+            "bezug": {
+              "signaturSchluessel": "A-schluessel"
+            },
+            "felder": {
+              "benutzer": [
+                "admin"
+              ],
+              "status": [
+                "aktiv"
+              ]
+            }
+          },
+          {
+            "id": "geraet:G",
+            "art": "geraet",
+            "bezug": {
+              "signaturSchluessel": "G-schluessel"
+            },
+            "felder": {
+              "benutzer": [
+                "u"
+              ],
+              "status": [
+                "aktiv"
+              ]
+            }
+          },
+          {
+            "id": "p1",
+            "art": "person",
+            "felder": {
+              "nachname": [
+                "X"
+              ]
+            }
+          }
+        ]
+      },
+      "vorgaenge": {
+        "Sp": {
+          "geraet": "A",
+          "nr": 1,
+          "benutzer": "admin",
+          "teile": [
+            {
+              "typ": "feld",
+              "objekt": "geraet:G",
+              "feld": "status",
+              "vorher": [
+                "aktiv"
+              ],
+              "nachher": [
+                "gesperrt"
+              ]
+            }
+          ]
+        },
+        "G1": {
+          "geraet": "G",
+          "nr": 1,
+          "benutzer": "u",
+          "teile": [
+            {
+              "typ": "feld",
+              "objekt": "p1",
+              "feld": "nachname",
+              "vorher": [
+                "X"
+              ],
+              "nachher": [
+                "Y"
+              ]
+            }
+          ]
+        }
+      },
+      "laeufe": [
+        {
+          "reihenfolge": [
+            "Sp",
+            "G1"
+          ],
+          "erwartet": {
+            "ausgaenge": {
+              "Sp": "uebernommen",
+              "G1": {
+                "art": "abgelehnt",
+                "grundEnthaelt": "gesperrt"
+              }
+            },
+            "felder": {
+              "p1.nachname": [
+                "X"
+              ],
+              "geraet:G.status": [
+                "gesperrt"
+              ]
+            },
+            "offenAnzahl": 0
+          }
+        },
+        {
+          "reihenfolge": [
+            "G1",
+            "Sp"
+          ],
+          "erwartet": {
+            "ausgaenge": {
+              "G1": "uebernommen",
+              "Sp": "uebernommen"
+            },
+            "felder": {
+              "p1.nachname": [
+                "Y"
+              ],
+              "geraet:G.status": [
+                "gesperrt"
+              ]
+            },
+            "offenAnzahl": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "Z-20",
+      "titel": "Selbst Rechte erhöhen ohne Recht „Benutzer“: abgelehnt, spätere Vorgänge nach den alten Rechten",
+      "start": {
+        "objekte": [
+          {
+            "id": "rechte:admin",
+            "art": "rechte",
+            "felder": {
+              "seiten": [
+                "{\"v\":1,\"seiten\":{\"geraete\":\"ls\",\"mitglieder\":\"ls\"},\"rechteVerwalten\":true}"
+              ]
+            }
+          },
+          {
+            "id": "rechte:u",
+            "art": "rechte",
+            "felder": {
+              "seiten": [
+                "{\"v\":1,\"seiten\":{\"mitglieder\":\"ls\"},\"rechteVerwalten\":false}"
+              ]
+            }
+          },
+          {
+            "id": "benutzer:admin",
+            "art": "benutzer",
+            "felder": {
+              "status": [
+                "aktiv"
+              ]
+            }
+          },
+          {
+            "id": "benutzer:u",
+            "art": "benutzer",
+            "felder": {
+              "status": [
+                "aktiv"
+              ]
+            }
+          },
+          {
+            "id": "geraet:A",
+            "art": "geraet",
+            "bezug": {
+              "signaturSchluessel": "A-schluessel"
+            },
+            "felder": {
+              "benutzer": [
+                "admin"
+              ],
+              "status": [
+                "aktiv"
+              ]
+            }
+          },
+          {
+            "id": "geraet:G",
+            "art": "geraet",
+            "bezug": {
+              "signaturSchluessel": "G-schluessel"
+            },
+            "felder": {
+              "benutzer": [
+                "u"
+              ],
+              "status": [
+                "aktiv"
+              ]
+            }
+          },
+          {
+            "id": "p1",
+            "art": "person",
+            "felder": {
+              "nachname": [
+                "X"
+              ]
+            }
+          }
+        ]
+      },
+      "vorgaenge": {
+        "G1": {
+          "geraet": "G",
+          "nr": 1,
+          "benutzer": "u",
+          "teile": [
+            {
+              "typ": "feld",
+              "objekt": "rechte:u",
+              "feld": "seiten",
+              "vorher": [
+                "{\"v\":1,\"seiten\":{\"mitglieder\":\"ls\"},\"rechteVerwalten\":false}"
+              ],
+              "nachher": [
+                "{\"v\":1,\"seiten\":{\"mitglieder\":\"ls\",\"vorschlaege\":\"ls\"},\"rechteVerwalten\":true}"
+              ]
+            }
+          ]
+        },
+        "G2": {
+          "geraet": "G",
+          "nr": 2,
+          "benutzer": "u",
+          "teile": [
+            {
+              "typ": "feld",
+              "objekt": "benutzer:admin",
+              "feld": "status",
+              "vorher": [
+                "aktiv"
+              ],
+              "nachher": [
+                "gesperrt"
+              ]
+            }
+          ]
+        },
+        "G3": {
+          "geraet": "G",
+          "nr": 3,
+          "benutzer": "u",
+          "teile": [
+            {
+              "typ": "feld",
+              "objekt": "p1",
+              "feld": "nachname",
+              "vorher": [
+                "X"
+              ],
+              "nachher": [
+                "Y"
+              ]
+            }
+          ]
+        }
+      },
+      "laeufe": [
+        {
+          "reihenfolge": [
+            "G1",
+            "G2",
+            "G3"
+          ],
+          "erwartet": {
+            "ausgaenge": {
+              "G1": {
+                "art": "abgelehnt",
+                "grundEnthaelt": "Recht"
+              },
+              "G2": {
+                "art": "abgelehnt",
+                "grundEnthaelt": "Recht"
+              },
+              "G3": "uebernommen"
+            },
+            "felder": {
+              "rechte:u.seiten": [
+                "{\"v\":1,\"seiten\":{\"mitglieder\":\"ls\"},\"rechteVerwalten\":false}"
+              ],
+              "benutzer:admin.status": [
+                "aktiv"
+              ],
+              "p1.nachname": [
+                "Y"
+              ]
+            },
+            "offenAnzahl": 0
+          }
+        }
+      ]
+    },
+    { "id": "Z-21", "titel": "Schwärzen im verteilten Protokoll", "status": "offen", "braucht": "Z6" },
+    {
+      "id": "Z-22",
+      "titel": "Neues Gerät holt Vollstand und spielt nach",
+      "status": "vollstand",
+      "hinweis": "Abgespielt in tests/logic/abgleich/vollstand-faelle.test.ts (Z4): 60 Vorgänge (Gerät A, jeder 7. von B als Konflikt, jeder 5. ändert den Vornamen, Nr. 3 legt ein Mitglied an). 'vollstaende' = was der Server hält (von wem, bei Eingang), 'marken' = Prüfmarken anderer Geräte (wert richtig/falsch = Prüfwert des Stands / ein anderer). Ein neues Gerät C nimmt den jüngsten Vollstand, den ein ANDERES Gerät bestätigt hat, sonst den älteren, sonst nichts (ab Anfang); danach spielt es das Protokoll nach. In jedem Fall muss sein Stand bei Eingang 60 denselben Prüfwert haben wie der von Gerät A.",
+      "gesamt": 60,
+      "laeufe": [
+        {
+          "titel": "Vollstand bei 40, Marke von B stimmt",
+          "vollstaende": [{ "bei": 40, "von": "A" }],
+          "marken": [{ "von": "B", "bei": 40, "wert": "richtig" }],
+          "erwartet": { "geladenBei": 40 }
+        },
+        {
+          "titel": "falscher Vollstand bei 40 (andere Marke): C nimmt den älteren bei 20",
+          "vollstaende": [{ "bei": 20, "von": "A" }, { "bei": 40, "von": "A" }],
+          "marken": [{ "von": "B", "bei": 20, "wert": "richtig" }, { "von": "B", "bei": 40, "wert": "falsch" }],
+          "erwartet": { "geladenBei": 20, "uebersprungen": [40] }
+        },
+        {
+          "titel": "keine Marke: nichts bestätigt, C spielt von Anfang an",
+          "vollstaende": [{ "bei": 40, "von": "A" }],
+          "marken": [],
+          "erwartet": { "geladenBei": null }
+        },
+        {
+          "titel": "nur die eigene Marke des Erzeugers: gilt nicht",
+          "vollstaende": [{ "bei": 40, "von": "A" }],
+          "marken": [{ "von": "A", "bei": 40, "wert": "richtig" }],
+          "erwartet": { "geladenBei": null }
+        },
+        {
+          "titel": "zwei Marken desselben Geräts mit verschiedenen Werten zählen nicht",
+          "vollstaende": [{ "bei": 40, "von": "A" }],
+          "marken": [{ "von": "B", "bei": 40, "wert": "richtig" }, { "von": "B", "bei": 40, "wert": "falsch" }],
+          "erwartet": { "geladenBei": null }
+        }
+      ]
+    },
+    {
+      "id": "Z-23",
+      "titel": "Server zeigt zwei Geräten Verschiedenes bei Eingang 50",
+      "status": "vollstand",
+      "hinweis": "Abgespielt in tests/logic/abgleich/vollstand-faelle.test.ts (Z4). Bis Eingang 49 gleich; bei 50 sieht Gerät 1 den Vorgang X, Gerät 2 den Vorgang Y. Die Prüfmarken der beiden Geräte stimmen nicht überein: Meldung 'unterschiedliche Stände', kein Vollstand bei 50 wird bestätigt, nichts wird repariert. Ein späterer Vorgang mit basis 50 und der Kette des anderen Geräts löst die Gabelungsmeldung der Kette aus (Z2).",
+      "bei": 50,
+      "erwartet": {
+        "meldungEnthaelt": "unterschiedliche Stände",
+        "vollstandBestaetigt": false,
+        "kettenMeldungEnthaelt": "Gabelung"
+      }
+    },
+    {
+      "id": "Z-24",
+      "titel": "Gleicher Inhalt in anderer Schlüsselreihenfolge: kein Scheinkonflikt",
+      "start": { "objekte": [{ "id": "p1", "art": "person", "felder": { "nachname": ["X"] } }] },
+      "vorgaenge": {
+        "B1": {
+          "geraet": "B", "nr": 1, "benutzer": "berta",
+          "teile": [
+            {
+              "typ": "feld", "objekt": "p1", "feld": "nachname",
+              "vorher": [{ "quelle": "app", "erfasstAm": "2026-11-20T10:00:00", "wert": "X" }],
+              "nachher": ["Y"]
+            }
+          ]
+        }
+      },
+      "laeufe": [
+        { "reihenfolge": ["B1"], "erwartet": { "ausgaenge": { "B1": "uebernommen" }, "felder": { "p1.nachname": ["Y"] }, "offen": [] } }
+      ]
+    },
+    {
+      "id": "Z-25",
+      "titel": "Gerät mit falscher Uhr: nur die Serverreihenfolge entscheidet, bei gleichem „gültig ab“ die Listenstelle",
+      "start": {
+        "objekte": [
+          {
+            "id": "p1", "art": "person",
+            "felder": {
+              "hausnummer": [{ "wert": "1", "gueltigAb": "2026-11-20", "erfasstAm": "2026-11-01T08:00:00", "quelle": "app" }],
+              "ort": []
+            }
+          }
+        ]
+      },
+      "vorgaenge": {
+        "A1": {
+          "geraet": "A", "nr": 1, "benutzer": "anna", "geraetezeit": "2028-11-20T10:00:00",
+          "teile": [
+            {
+              "typ": "feld", "objekt": "p1", "feld": "hausnummer",
+              "vorher": [{ "wert": "1", "gueltigAb": "2026-11-20", "erfasstAm": "2026-11-01T08:00:00", "quelle": "app" }],
+              "nachher": [
+                { "wert": "1", "gueltigAb": "2026-11-20", "erfasstAm": "2026-11-01T08:00:00", "quelle": "app" },
+                { "wert": "5", "gueltigAb": "2026-11-20", "erfasstAm": "2028-11-20T10:00:00", "quelle": "app" }
+              ]
+            }
+          ]
+        },
+        "B1": {
+          "geraet": "B", "nr": 1, "benutzer": "berta", "geraetezeit": "2026-11-20T10:00:00",
+          "teile": [{ "typ": "feld", "objekt": "p1", "feld": "ort", "vorher": [], "nachher": ["Wien"] }]
+        },
+        "B2": {
+          "geraet": "B", "nr": 2, "basis": 2, "benutzer": "berta", "geraetezeit": "2026-11-20T11:00:00",
+          "teile": [
+            {
+              "typ": "feld", "objekt": "p1", "feld": "hausnummer",
+              "vorher": [
+                { "wert": "1", "gueltigAb": "2026-11-20", "erfasstAm": "2026-11-01T08:00:00", "quelle": "app" },
+                { "wert": "5", "gueltigAb": "2026-11-20", "erfasstAm": "2028-11-20T10:00:00", "quelle": "app" }
+              ],
+              "nachher": [
+                { "wert": "1", "gueltigAb": "2026-11-20", "erfasstAm": "2026-11-01T08:00:00", "quelle": "app" },
+                { "wert": "5", "gueltigAb": "2026-11-20", "erfasstAm": "2028-11-20T10:00:00", "quelle": "app" },
+                { "wert": "7", "gueltigAb": "2026-11-20", "erfasstAm": "2026-11-20T11:00:00", "quelle": "app" }
+              ]
+            }
+          ]
+        }
+      },
+      "laeufe": [
+        {
+          "reihenfolge": ["A1", "B1", "B2"],
+          "erwartet": {
+            "ausgaenge": { "A1": "uebernommen", "B1": "uebernommen", "B2": "uebernommen" },
+            "felder": { "p1.ort": ["Wien"] },
+            "wertAm": { "p1.hausnummer@2026-11-21": "7" },
+            "offen": []
+          }
+        }
+      ]
+    }
+  ]
+}

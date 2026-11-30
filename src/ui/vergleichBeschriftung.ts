@@ -1,0 +1,22 @@
+// Labels of the comparison counts (shared by „SPG einlesen“ and „Vergleich“).
+export const VERGLEICH: Record<string, string> = {
+  ehrungen: 'Ehrungen',
+  buchungen: 'Buchungen im Beitragskonto',
+  sollCent: 'Sollstellungen (Cent)',
+  zahlungCent: 'Zahlungen (Cent)',
+  verlauf: 'Einträge aus dem SPG-Protokoll',
+  mitgliederOhneVerlauf: 'Mitglieder ohne Protokolleintrag',
+  verlaufOhneMitglied: 'Protokollzeilen ohne Mitglied (nicht übernommen)',
+  dokumente: 'Dokumente',
+  lastschriftdateien: 'Lastschriftdateien (pain.008)',
+  mitgliederGelesen: 'Mitglieder gelesen',
+  geloeschtMarkiert: 'davon in SPG als gelöscht markiert (übernommen)',
+  endgueltigGeloescht: 'in SPG endgültig gelöscht (Nummer und Nachname übernommen)',
+  personen: 'Personen',
+  mitgliedschaften: 'Mitgliedschaften',
+  familien: 'davon Familien',
+  angehoerige: 'Angehörige in Familien',
+  bankverbindungen: 'Bankverbindungen',
+  mandate: 'SEPA-Mandate',
+  beitragszuordnungen: 'Beitragszuordnungen',
+};
