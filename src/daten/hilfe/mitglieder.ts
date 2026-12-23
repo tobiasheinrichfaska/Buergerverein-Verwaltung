@@ -160,6 +160,7 @@ export const MITGLIEDER: readonly Hilfethema[] = [
     ],
     gutZuWissen: [
       'Bei einer Familienmitgliedschaft scheiden alle Teilnehmer am Austrittstag mit aus. Soll nur das Hauptmitglied gehen, nutzen Sie „Hauptmitglied tritt aus …“ im Kasten „Familie“.',
+      'Auch eine Korrektur im Feld „Austritt“ der Mitgliedschaft über „Ändern / Verlauf“ nimmt bei einer Familie die Teilnehmer mit, sobald sich der heute gültige Austrittstag ändert.',
       'Nach dem Austritt läuft die Aufbewahrungsfrist; danach schlägt die Seite „Datenschutz“ die Person als Löschkandidat vor.',
     ],
     verwandt: ['mitglied', 'familie', 'datenschutz'],

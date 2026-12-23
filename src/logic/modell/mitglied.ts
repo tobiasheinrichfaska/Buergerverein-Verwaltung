@@ -443,6 +443,38 @@ function ohneAustritt(
 const istFamilie = (m: Objekt, tag: Tag) => wertAm(m.felder.art, tag) === 'familie';
 
 /**
+ * The participations of a family once its leaving day changed from `alt` (none: no leaving before) to
+ * `nun` (none: taken back). `vorher` is the stock before the change, `r` the one with the new leaving day.
+ * Participations still open after the new day end on it. Those the leaving had ended go with a later day,
+ * or open again; not who was removed on their own, split off or moved.
+ */
+function teilnahmenNachziehen(
+  vorher: Bestand,
+  r0: Bestand,
+  neu: Kennungen,
+  m: Objekt,
+  alt: Tag | undefined,
+  nun: Tag | undefined,
+  wer: Wer,
+): Bestand {
+  let r = r0;
+  for (const t of teilnahmen(r0, m.id)) {
+    let rolle = t.felder.rolle ?? [];
+    if (nun !== undefined && offenNach(rolle, nun)) {
+      rolle = endenAm(rolle, nun, wer);
+    } else if (alt !== undefined && (nun === undefined || alt < nun)) {
+      if (gehtWeiter(r, t, tagPlus(alt, 1))) continue;
+      const ende = austrittsEnde(vorher, m, t, alt);
+      if (!ende) continue;
+      rolle = ohneAustritt(rolle, ende, alt, nun, wer);
+    } else continue;
+    if (!gleich(rolle, t.felder.rolle ?? []))
+      r = aendern(r, `mit-${neu()}`, t.id, 'rolle', rolle, wer);
+  }
+  return r;
+}
+
+/**
  * Records the leaving of a whole membership: sets or changes `kuendigungAm`, `kuendigungsgrund` (when
  * given) and `austritt` as new entries (the log keeps the list before and after). For a family the
  * leaving ends every participation on the leaving day; a change to a later day takes the participations
@@ -469,28 +501,14 @@ export function austrittErfassen(
     return aendern(r, `mit-${neu()}`, mitgliedschaftId, feld, neuerStand(o, feld, wert, wer), wer);
   };
   const bisher = wertAm(m.felder.austritt, tagVon(wer));
-  const alt = typeof bisher === 'string' && istTag(bisher) && bisher < p.austritt ? bisher : null;
+  const alt = typeof bisher === 'string' && istTag(bisher) ? bisher : undefined;
   let r = b;
   if (p.kuendigungAm !== undefined && p.kuendigungAm !== '')
     r = stand('kuendigungAm', p.kuendigungAm, r);
   if (!leer(p.grund)) r = stand('kuendigungsgrund', (p.grund ?? '').trim(), r);
   r = stand('austritt', p.austritt, r);
 
-  if (istFamilie(m, p.austritt)) {
-    for (const t of teilnahmen(r, mitgliedschaftId)) {
-      let rolle = t.felder.rolle ?? [];
-      if (offenNach(rolle, p.austritt)) {
-        rolle = endenAm(rolle, p.austritt, wer);
-      } else if (alt !== null && !gehtWeiter(r, t, tagPlus(alt, 1))) {
-        const ende = austrittsEnde(b, m, t, alt);
-        if (!ende) continue;
-        rolle = ohneAustritt(rolle, ende, alt, p.austritt, wer);
-      } else continue;
-      if (!gleich(rolle, t.felder.rolle ?? []))
-        r = aendern(r, `mit-${neu()}`, t.id, 'rolle', rolle, wer);
-    }
-  }
-  return r;
+  return istFamilie(m, p.austritt) ? teilnahmenNachziehen(b, r, neu, m, alt, p.austritt, wer) : r;
 }
 
 /**
@@ -518,13 +536,32 @@ export function austrittZuruecknehmen(
     neuerWertAb(m.felder.austritt ?? [], null, heute, wer),
     wer,
   );
-  if (istFamilie(m, String(alt))) {
-    for (const t of teilnahmen(r, mitgliedschaftId)) {
-      const ende = austrittsEnde(b, m, t, String(alt));
-      if (!ende || gehtWeiter(r, t, tagPlus(String(alt), 1))) continue;
-      const rolle = ohneAustritt(t.felder.rolle ?? [], ende, String(alt), undefined, wer);
-      r = aendern(r, `mit-${neu()}`, t.id, 'rolle', rolle, wer);
-    }
-  }
-  return r;
+  return istFamilie(m, String(alt))
+    ? teilnahmenNachziehen(b, r, neu, m, String(alt), undefined, wer)
+    : r;
+}
+
+/**
+ * After the field `austritt` of a membership was edited („Ändern / Verlauf“, `vorher` → `b`): when the
+ * leaving day in force today changed, a family's participations follow, as when the leaving is recorded,
+ * changed or taken back in its box. A day before the entry is refused, as there.
+ */
+export function austrittNachziehen(
+  vorher: Bestand,
+  b: Bestand,
+  neu: Kennungen,
+  mitgliedschaftId: string,
+  wer: Wer,
+): Bestand {
+  const m = vorher.objekte.get(mitgliedschaftId);
+  const jetzt = b.objekte.get(mitgliedschaftId);
+  if (m?.art !== 'mitgliedschaft' || !jetzt) return b;
+  const tagIn = (o: Objekt) => String(wertAm(o.felder.austritt, tagVon(wer)) ?? '');
+  const [bisher, nun] = [tagIn(m), tagIn(jetzt)];
+  if (bisher === nun || (nun !== '' && !istTag(nun))) return b;
+  if (!istFamilie(m, nun || bisher)) return b;
+  if (nun !== '' && nun < eintrittAm(jetzt, tagVon(wer)))
+    throw new BestandFehler('Der Austritt liegt vor dem Eintritt');
+  const alt = istTag(bisher) ? bisher : undefined;
+  return teilnahmenNachziehen(vorher, b, neu, m, alt, nun || undefined, wer);
 }

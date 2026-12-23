@@ -43,6 +43,9 @@ offen, die Teilnehmer sind wieder dabei; der alte Eintrag bleibt in „Ändern /
 7. Bei einer Familie „Hauptmitglied wechseln …“ zum 01.01. des Folgejahres ausführen, danach den Austritt der Familie
    zum 31.12. erfassen und zurücknehmen. **Erwartet:** Ab 01.01. ist wieder das neue Hauptmitglied eingetragen, Zahler
    und Hauptmitglied sind dieselbe Person.
+8. Bei einer Familie einen Austritt zum 31.12. erfassen, dann bei der Mitgliedschaft das Feld „Austritt“ mit „Ändern /
+   Verlauf“ und „korrigieren“ auf den 31.03. des Folgejahres setzen. **Erwartet:** Alle Teilnehmer bleiben bis 31.03. in
+   der Liste der Aktiven. Wird das Feld geleert, sind alle wieder unbefristet dabei.
 
 ## MT-10-03: Leere Felder und fehlende Anschrift/Kontakte
 

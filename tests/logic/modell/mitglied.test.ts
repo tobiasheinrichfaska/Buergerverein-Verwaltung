@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mitgliedDetail } from '../../../src/logic/ansichten/mitgliedDetail';
 import { mitgliederliste } from '../../../src/logic/ansichten/mitgliederliste';
+import { eintragErsetzen, neuerWertAb } from '../../../src/logic/modell/bearbeiten';
 import { aendern, BestandFehler, objektAnlegen } from '../../../src/logic/modell/bestand';
 import { wertAm } from '../../../src/logic/modell/eintraege';
 import {
@@ -13,6 +14,7 @@ import {
 import {
   anschriftAnlegen,
   austrittErfassen,
+  austrittNachziehen,
   austrittZuruecknehmen,
   eintrittNachziehen,
   kontaktAnlegen,
@@ -520,6 +522,69 @@ describe('a family leaving with a head change planned after it', () => {
     for (const t of ['2026-12-31', '2027-01-01', '2027-09-30']) passt(b, t);
     b = austrittZuruecknehmen(b, k, mid, wer);
     for (const t of ['2026-12-31', '2027-01-01', '2030-01-01']) passt(b, t);
+  });
+});
+
+describe('correcting the field „Austritt“ of a family', () => {
+  const partner = mitgliederliste(bestand, tag).find((z) => z.rolle === 'partner' && z.aktiv);
+  if (!partner) throw new Error('no active partner');
+  const mid = partner.mitgliedschaftId;
+  const aktive = (b: Bestand, t: string) =>
+    mitgliederliste(b, t).filter((z) => z.mitgliedschaftId === mid && z.aktiv).length;
+  const alle = aktive(bestand, tag);
+  const k = zaehler();
+  const erfasst = austrittErfassen(bestand, k, mid, { austritt: '2026-12-31' }, wer);
+  // the two ways of „Ändern / Verlauf“: „korrigieren“ and „Neuer Wert“, as the page stores them
+  const wege: [string, (b: Bestand, wert: string) => Bestand][] = [
+    [
+      'korrigieren',
+      (b, wert) => {
+        const feld = b.objekte.get(mid)?.felder.austritt ?? [];
+        const neu = eintragErsetzen(feld, feld.length - 1, { wert }, wer);
+        return aendern(b, `kor-${++n}`, mid, 'austritt', neu, wer);
+      },
+    ],
+    [
+      'Neuer Wert',
+      (b, wert) => {
+        const feld = b.objekte.get(mid)?.felder.austritt ?? [];
+        return aendern(b, `neu-${++n}`, mid, 'austritt', neuerWertAb(feld, wert, tag, wer), wer);
+      },
+    ],
+  ];
+  const aendereAuf = (weg: (b: Bestand, w: string) => Bestand, b: Bestand, wert: string) =>
+    austrittNachziehen(b, weg(b, wert), k, mid, wer);
+
+  it.each(wege)('%s: a later or earlier day takes the family along', (_, weg) => {
+    const spaeter = aendereAuf(weg, erfasst, '2027-03-31');
+    expect(aktive(spaeter, '2027-03-31')).toBe(alle);
+    expect(aktive(spaeter, '2027-04-01')).toBe(0);
+    const frueher = aendereAuf(weg, spaeter, '2026-11-30');
+    expect(aktive(frueher, '2026-11-30')).toBe(alle);
+    expect(aktive(frueher, '2026-12-01')).toBe(0);
+    expect(aktive(austrittZuruecknehmen(frueher, k, mid, wer), '2030-01-01')).toBe(alle);
+  });
+
+  it.each(wege)('%s: an emptied field opens the family again', (_, weg) => {
+    expect(aktive(aendereAuf(weg, erfasst, ''), '2030-01-01')).toBe(alle);
+  });
+
+  it.each(wege)('%s: a first value ends the family like the box does', (_, weg) => {
+    const offen = austrittZuruecknehmen(erfasst, k, mid, wer);
+    const b = aendereAuf(weg, offen, '2027-06-30');
+    expect(aktive(b, '2027-06-30')).toBe(alle);
+    expect(aktive(b, '2027-07-01')).toBe(0);
+  });
+
+  it('refuses a day before the entry, and leaves a single membership alone', () => {
+    const [, weg] = wege[0] ?? ['', (b: Bestand) => b];
+    expect(() => aendereAuf(weg, erfasst, '1900-01-01')).toThrow(/vor dem Eintritt/);
+    const e = mitgliedAnlegen(bestand, k, { nachname: 'Allein', eintritt: '2026-01-01' }, wer);
+    const a = austrittErfassen(e.bestand, k, e.mitgliedschaftId, { austritt: '2026-12-31' }, wer);
+    const feld = a.objekte.get(e.mitgliedschaftId)?.felder.austritt ?? [];
+    const neu = eintragErsetzen(feld, 0, { wert: '2027-03-31' }, wer);
+    const b = aendern(a, 'allein', e.mitgliedschaftId, 'austritt', neu, wer);
+    expect(austrittNachziehen(a, b, k, e.mitgliedschaftId, wer)).toBe(b);
   });
 });
 

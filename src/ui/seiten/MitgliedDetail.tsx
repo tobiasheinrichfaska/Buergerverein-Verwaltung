@@ -25,7 +25,7 @@ import {
   umhaengen,
 } from '../../logic/modell/familie';
 import type { ZahlerwechselVermerk } from '../../logic/modell/kontoinhaber';
-import { eintrittNachziehen } from '../../logic/modell/mitglied';
+import { austrittNachziehen, eintrittNachziehen } from '../../logic/modell/mitglied';
 import { familienTreffer, mitgliederliste, suchen } from '../../logic/ansichten/mitgliederliste';
 import type { Bestand } from '../../logic/modell/typen';
 import { useBestand } from '../bestandKontext';
@@ -380,8 +380,12 @@ export function MitgliedDetailSeite({
     };
     const r = aendern(b, id, objektId, feld, nachher, wer);
     const neu = () => crypto.randomUUID();
-    // an earlier entry day takes along what began on the old one (same change)
-    return bestandSchreiben(feld === 'eintritt' ? eintrittNachziehen(b, r, neu, objektId, wer) : r);
+    // an earlier entry day takes along what began on the old one, a changed leaving day the family's
+    // participations (same change)
+    const mit = feld === 'eintritt' ? eintrittNachziehen(b, r, neu, objektId, wer) : r;
+    return bestandSchreiben(
+      feld === 'austritt' ? austrittNachziehen(b, r, neu, objektId, wer) : mit,
+    );
   };
   const uebernehmen = (bau: (neu: () => string) => Bestand) =>
     bestandSchreiben(bau(() => crypto.randomUUID()));
