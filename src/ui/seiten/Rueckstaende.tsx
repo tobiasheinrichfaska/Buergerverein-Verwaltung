@@ -8,6 +8,7 @@ import {
 import {
   auszugLesen,
   auszugText,
+  rueckgabeText,
   ruecklaeufer,
   ruecklastschriftText,
   type Auszug,
@@ -611,6 +612,7 @@ function KontoauszugEinlesen({ b, tag }: { b: Bestand; tag: string }) {
                 setEingaben((alt) => eingabeSetzen(alt, z, teil));
               const eingang = z.zeile.betragCent > 0;
               const rueck = ruecklastschriftText(z.zeile);
+              const rueckgabe = rueckgabeText(z.zeile);
               const rueckAnsicht = eingang ? undefined : ruecklastschriftZeile(b, z.zeile);
               return (
                 <li
@@ -640,6 +642,11 @@ function KontoauszugEinlesen({ b, tag }: { b: Bestand; tag: string }) {
                       {rueck}: Die Lastschrift kam zurück. Bitte nicht als Zahlung buchen.
                     </div>
                   )}
+                  {rueckgabe && (
+                    <div style={{ fontSize: 13, color: '#9a6700', fontWeight: 600 }}>
+                      {rueckgabe}: Eine Zahlung des Vereins kam zurück. Bitte vor dem Buchen prüfen.
+                    </div>
+                  )}
                   <div style={{ fontSize: 13 }}>
                     {z.zeile.name || '(ohne Name)'} ·{' '}
                     {z.zeile.verwendungszweck || '(ohne Verwendungszweck)'}
@@ -652,7 +659,7 @@ function KontoauszugEinlesen({ b, tag }: { b: Bestand; tag: string }) {
                       {z.hinweis && ` – ${z.hinweis}`}
                     </div>
                   )}
-                  {rueck && eingang && (
+                  {rueckgabe && (
                     <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13 }}>
                       <input
                         type="checkbox"
@@ -728,8 +735,7 @@ function KontoauszugEinlesen({ b, tag }: { b: Bestand; tag: string }) {
                         disabled={
                           beschaeftigt ||
                           z.bereitsGebucht !== undefined ||
-                          ((z.schonGebucht || (rueck !== undefined && eingang)) &&
-                            !eingabeZeile.trotzdem)
+                          ((z.schonGebucht || rueckgabe !== undefined) && !eingabeZeile.trotzdem)
                         }
                         onClick={() => sperren(() => buchen(z))}
                       >

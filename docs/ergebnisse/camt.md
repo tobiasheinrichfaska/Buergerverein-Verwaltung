@@ -18,8 +18,8 @@ und gibt `{ zeilen, fehler }` zurück. Eine Zeile (`CamtZeile`) erweitert `Auszu
 - Betrag: nur Ziffern, optional Punkt mit höchstens zwei Nachkommastellen, nur EUR. Datum aus `BookgDt/Dt`
   (oder `DtTm`), muss ein echter Tag sein.
 - Vorzeichen aus `CdtDbtInd` (CRDT +, DBIT −). Nach ISO 20022 nennt `CdtDbtInd` auch bei einer Stornobuchung
-  (`RvslInd` = true) die Richtung der Buchung selbst: DBIT bleibt ein Ausgang (z. B. Rücklastschrift).
-  Offen: CRDT mit `RvslInd` = true wird noch als Ausgang gelesen (nach der Norm ein Eingang).
+  (`RvslInd` = true) die Richtung der Buchung selbst: DBIT bleibt ein Ausgang (z. B. Rücklastschrift), CRDT
+  ein Eingang (eine Zahlung des Vereins kam zurück).
 - Gegenseite: `Dbtr`/`DbtrAcct`, wenn die (bei `RvslInd`: ursprüngliche) Buchung ein Eingang war, sonst
   `Cdtr`/`CdtrAcct` (in .08 auch unter `Pty/Nm`).
 - Mehrere `TxDtls` in einem `Ntry` ergeben je eine Zeile mit dem Einzelbetrag (`AmtDtls/TxAmt/Amt`); mit nur
@@ -27,6 +27,8 @@ und gibt `{ zeilen, fehler }` zurück. Eine Zeile (`CamtZeile`) erweitert `Auszu
 - Platzhalter (`NOTPROVIDED`, `NONREF` …) zählen als leer, bei der Bankreferenz wie bei der End-to-End-Referenz
   (`beitraege/referenz.ts`, auch für die CSV-Spalte und `EREF+`).
 - Rücklastschrift: sobald `RtrInf` vorhanden ist, ist `ruecklastschrift` true; `rueckgrund` = `Rsn/Cd` oder `Rsn/Prtry`.
+  Als Rücklastschrift des Vereins gilt nur ein Ausgang (`ruecklastschriftText`); ein Eingang mit `RtrInf` ist eine
+  Rückgabe (`rueckgabeText`).
   Der Leser bucht und zuordnet nichts; die Zuordnung behandelt Rückläufer noch nicht gesondert (offen).
 - Fehler haben die Zeile des `Ntry` (bzw. der XML-Stelle); fehlerhafte Einträge werden übersprungen, die übrigen gelesen.
   Der Auszug ist nur brauchbar, wenn `fehler` leer ist (wie beim CSV).

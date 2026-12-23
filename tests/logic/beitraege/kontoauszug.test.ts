@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   auszugLesen,
   auszugText,
+  rueckgabeText,
   ruecklaeufer,
   ruecklastschriftText,
 } from '../../../src/logic/beitraege/kontoauszug';
@@ -118,6 +119,32 @@ describe('returned direct debits', () => {
     const z = o.zeilen[0];
     expect(o.fehler).toEqual([]);
     expect(z && ruecklastschriftText(z)).toBe('Rücklastschrift');
+  });
+});
+
+describe('a return that brings money in', () => {
+  // a payment of the club came back: CRDT with return information, with and without RvslInd
+  const zurueck = rueck.replace('DBIT</CdtDbtInd>', 'CRDT</CdtDbtInd>');
+  const storno = zurueck.replace('</CdtDbtInd>', '</CdtDbtInd><RvslInd>true</RvslInd>');
+  const r = auszugLesen('a.xml', camt(zurueck + storno));
+
+  it('is not a returned debit of the club', () => {
+    expect(r.fehler).toEqual([]);
+    expect(r.zeilen.map((z) => z.betragCent)).toEqual([1250, 1250]);
+    expect(r.zeilen.map((z) => ruecklastschriftText(z))).toEqual([undefined, undefined]);
+    expect(ruecklaeufer(r)).toBe(0);
+  });
+
+  it('is still pointed out, with the reason of the bank', () => {
+    expect(r.zeilen.map((z) => rueckgabeText(z))).toEqual([
+      'Rückgabe – Grund: AC04',
+      'Rückgabe – Grund: AC04',
+    ]);
+  });
+
+  it('nothing else is called a return', () => {
+    const andere = auszugLesen('a.xml', camt(eingang + rueck)).zeilen;
+    expect(andere.map((z) => rueckgabeText(z))).toEqual([undefined, undefined]);
   });
 });
 

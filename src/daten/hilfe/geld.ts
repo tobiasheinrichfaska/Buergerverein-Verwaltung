@@ -172,6 +172,7 @@ export const BEITRAEGE: readonly Hilfethema[] = [
     gutZuWissen: [
       'Es wird nichts automatisch gebucht, und jede Zeile lässt sich nur einmal buchen. Ist eine gleiche Zahlung (Mitgliedschaft, Tag, Betrag) schon gebucht, warnt die App und bietet „Trotzdem noch einmal buchen“ an. Ebenso, wenn zur End-to-End-Referenz der Zeile schon eine Rücklastschrift gebucht ist: Das Geld ging zurück, die Gutschrift gehört dann nicht noch einmal auf das Beitragskonto.',
       'Rücklastschriften sind markiert und werden nicht als Zahlung gebucht. Trägt die Zeile die End-to-End-Referenz einer vermerkten Lastschrift, ordnet die App sie sicher zu: Tragen Sie die Bankgebühr ein (0, wenn keine berechnet wurde, sonst steht sie schon da) und wählen Sie „Rücklastschrift buchen“. Das bucht eine vorhandene Zahlung zurück, bucht die Bankgebühr, beendet den vermerkten Posten und markiert das Mandat; die nächste Lastschrift zieht es nicht noch einmal ein, das Mitglied kommt in den Mahnlauf. Ohne sichere Zuordnung steht „Keine sichere Zuordnung“ da und es wird nichts gebucht.',
+      'Kommt eine Zahlung des Vereins zurück (Eingang mit Rückgabegrund der Bank), ist das keine Rücklastschrift. Die Zeile sagt „Rückgabe“; „Als Zahlung buchen“ geht erst, wenn „Trotzdem als Zahlung buchen“ angehakt ist.',
       'Ist ein Einzug als eingezogen vermerkt, lesen Sie die Zahlungen nach der Gutschrift aus dem Auszug ein; eine Zahlung mit einem Datum vor dem Ausführungstag gilt nicht für den vermerkten Einzug.',
     ],
     nochNicht: [

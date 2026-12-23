@@ -30,7 +30,10 @@ Voraussetzung: App mit dem Beispielverein (oder einem übernommenen Bestand), an
 1. Einen camt.053-Auszug mit einer Rücklastschrift (Eintrag mit `RtrInf`, z. B. Grund `AC04`) einlesen, deren
    End-to-End-Referenz keinem vermerkten Einzug gehört.
 2. Über den Zeilen steht „Der Auszug enthält 1 Rücklastschrift(en) …“. Die Zeile trägt rot „Rücklastschrift – Grund: AC04: Die Lastschrift kam zurück. Bitte nicht als Zahlung buchen.“ Darunter: „Keine sichere Zuordnung: … Es wird nichts gebucht.“
-3. Bei einer solchen Rücklastschrift als Ausgang (Minusbetrag) gibt es keinen Buchen-Knopf. Steht sie ausnahmsweise als Eingang im Auszug, ist „Als Zahlung buchen“ gesperrt, bis „Trotzdem als Zahlung buchen“ angehakt ist. Mit bekannter Referenz siehe MT-27-12.
+3. Bei einer solchen Rücklastschrift als Ausgang (Minusbetrag) gibt es keinen Buchen-Knopf. Mit bekannter Referenz siehe MT-27-12.
+   Ein Eintrag mit `RtrInf` als Eingang (`CRDT`, auch mit `RvslInd` = `true`: eine Zahlung des Vereins kam zurück) steht
+   mit Plusbetrag und „Rückgabe – Grund: …“ da, zählt nicht bei den Rücklastschriften, und „Als Zahlung buchen“ ist
+   gesperrt, bis „Trotzdem als Zahlung buchen“ angehakt ist.
 4. Nach dem Einlesen sind die Salden unter „Rückstände“ unverändert.
 
 ## MT-27-05: Sammelbuchung, jede Zeile für sich

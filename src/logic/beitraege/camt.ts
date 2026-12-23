@@ -14,7 +14,10 @@ const MAX_TIEFE = 64;
 export interface CamtZeile extends Auszugszeile {
   readonly endToEndId: string;
   readonly mandatsreferenz: string;
-  /** True when the entry carries return information (RtrInf), i.e. a returned direct debit. */
+  /**
+   * True when the entry carries return information (RtrInf): on an outgoing row a returned direct debit, on
+   * an incoming one a payment of the club that came back.
+   */
   readonly ruecklastschrift: boolean;
   /** Reason code or text of the return (RtrInf/Rsn), empty when none. */
   readonly rueckgrund: string;
@@ -319,9 +322,8 @@ export function camtLesen(xmlText: string): CamtAuszug {
     }
     const storno = wert(kind(n, 'RvslInd')).toLowerCase();
     const gedreht = storno === 'true' || storno === '1';
-    // ISO 20022: CdtDbtInd is the direction of the entry itself, also of a reversal entry (RvslInd), so a
-    // DBIT never counts as money coming in. A CRDT reversal is still read as outgoing (docs/ergebnisse/camt.md).
-    const eingang = dc === 'CRDT' && !gedreht;
+    // ISO 20022: CdtDbtInd is the direction of the entry itself, also of a reversal entry (RvslInd)
+    const eingang = dc === 'CRDT';
     // RvslInd: the parties are those of the original entry, which went the other way
     const urspruenglichEingang = (dc === 'CRDT') !== gedreht;
     const details = alle(n, 'TxDtls');
