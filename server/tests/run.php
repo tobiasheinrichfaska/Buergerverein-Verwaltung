@@ -924,6 +924,30 @@ $tests['Schwärzen: scheitert das Löschen der Dateien, wird es bei jeder Wieder
     $w->aufraeumen();
 };
 
+$tests['Schwärzen: ein nachgeholtes Löschen lässt den Vollstand derselben Sekunde stehen'] = function (): void {
+    $w = new Welt();
+    $a = $w->geraet();
+    $b = $w->geraet($a);
+    gleich($a->json($w, 'POST', '/geraete/rechteauszug', ['eintraege' => [
+        ['geraetId' => $a->id, 'benutzer' => 'anna', 'datenschutz' => true],
+        ['geraetId' => $b->id, 'benutzer' => 'berta', 'datenschutz' => true],
+    ]])->status, 200, 'extract');
+    $put = fn (string $bytes) => $w->senden($a->anfrage('PUT', '/vollstaende/2026-11-20', $bytes, 'application/octet-stream'));
+    gleich($put('alt')->status, 201, 'old full state');
+    $text = auftrag([], [], ['2026-11-20']);
+    auftragSignieren($w, $a, $text);
+    pruefe(auftragSignieren($w, $b, $text)->dekodiert()['ausgefuehrt'] !== null, 'carried out');
+    gleich($put('neu')->status, 201, 'the redacted full state, laid within the same second');
+    // a database from before the column: the order carried out earlier is checked once more
+    $w->pdo->exec('UPDATE schwaerzungen SET dateien_geloescht = NULL');
+    $w->uhr->t += 86400;
+    gleich($a->hole($w, '/schwaerzungen')->status, 200, 'list');
+    $r = $a->hole($w, '/vollstaende/2026-11-20');
+    gleich($r->status, 200, 'the new full state is still there');
+    gleich(file_get_contents($r->datei), 'neu', 'unchanged');
+    $w->aufraeumen();
+};
+
 // ------------------------------------------------------------------ F': users, write lock, proposals
 
 function geheimnis(string $zeichen): string

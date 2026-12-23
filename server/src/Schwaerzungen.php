@@ -263,15 +263,17 @@ final class Schwaerzungen
             throw $t;
         }
         // files after the database
-        $this->dateienLoeschen($id, $jetzt);
+        $this->dateienLoeschen($id, $jetzt, true);
     }
 
     /**
      * Deletes the files a carried-out order names: the redacted copies (now inside the packages), the
      * documents and the full states. Every one is tried; only when all went is the order marked as done, so
      * a later call finishes the rest. A full state laid after the order was carried out (same date) stays.
+     * Times are whole seconds: in a later call (`$sofort` false) a full state of the very second the order
+     * was carried out stays too, as it may be the redacted one laid right after it.
      */
-    private function dateienLoeschen(string $id, int $jetzt): void
+    private function dateienLoeschen(string $id, int $jetzt, bool $sofort = false): void
     {
         $z = $this->zeile($id);
         $a = self::auftragLesen((string) $z['auftrag']);
@@ -288,9 +290,10 @@ final class Schwaerzungen
             $versuchen(fn () => $this->ablage->dokumentLoeschen($k));
         }
         foreach ($a['vollstaende'] as $v) {
-            $versuchen(function () use ($v, $am): void {
+            $versuchen(function () use ($v, $am, $sofort): void {
                 $voll = $this->ablage->vollstandZeile($v);
-                if ($voll === null || (int) $voll['angelegt'] <= $am) {
+                $angelegt = (int) ($voll['angelegt'] ?? 0);
+                if ($voll === null || $angelegt < $am || ($sofort && $angelegt === $am)) {
                     $this->ablage->vollstandLoeschen($v);
                 }
             });

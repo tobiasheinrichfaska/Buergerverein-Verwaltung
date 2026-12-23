@@ -213,7 +213,8 @@ final class Datenbank
         if (!self::spalteDa($pdo, 'vollstaende', 'bis_nr')) {
             $pdo->exec('ALTER TABLE vollstaende ADD COLUMN bis_nr BIGINT NULL');
         }
-        // orders carried out before this column are checked once more (deleting again changes nothing)
+        // orders carried out before this column are checked once more: whatever went already stays gone, and a
+        // full state not older than the order stays (`Schwaerzungen::dateienLoeschen`)
         if (!self::spalteDa($pdo, 'schwaerzungen', 'dateien_geloescht')) {
             $pdo->exec('ALTER TABLE schwaerzungen ADD COLUMN dateien_geloescht BIGINT NULL');
         }
