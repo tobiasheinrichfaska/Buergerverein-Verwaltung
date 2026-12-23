@@ -191,7 +191,7 @@ export const VEREIN: readonly Hilfethema[] = [
           'Im Reiter „Datenschutz“ die Person wählen, zum Abschnitt „Schwärzen (Art. 17)“ gehen.',
           'Die Vorschau lesen: was entfernt wird und was bleibt (Mitgliedschaft, Beitragskonto, Mandate, Ehrungen bleiben zur Aufbewahrung).',
           'Den „Grund der Schwärzung“ eintragen, „Schwärzen …“ wählen.',
-          '„Verstanden: Das lässt sich nicht rückgängig machen.“ ankreuzen, „Ja, endgültig schwärzen“.',
+          '„Verstanden: Das lässt sich nicht rückgängig machen.“ ankreuzen und dann „Ja, endgültig schwärzen“ wählen. Warnung und Knopf nennen die Person; bei einem Wechsel der Person wird die Rückfrage verworfen.',
           'Nach dem Abgleich: „Löschauftrag senden“.',
           'Ein zweites Gerät eines anderen Benutzers mit dem Recht „Datenschutz“ bestätigt mit „Prüfen und bestätigen“; erst dann löscht der Server.',
         ],
