@@ -183,7 +183,7 @@ export const MITGLIEDER: readonly Hilfethema[] = [
         schritte: [
           '„Aus der Familie entfernen …“ (bei einem Angehörigen): mit dem „Letzter Tag in der Familie“.',
           '„Eigene Mitgliedschaft abtrennen …“: Die Person bekommt ab dem Tag eine eigene Mitgliedschaft mit eigener Nummer und eigenem Beitrag; ihr eigenes SEPA-Mandat und ihre Bankverbindung gehen mit.',
-          '„Umhängen …“: Einen Angehörigen in eine andere Familie bringen („Wer wird umgehängt“, dann „Ziel-Mitgliedschaft (Person) suchen“).',
+          '„Umhängen …“: Einen Angehörigen in eine andere Familie bringen („Wer wird umgehängt“, dann „Ziel-Mitgliedschaft (Person) suchen“). Zur Wahl stehen nur Mitgliedschaften, die am gewählten Tag laufen, jede einmal.',
           '„Hauptmitglied wechseln …“: Einen Angehörigen zum Hauptmitglied machen.',
           '„Hauptmitglied tritt aus …“: Das Hauptmitglied geht, ein Angehöriger übernimmt die Familie.',
         ],

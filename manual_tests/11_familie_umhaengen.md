@@ -8,6 +8,8 @@ Stand 19.11.2026. Getestet mit `dist/index.html` und dem Beispielverein (erfunde
 2. Beim Hauptmitglied der alten Familie „Umhängen …“ wählen, ein Kind wählen, die Ehefrau über die Suche als Ziel wählen, gleiches Datum, „Ausführen“.
 
 **Erwartet:** Das Kind erscheint bei der Ehefrau als Teilnehmer (Rolle „Kind“), ihre Mitgliedschaft ist „Familie“; in der alten Familie ist das Kind ab dem Datum beendet. Verlauf zeigt jeden Schritt.
+Die Trefferliste der Zielsuche nennt jede laufende Familie nur einmal (mit dem Hauptmitglied), beendete Mitgliedschaften und die eigene
+fehlen.
 
 ## MT-11-02: Hauptmitglied wechseln / tritt aus
 

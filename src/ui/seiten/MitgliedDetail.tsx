@@ -26,7 +26,7 @@ import {
 } from '../../logic/modell/familie';
 import type { ZahlerwechselVermerk } from '../../logic/modell/kontoinhaber';
 import { eintrittNachziehen } from '../../logic/modell/mitglied';
-import { mitgliederliste, suchen } from '../../logic/ansichten/mitgliederliste';
+import { familienTreffer, mitgliederliste, suchen } from '../../logic/ansichten/mitgliederliste';
 import type { Bestand } from '../../logic/modell/typen';
 import { useBestand } from '../bestandKontext';
 import { SpeicherHinweis } from '../SpeicherHinweis';
@@ -585,11 +585,11 @@ function FamilienaktionenInnen({
     m.objekt.felder.some((f) => f.feld === 'art' && f.wert === 'familie');
   const gefunden = ersteN(
     suche.trim()
-      ? [
-          ...new Map(
-            suchen(mitgliederliste(b, heute()), suche).map((z) => [z.personId, z]),
-          ).values(),
-        ].filter((z) => z.personId !== personId)
+      ? familienTreffer(
+          suchen(mitgliederliste(b, tag || heute()), suche),
+          art === 'umhaengen' ? 'umhaengen' : 'aufnehmen',
+          { personId, mitgliedschaftId: m.objekt.id },
+        )
       : [],
     6,
     SUCHE_EINGRENZEN,
@@ -737,7 +737,7 @@ function FamilienaktionenInnen({
               </label>
               <ul style={{ margin: 0, paddingLeft: 16 }}>
                 {treffer.map((z) => (
-                  <li key={z.personId}>
+                  <li key={art === 'umhaengen' ? z.mitgliedschaftId : z.personId}>
                     <label>
                       <input
                         type="radio"

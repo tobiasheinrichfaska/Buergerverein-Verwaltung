@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mitgliederliste } from '../../../src/logic/ansichten/mitgliederliste';
-import { BestandFehler } from '../../../src/logic/modell/bestand';
+import { aendern, BestandFehler } from '../../../src/logic/modell/bestand';
 import { wertAm } from '../../../src/logic/modell/eintraege';
 import {
   abtrennen,
@@ -172,5 +172,33 @@ describe('re-hanging and head change', () => {
     const alt = teilnahmenAm(r, mid, ab).map((x) => x.bezug.personId);
     expect(alt).not.toContain(kinder[0]);
     expect(person(r, partner.personId)).toBeDefined();
+  });
+});
+
+describe('re-hanging only into a membership that runs on the day', () => {
+  it.each([
+    ['left before the day', 'austritt', '2026-12-31'],
+    ['deleted', 'geloescht', '2026-05-01'],
+  ])('refuses a target that is %s', (_, feld, wert) => {
+    const { b, n, kinder, mid } = familie();
+    const t = teilnahmeVon(b, kinder[0] ?? '', mid);
+    const ziel = liste.filter((z) => z.rolle === 'haupt' && z.art === 'einzel' && z.aktiv)[2];
+    if (!t || !ziel) throw new Error('setup');
+    const zu = aendern(
+      b,
+      `z-${feld}`,
+      ziel.mitgliedschaftId,
+      feld,
+      [{ wert, erfasstAm: wer.am, quelle: 'app' }],
+      wer,
+    );
+    expect(() =>
+      umhaengen(zu, n, t.id, ziel.mitgliedschaftId, '2027-01-01', undefined, wer),
+    ).toThrow(/an diesem Tag beendet/);
+    // on a day the membership still runs
+    if (feld === 'austritt')
+      expect(() =>
+        umhaengen(zu, n, t.id, ziel.mitgliedschaftId, '2026-12-31', undefined, wer),
+      ).not.toThrow();
   });
 });

@@ -96,3 +96,24 @@ export function suchen(zeilen: readonly Mitgliedszeile[], suche: string): Mitgli
     );
   });
 }
+
+/**
+ * The hits of the family search: for taking somebody in, each other person once; as the target of
+ * re-hanging, each other running membership once, with its head named where the head is among the hits.
+ */
+export function familienTreffer(
+  zeilen: readonly Mitgliedszeile[],
+  art: 'aufnehmen' | 'umhaengen',
+  eigen: { readonly personId: string; readonly mitgliedschaftId: string },
+): Mitgliedszeile[] {
+  if (art === 'aufnehmen')
+    return [...new Map(zeilen.map((z) => [z.personId, z])).values()].filter(
+      (z) => z.personId !== eigen.personId,
+    );
+  const je = new Map<string, Mitgliedszeile>();
+  for (const z of zeilen) {
+    if (!z.aktiv || z.mitgliedschaftId === eigen.mitgliedschaftId) continue;
+    if (!je.has(z.mitgliedschaftId) || z.rolle === 'haupt') je.set(z.mitgliedschaftId, z);
+  }
+  return [...je.values()];
+}

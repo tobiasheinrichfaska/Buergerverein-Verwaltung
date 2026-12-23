@@ -375,6 +375,11 @@ export function umhaengen(
   if (rolle === 'haupt') throw new BestandFehler('Die Rolle „haupt“ kann nicht vergeben werden');
   const ziel = objekt(b, zielMitgliedschaftId);
   if (ziel.art !== 'mitgliedschaft') throw new BestandFehler('Keine Mitgliedschaft');
+  // the leaving and the deletion as recorded today
+  const heute = wer.am.slice(0, 10);
+  const austritt = wertText(wertAm(ziel.felder.austritt, heute));
+  if ((austritt !== '' && austritt < ab) || wertText(wertAm(ziel.felder.geloescht, heute)) !== '')
+    throw new BestandFehler('Die Zielmitgliedschaft ist an diesem Tag beendet');
   if (
     !teilnahmenAm(b, zielMitgliedschaftId, ab).some((x) => wertAm(x.felder.rolle, ab) === 'haupt')
   )
