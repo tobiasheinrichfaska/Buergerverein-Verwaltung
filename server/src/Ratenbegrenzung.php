@@ -39,12 +39,10 @@ final class Ratenbegrenzung
         return (int) $st->fetchColumn() <= $limit;
     }
 
-    /** Requests counted for this key in the current minute (no counting). */
-    public function stand(string $schluessel): int
+    /** Takes one count of the minute of `$zeit` back (an attempt that turned out fine). */
+    public function zuruecknehmen(string $schluessel, int $zeit): void
     {
-        $st = $this->pdo->prepare('SELECT anzahl FROM ratenbegrenzung WHERE schluessel = :s AND fenster = :f');
-        $st->execute([':s' => $schluessel, ':f' => intdiv(($this->uhr)(), 60)]);
-        $n = $st->fetchColumn();
-        return $n === false ? 0 : (int) $n;
+        $this->pdo->prepare('UPDATE ratenbegrenzung SET anzahl = anzahl - 1 WHERE schluessel = :s AND fenster = :f AND anzahl > 0')
+            ->execute([':s' => $schluessel, ':f' => intdiv($zeit, 60)]);
     }
 }

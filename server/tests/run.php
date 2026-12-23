@@ -1000,6 +1000,71 @@ $tests['F′: Aufbewahrung der Vollstände (4 Tage, 4 Wochen, 12 Monate)'] = fun
     gleich($woche['behalten'], ['2026-11-07', '2026-11-06', '2026-11-05', '2026-11-04'], 'same week and month: the newest four');
 };
 
+/** Runs `$bei` whenever a user row is read: stands for a request arriving while another one is being checked. */
+final class HakenAbfrage extends PDOStatement
+{
+    public static ?Closure $bei = null;
+
+    public function execute(?array $params = null): bool
+    {
+        if (self::$bei !== null && str_starts_with($this->queryString, 'SELECT * FROM benutzer WHERE')) {
+            (self::$bei)();
+        }
+        return parent::execute($params);
+    }
+}
+
+$tests['F′: Anmeldebegrenzung gilt auch für gleichzeitige Versuche'] = function (): void {
+    [$w, $v] = fWelt();
+    [$g, $s] = fNutzer($w, $v, 'anna', true, true);
+    $falsch = [
+        'Anmeldung' => fn () => sx($w, $g, null, 'POST', '/benutzer/anmelden', ['name' => 'anna', 'auth' => geheimnis('x')]),
+        'Passphrase' => fn () => sx($w, $g, $s, 'POST', '/benutzer/passphrase', ['authAlt' => geheimnis('x'), 'authNeu' => geheimnis('b'), 'bund' => '{}']),
+    ];
+    $w->pdo->setAttribute(PDO::ATTR_STATEMENT_CLASS, [HakenAbfrage::class]);
+    foreach ($falsch as $wo => $versuch) {
+        $w->uhr->t += 60;
+        $geprueft = 0;
+        $antworten = [];
+        HakenAbfrage::$bei = function () use (&$geprueft, &$antworten, $versuch): void {
+            if (++$geprueft < 12) {
+                $antworten[] = $versuch()->status;
+            }
+        };
+        $antworten[] = $versuch()->status;
+        HakenAbfrage::$bei = null;
+        gleich($geprueft, 5, "$wo: only five secrets are checked");
+        sort($antworten);
+        gleich($antworten, [401, 401, 401, 401, 401, 429], "$wo: the sixth waits");
+    }
+    $w->uhr->t += 60;
+    for ($i = 0; $i < 8; $i++) {
+        fLogin($w, $g, 'anna', 'a');   // successful logins still do not count
+    }
+    $w->aufraeumen();
+};
+
+$tests['F′: ein Name in anderer Schreibweise ist ein anderer Name (MariaDB vergleicht ohne Groß/Klein)'] = function (): void {
+    [$w, $v] = fWelt();
+    if ($w->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
+        // as MariaDB's default collation does
+        $w->pdo->exec('DROP TABLE benutzer');
+        $w->pdo->exec('CREATE TABLE benutzer (name VARCHAR(64) NOT NULL PRIMARY KEY COLLATE NOCASE, auth_hash VARCHAR(255) NOT NULL, lesen INTEGER NOT NULL DEFAULT 1, schreiben INTEGER NOT NULL DEFAULT 0, bund TEXT NOT NULL, angelegt BIGINT NOT NULL, letzte_anmeldung BIGINT NULL)');
+    }
+    [$g] = fNutzer($w, $v, 'anna', true, false);
+    foreach (['Anna', 'ANNA'] as $name) {
+        $r = sx($w, $g, null, 'POST', '/benutzer/anmelden', ['name' => $name, 'auth' => geheimnis('a')]);
+        gleich($r->status, 401, "login as $name");
+    }
+    $b = new Buergerverein\Server\Benutzer($w->pdo, 4);
+    gleich($b->finden('Anna'), null, 'not found');
+    gleich($b->rechteSetzen('Anna', true, true), false, 'no rights change');
+    gleich((int) $b->finden('anna')['schreiben'], 0, 'rights untouched');
+    gleich($b->entfernen('Anna'), false, 'not removed');
+    pruefe($b->finden('anna') !== null, 'still there');
+    $w->aufraeumen();
+};
+
 $tests['F′: Benutzer, Anmeldung, Schlüssel nur nach richtigem Login'] = function (): void {
     [$w, $v] = fWelt();
     $anna = $w->geraet($v);
