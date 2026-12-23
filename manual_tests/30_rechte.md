@@ -120,3 +120,7 @@ Voraussetzung: Rechte sind vergeben. Testbenutzer „carl“ hat Lesen und Schre
    **Erwartet:** rote Meldung „Mindestens ein Benutzer … Am … gäbe es keinen.“; nichts geändert.
 3. Sich ab heute ein Seitenrecht nehmen, danach ein weiteres mit „Gültig ab“ vor einem Monat.
    **Erwartet:** beide Seitenrechte fehlen heute; das zuerst genommene kommt nicht zurück.
+4. „Bert“ alle Rechte geben und mit „Gültig ab“ im nächsten Monat eine Seite wegnehmen. Danach ab heute eine andere Seite
+   wegnehmen.
+   **Erwartet:** ab heute fehlt die zweite Seite, ab dem nächsten Monat fehlen beide; die vorgemerkte Einschränkung
+   bleibt.

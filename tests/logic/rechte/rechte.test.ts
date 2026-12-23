@@ -347,3 +347,29 @@ describe('at least one manager on every later day, too', () => {
     );
   });
 });
+
+describe('a withdrawal keeps the restrictions planned for later', () => {
+  const nurVerwalten: Rechte = {
+    seiten: { mitglieder: { lesen: true, schreiben: true } },
+    rechteVerwalten: true,
+  };
+  const ohneSicherung = (): Rechte => ({
+    seiten: Object.fromEntries(
+      Object.entries(alleRechte().seiten).filter(([s]) => s !== 'sicherung'),
+    ),
+    rechteVerwalten: true,
+  });
+  /** Anna and x manage; from 2027 x keeps the member page only. */
+  const vorgemerkt = (): Bestand => {
+    const b = rechteSetzen(LEERER_BESTAND, id(), 'anna', 'x', alleRechte(), TAG, wer, TAG);
+    return rechteSetzen(b, id(), 'anna', 'x', nurVerwalten, '2027-01-01', wer, TAG);
+  };
+
+  it.each(['x', 'anna'])('when %s takes one more page away today', (akteur) => {
+    const b = rechteSetzen(vorgemerkt(), id(), akteur, 'x', ohneSicherung(), TAG, wer, TAG);
+    expect(darfSeiteSchreiben(b, 'x', 'sicherung', TAG)).toBe(false);
+    expect(darfSeiteSchreiben(b, 'x', 'einzug', TAG)).toBe(true);
+    expect(darfSeiteSchreiben(b, 'x', 'einzug', '2027-02-01')).toBe(false);
+    expect(rechteVon(b, 'x', '2027-02-01')).toEqual(nurVerwalten);
+  });
+});

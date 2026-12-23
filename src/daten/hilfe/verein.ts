@@ -72,7 +72,7 @@ export const VEREIN: readonly Hilfethema[] = [
     gutZuWissen: [
       'Solange niemand Rechte vergeben hat, darf jeder angemeldete Benutzer alles. Wer zum ersten Mal speichert, bekommt selbst alle Rechte; alle anderen nur, was er ihnen gibt.',
       'Seiten ohne Leserecht verschwinden aus den Rädern; ohne Schreibrecht ist auf der Seite nichts änderbar.',
-      'Wer Rechte rückwirkend wegnimmt, nimmt sie auch den Änderungen bis heute weg; was diese eingeschränkt haben, bleibt eingeschränkt. Gespeichert wird nur, wenn an jedem späteren Tag noch jemand Benutzer und Rechte verwalten darf.',
+      'Wer Rechte wegnimmt, nimmt sie auch allen Änderungen weg, die ab einem späteren Tag gelten, auch den vorgemerkten; was diese eingeschränkt haben, bleibt eingeschränkt. Gespeichert wird nur, wenn an jedem späteren Tag noch jemand Benutzer und Rechte verwalten darf.',
       'Die Rechte für „Familien“, „Datenschutz“ und „Ohne Zahlart“ gelten für einen Reiter oder Abschnitt einer anderen Seite. Damit man ihn erreicht, braucht es auch das Leserecht für diese Seite („Mitglieder“, „Einstellungen“, „Einzug“).',
       'Das Leserecht ist eine Regel der App und keine Verschlüsselung: Wer die Daten dieses Geräts in der Hand hat, kann alles lesen.',
     ],

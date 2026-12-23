@@ -195,19 +195,17 @@ function schreibeRechte(
   const mit = b.objekte.has(id) ? b : objektAnlegen(b, id, 'rechte');
   const vorher = mit.objekte.get(id)?.felder.seiten ?? [];
   // owner decision 4 (MIT-3): a withdrawal (nothing added) also cancels rights scheduled for later, which would
-  // otherwise come back by themselves. Backdated, the changes between then and today stay (they may have taken
-  // rights away) but keep only what the withdrawal leaves
-  const heute = wer.am.slice(0, 10);
+  // otherwise come back by themselves. The later changes stay, planned ones too (they may take rights away),
+  // but keep only what the withdrawal leaves
   const entzug =
     vorher.length > 0 &&
     nurWeniger(rechteVon(mit, ziel, ab), rechte) &&
     !gleicheRechte(mit, ziel, ab, rechte);
   const alt = entzug
-    ? vorher.flatMap((e) => {
-        if (e.gueltigAb === undefined || e.gueltigAb <= ab) return [e];
-        if (e.gueltigAb > heute) return [];
+    ? vorher.map((e) => {
+        if (e.gueltigAb === undefined || e.gueltigAb <= ab) return e;
         const wert = rechteAlsText(schnittmenge(rechteAusText(e.wert) ?? KEINE_RECHTE, rechte));
-        return wert === e.wert ? [e] : eintragErsetzen([e], 0, { wert }, wer);
+        return wert === e.wert ? e : (eintragErsetzen([e], 0, { wert }, wer)[0] as typeof e);
       })
     : vorher;
   return aendern(
