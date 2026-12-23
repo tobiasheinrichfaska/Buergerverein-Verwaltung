@@ -523,7 +523,9 @@ final class App
     private function dokumentHolen(Anfrage $a, ?Inhalt $i, ?array $g, array $m, int $jetzt): Antwort
     {
         $pfad = $this->ablage->dokumentPfad($m[0]);
-        if (!is_file($pfad)) {
+        $zeile = $this->ablage->dokumentZeile($m[0]);
+        // a cut-off file counts as missing, so the client sends it again
+        if (!is_file($pfad) || ($zeile !== null && filesize($pfad) !== (int) $zeile['groesse'])) {
             throw new HttpFehler(404, 'nicht-gefunden');
         }
         $laenge = (int) filesize($pfad);

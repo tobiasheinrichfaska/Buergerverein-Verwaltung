@@ -424,6 +424,118 @@ $tests['Dokumente: Prüfsumme, Ablage außerhalb der Wurzel, HEAD/GET/DELETE'] =
     $w->aufraeumen();
 };
 
+/** A tiny file system in memory whose files take at most `$platz` bytes: a full disk. */
+final class KleinePlatte
+{
+    public static int $platz = PHP_INT_MAX;
+    /** @var array<string,string> */
+    public static array $dateien = [];
+    /** @var resource|null */
+    public $context;
+    private string $pfad = '';
+    private string $daten = '';
+
+    public function stream_open(string $pfad, string $modus): bool
+    {
+        $this->pfad = $pfad;
+        return true;
+    }
+
+    public function stream_write(string $d): int
+    {
+        $teil = substr($d, 0, max(0, self::$platz - strlen($this->daten)));
+        $this->daten .= $teil;
+        return strlen($teil);
+    }
+
+    public function stream_flush(): bool
+    {
+        return true;
+    }
+
+    public function stream_close(): void
+    {
+        self::$dateien[$this->pfad] = $this->daten;
+    }
+
+    public function stream_metadata(): bool
+    {
+        return true;
+    }
+
+    /** @return array<string,int>|false */
+    public function url_stat(string $pfad, int $flags): array|false
+    {
+        return isset(self::$dateien[$pfad]) ? ['mode' => 0100600, 'size' => strlen(self::$dateien[$pfad])] : false;
+    }
+
+    public function mkdir(): bool
+    {
+        return true;
+    }
+
+    public function rename(string $von, string $nach): bool
+    {
+        self::$dateien[$nach] = self::$dateien[$von];
+        unset(self::$dateien[$von]);
+        return true;
+    }
+
+    public function unlink(string $pfad): bool
+    {
+        unset(self::$dateien[$pfad]);
+        return true;
+    }
+}
+
+$tests['Ablage: voller Speicher legt nichts Abgeschnittenes ab, die alte Datei bleibt'] = function (): void {
+    $w = new Welt();
+    stream_wrapper_register('platte', KleinePlatte::class);
+    $ablage = new Buergerverein\Server\Dateiablage($w->pdo, 'platte://s');
+    $alt = str_repeat('a', 300);
+    $ablage->vollstandAblegen('2026-11-20', Buergerverein\Server\Inhalt::ausText($alt), 'g', 1);
+    KleinePlatte::$platz = 1000;
+    $neu = str_repeat('b', 2000);
+    $versuch = function (callable $f): ?string {
+        try {
+            @$f();
+        } catch (Buergerverein\Server\HttpFehler $e) {
+            return $e->status . ' ' . $e->kennung;
+        }
+        return null;
+    };
+    gleich($versuch(fn () => $ablage->vollstandAblegen('2026-11-20', Buergerverein\Server\Inhalt::ausText($neu), 'g', 2)), '507 speicher-voll', 'full state refused');
+    gleich(KleinePlatte::$dateien[$ablage->vollstandPfad('2026-11-20')] ?? null, $alt, 'the old full state is untouched');
+    gleich((int) $ablage->vollstandZeile('2026-11-20')['groesse'], 300, 'and so is its row');
+    $k = hash('sha256', $neu);
+    gleich($versuch(fn () => $ablage->dokumentAblegen($k, Buergerverein\Server\Inhalt::ausText($neu), 'g', 2)), '507 speicher-voll', 'document refused');
+    gleich($ablage->dokumentZeile($k), null, 'no row');
+    pruefe(!isset(KleinePlatte::$dateien[$ablage->dokumentPfad($k)]), 'no file');
+    gleich(array_filter(array_keys(KleinePlatte::$dateien), fn ($p) => str_contains($p, '.tmp-')), [], 'no temp file left');
+    stream_wrapper_unregister('platte');
+    KleinePlatte::$platz = PHP_INT_MAX;
+    KleinePlatte::$dateien = [];
+    $w->aufraeumen();
+};
+
+$tests['Dokumente: eine abgeschnittene Datei gilt als fehlend und wird neu geschrieben'] = function (): void {
+    $w = new Welt();
+    $g = $w->geraet();
+    $bytes = random_bytes(500);
+    $k = hash('sha256', $bytes);
+    gleich($g->dokument($w, $bytes)->status, 201, 'stored');
+    $pfad = (new Buergerverein\Server\Dateiablage($w->pdo, $w->speicher))->dokumentPfad($k);
+    file_put_contents($pfad, substr($bytes, 0, 200));
+    clearstatcache();
+    gleich($g->hole($w, "/dokumente/$k", 'HEAD')->status, 404, 'HEAD: not there');
+    gleich($g->hole($w, "/dokumente/$k")->status, 404, 'GET: not there');
+    gleich($g->dokument($w, $bytes)->status, 200, 'sent again');
+    clearstatcache();
+    gleich(file_get_contents($pfad), $bytes, 'repaired');
+    gleich($g->hole($w, "/dokumente/$k", 'HEAD')->laenge, 500, 'HEAD: there again');
+    $w->aufraeumen();
+};
+
 $tests['Vollstände: ablegen, ersetzen, Liste, Abruf, Datum, Größe'] = function (): void {
     $w = new Welt(['vollstand_bytes' => 2000]);
     $g = $w->geraet();

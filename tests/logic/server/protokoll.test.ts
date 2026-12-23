@@ -46,6 +46,7 @@ describe('fehlerBefund', () => {
   it('maps the statuses and reads Retry-After', () => {
     expect(fehlerBefund(409, { fehler: 'wiederholung' }).art).toBe('wiederholung');
     expect(fehlerBefund(413, {}).art).toBe('zu-gross');
+    expect(fehlerBefund(507, { fehler: 'speicher-voll' }).meldung).toMatch(/Speicherplatz/);
     expect(fehlerBefund(422, { fehler: 'pruefsumme-falsch' }).art).toBe('ungueltig');
     expect(fehlerBefund(429, {}, '17')).toMatchObject({ art: 'zu-viele-anfragen', wartenS: 17 });
     expect(fehlerBefund(429, {}, 'bald').wartenS).toBeUndefined();

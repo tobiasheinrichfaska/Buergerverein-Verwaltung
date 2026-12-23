@@ -36,7 +36,8 @@ final class Dateiablage
         }
         $pfad = $this->dokumentPfad($kennung);
         $zeile = $this->dokumentZeile($kennung);
-        if ($zeile !== null && is_file($pfad)) {
+        // a file of another size was cut off (full disk): write it again
+        if ($zeile !== null && is_file($pfad) && filesize($pfad) === $inhalt->groesse) {
             return ['groesse' => (int) $zeile['groesse'], 'neu' => false];
         }
         $this->atomischSchreiben($inhalt, $pfad);
