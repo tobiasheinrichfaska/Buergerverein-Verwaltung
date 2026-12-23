@@ -41,3 +41,12 @@ Voraussetzung: In einer Familie ist ein Angehöriger schon zum 31.12. dieses Jah
    Hauptmitglied; bitte rechtzeitig wechseln.“
 2. Beim neuen Hauptmitglied die Teilnahme mit „Ändern / Verlauf“ öffnen.
    Der Eintrag „Hauptmitglied“ endet am 31.12.; er ist nicht unbefristet.
+
+## MT-11-05: Ein vorgemerkter Hauptmitglied-Wechsel wird nicht abgeschnitten
+
+1. Bei einer Familie „Hauptmitglied wechseln …“ wählen, den Angehörigen wählen, den 01.01. des nächsten Jahres eintragen, „Ausführen“.
+2. Beim selben Angehörigen „Aus der Familie entfernen …“ wählen, letzten Tag 31.12. dieses Jahres, „Ausführen“.
+   **Erwartet:** rote Meldung „… ist ab dem 01.01.… als Hauptmitglied vorgemerkt …“; nichts geändert. Ebenso bei
+   „Eigene Mitgliedschaft abtrennen …“ und „Umhängen …“ zum 01.01.
+3. „Hauptmitglied wechseln …“ zum 01.01. wählen, das bisherige Hauptmitglied wählen, „Ausführen“, dann Schritt 2 wiederholen.
+   **Erwartet:** Der Angehörige wird entfernt, die Familie behält ihr Hauptmitglied.

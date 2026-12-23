@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { mitgliederliste } from '../../../src/logic/ansichten/mitgliederliste';
 import { objektAnlegen } from '../../../src/logic/modell/bestand';
 import { wertAm } from '../../../src/logic/modell/eintraege';
-import { hauptmitgliedAustreten, hauptmitgliedWechseln } from '../../../src/logic/modell/familie';
+import {
+  abtrennen,
+  angehoerigenEntfernen,
+  hauptmitgliedAustreten,
+  hauptmitgliedWechseln,
+  umhaengen,
+} from '../../../src/logic/modell/familie';
+import { mitgliedAnlegen } from '../../../src/logic/modell/mitglied';
 import type { Bestand } from '../../../src/logic/modell/typen';
 import { beispielAbbildung } from '../speicher/beispielstand';
 
@@ -112,5 +119,34 @@ describe('payer change: hint about the SEPA mandate', () => {
       wer,
     );
     expect(austritt.hinweise).toEqual([]);
+  });
+});
+
+describe('a dependant already planned as the next head', () => {
+  if (!haupt || !partner) throw new Error('no family with partner');
+  const mid = haupt.mitgliedschaftId;
+  const k = zaehler();
+  const ziel = mitgliedAnlegen(bestand, k, { nachname: 'Ziel', eintritt: '2026-01-01' }, wer);
+  const geplant = hauptmitgliedWechseln(ziel.bestand, k, mid, partner.personId, AB, wer).bestand;
+  const teilnahme =
+    [...geplant.objekte.values()].find(
+      (o) =>
+        o.art === 'teilnahme' &&
+        o.bezug.mitgliedschaftId === mid &&
+        o.bezug.personId === partner.personId,
+    )?.id ?? '';
+  const aktionen: [string, (b: Bestand) => unknown][] = [
+    ['be removed', (b) => angehoerigenEntfernen(b, k, teilnahme, '2026-12-31', wer)],
+    ['split off', (b) => abtrennen(b, k, teilnahme, AB, wer)],
+    ['be re-hung', (b) => umhaengen(b, k, teilnahme, ziel.mitgliedschaftId, AB, undefined, wer)],
+  ];
+
+  it.each(aktionen)('cannot %s: the family would have no head', (_, tun) => {
+    expect(() => tun(geplant)).toThrow(/ab dem 01\.01\.2027 als Hauptmitglied vorgemerkt/);
+  });
+
+  it.each(aktionen)('can %s once the planned change is taken back', (_, tun) => {
+    const zurueck = hauptmitgliedWechseln(geplant, k, mid, haupt.personId, AB, wer).bestand;
+    expect(() => tun(zurueck)).not.toThrow();
   });
 });

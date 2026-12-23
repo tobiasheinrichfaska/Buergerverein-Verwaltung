@@ -219,6 +219,22 @@ export function angehoerigenAufnehmen(
   return r;
 }
 
+/**
+ * A participation must not end before a planned head period of the person: ending leaves out what starts
+ * later, so the family would have no head from that day, while the payer still names the person.
+ */
+function keinWechselVorgemerkt(b: Bestand, t: Objekt, letzterTag: Tag): void {
+  const ab = (t.felder.rolle ?? [])
+    .map((e) => (e.wert === 'haupt' ? (e.gueltigAb ?? '') : ''))
+    .filter((x) => x > letzterTag)
+    .sort()[0];
+  if (ab === undefined) return;
+  const tag = ab.split('-').reverse().join('.');
+  throw new BestandFehler(
+    `${namePerson(b, t.bezug.personId ?? '', ab)} ist ab dem ${tag} als Hauptmitglied vorgemerkt. Erst mit „Hauptmitglied wechseln …“ zum ${tag} ein anderes Hauptmitglied bestimmen.`,
+  );
+}
+
 /** A dependant leaves the family on a day (last day of the participation); the head cannot be removed. */
 export function angehoerigenEntfernen(
   b: Bestand,
@@ -232,6 +248,7 @@ export function angehoerigenEntfernen(
   if (wertText(wertAm(t.felder.rolle, bis)) === 'haupt')
     throw new BestandFehler('Das Hauptmitglied bleibt in seiner Mitgliedschaft');
   if (!offenNach(t, bis)) throw new BestandFehler('Die Teilnahme ist an diesem Tag schon beendet');
+  keinWechselVorgemerkt(b, t, bis);
   const nachher = endenAm(t.felder.rolle ?? [], bis, wer);
   const r = aendern(b, `fam-${neu()}`, teilnahmeId, 'rolle', nachher, wer);
   // the person's own fee assignments in the family end with the participation
@@ -289,6 +306,7 @@ export function abtrennen(
   if (rolle === 'haupt') throw new BestandFehler('Das Hauptmitglied kann sich nicht abtrennen');
   if (!offenNach(t, davor))
     throw new BestandFehler('Die Teilnahme ist an diesem Tag schon beendet');
+  keinWechselVorgemerkt(b, t, davor);
   const person = objekt(b, personId);
 
   let r = aendern(
@@ -386,6 +404,7 @@ export function umhaengen(
     throw new BestandFehler('Die Zielmitgliedschaft hat an diesem Tag kein Hauptmitglied');
   if (!offenNach(t, davor))
     throw new BestandFehler('Die Teilnahme ist an diesem Tag schon beendet');
+  keinWechselVorgemerkt(b, t, davor);
   const nachher = endenAm(t.felder.rolle ?? [], davor, wer);
   let r = aendern(b, `fam-${neu()}`, teilnahmeId, 'rolle', nachher, wer);
   // the person's own fee assignments move with them
