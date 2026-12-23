@@ -3,7 +3,11 @@ import { mitgliedDetail } from '../../../src/logic/ansichten/mitgliedDetail';
 import { mitgliederliste } from '../../../src/logic/ansichten/mitgliederliste';
 import { aendern, BestandFehler, objektAnlegen } from '../../../src/logic/modell/bestand';
 import { wertAm } from '../../../src/logic/modell/eintraege';
-import { abtrennen } from '../../../src/logic/modell/familie';
+import {
+  abtrennen,
+  angehoerigenAufnehmen,
+  angehoerigenEntfernen,
+} from '../../../src/logic/modell/familie';
 import {
   anschriftAnlegen,
   austrittErfassen,
@@ -348,6 +352,46 @@ describe('changing a recorded family leaving to a later day', () => {
       expect(wertAm(b.objekte.get(t?.id ?? '')?.felder.rolle, '2027-03-01')).toBeNull();
       expect(aktive(b, '2027-03-01')).toBe(alle - 1);
     }
+  });
+});
+
+describe('a role that starts after the day something ends', () => {
+  const partner = mitgliederliste(bestand, tag).find((z) => z.rolle === 'partner' && z.aktiv);
+  if (!partner) throw new Error('no active partner');
+  const mid = partner.mitgliedschaftId;
+  const k = zaehler();
+  const person = objektAnlegen(bestand, 'person:spaeter', 'person');
+  const mit = angehoerigenAufnehmen(
+    person,
+    k,
+    { mitgliedschaftId: mid, personId: 'person:spaeter', rolle: 'kind', ab: '2027-03-01' },
+    wer,
+  );
+  const teilnahme = [...mit.objekte.values()].find(
+    (o) => o.art === 'teilnahme' && o.bezug.personId === 'person:spaeter',
+  )?.id;
+  const rolle = (b: Bestand, t: string) => wertAm(b.objekte.get(teilnahme ?? '')?.felder.rolle, t);
+
+  it('does not block the leaving of the family; the planned entry never applies', () => {
+    const a = austrittErfassen(mit, k, mid, { austritt: '2026-12-31' }, wer);
+    expect(rolle(a, '2026-12-31')).toBeNull();
+    expect(rolle(a, '2027-03-01')).toBeNull();
+    // the field stays filled: an empty role list would count as a current member
+    expect(a.objekte.get(teilnahme ?? '')?.felder.rolle?.length).toBeGreaterThan(0);
+    for (const b of [
+      austrittZuruecknehmen(a, k, mid, wer),
+      austrittErfassen(a, k, mid, { austritt: '2027-12-31' }, wer),
+    ]) {
+      expect(rolle(b, '2027-06-01')).toBeNull();
+      expect(
+        b.objekte.get(teilnahme ?? '')?.felder.rolle?.every((e) => e.gueltigBis !== undefined),
+      ).toBe(true);
+    }
+  });
+
+  it('can be removed again before it starts', () => {
+    const r = angehoerigenEntfernen(mit, k, teilnahme ?? '', '2026-12-31', wer);
+    expect(rolle(r, '2027-03-01')).toBeNull();
   });
 });
 

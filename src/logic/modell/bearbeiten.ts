@@ -151,16 +151,25 @@ export function teilenAm(
   return { bis, ab: danach, bisGeaendert };
 }
 
-/** Ends every entry that is still open after `bis` on that day (nothing is removed). */
+/**
+ * Ends every entry that is still open after `bis` on that day. An entry that would only start after `bis`
+ * never applies and is left out (the protocol keeps it, as with `teilenAm`). If nothing is left, one entry
+ * without a value stays, ending that day: an empty field would read as „always“.
+ */
 export function endenAm(feld: Feld, bis: Tag, von: Urheber): Feld {
   if (!istTag(bis)) throw new EintragFehler(`Kein Tag: ${bis}`);
   let geaendert = false;
-  const nachher = feld.map((e) => {
-    if (e.gueltigBis !== undefined && e.gueltigBis <= bis) return e;
-    geaendert = true;
-    return { ...e, gueltigBis: bis, ...stempel(von) };
-  });
+  const nachher: Eintrag[] = [];
+  for (const e of feld) {
+    if (e.gueltigBis !== undefined && e.gueltigBis <= bis) nachher.push(e);
+    else {
+      geaendert = true;
+      if (e.gueltigAb === undefined || e.gueltigAb <= bis)
+        nachher.push({ ...e, gueltigBis: bis, ...stempel(von) });
+    }
+  }
   if (!geaendert) throw new EintragFehler('Nichts zu beenden');
+  if (nachher.length === 0) nachher.push({ wert: null, gueltigBis: bis, ...stempel(von) });
   eintraegePruefen(nachher);
   return nachher;
 }

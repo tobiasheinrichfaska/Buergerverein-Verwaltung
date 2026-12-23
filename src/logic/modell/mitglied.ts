@@ -345,7 +345,9 @@ export function austrittErfassen(
       if (rolle.some((e) => e.gueltigBis === undefined || e.gueltigBis > p.austritt)) {
         rolle = endenAm(rolle, p.austritt, wer);
       } else if (alt !== null && !gehtWeiter(r, t, tagPlus(alt, 1))) {
-        const treffer = rolle.map((e, i) => (e.gueltigBis === alt ? i : -1)).filter((i) => i >= 0);
+        const treffer = rolle
+          .map((e, i) => (e.gueltigBis === alt && e.wert !== null ? i : -1))
+          .filter((i) => i >= 0);
         if (treffer.length === 0) continue;
         for (const i of treffer) rolle = eintragErsetzen(rolle, i, { gueltigBis: p.austritt }, wer);
       } else continue;
@@ -382,7 +384,9 @@ export function austrittZuruecknehmen(
   if (istFamilie(m, String(alt))) {
     for (const t of teilnahmen(r, mitgliedschaftId)) {
       let rolle = t.felder.rolle ?? [];
-      const treffer = rolle.map((e, i) => (e.gueltigBis === alt ? i : -1)).filter((i) => i >= 0);
+      const treffer = rolle
+        .map((e, i) => (e.gueltigBis === alt && e.wert !== null ? i : -1))
+        .filter((i) => i >= 0);
       if (treffer.length === 0) continue;
       for (const i of treffer) rolle = eintragErsetzen(rolle, i, { gueltigBis: null }, wer);
       r = aendern(r, `mit-${neu()}`, t.id, 'rolle', rolle, wer);

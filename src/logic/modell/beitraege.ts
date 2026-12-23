@@ -66,7 +66,7 @@ export function beendetAm(o: Objekt, tag: Tag): boolean {
   return (
     !inKraftAm(o, tag) &&
     (o.felder.gueltig ?? []).some(
-      (e) => e.wert === true && e.gueltigBis !== undefined && e.gueltigBis < tag,
+      (e) => e.wert !== false && e.gueltigBis !== undefined && e.gueltigBis < tag,
     )
   );
 }
