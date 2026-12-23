@@ -33,6 +33,9 @@ offen, die Teilnehmer sind wieder dabei; der alte Eintrag bleibt in „Ändern /
 4. Bei der Familie erneut einen Austritt zum 31.12. erfassen, dann „Austritt ändern …“ auf den 31.12. des
    Folgejahres. **Erwartet:** Alle Teilnehmer bleiben bis zum neuen Tag in der Liste der Aktiven; „Austritt
    zurücknehmen“ macht alle wieder unbefristet aktiv.
+5. Bei einer Familie einen Angehörigen mit „Aus der Familie entfernen …“ zum 31.12. entfernen, danach den Austritt der
+   Familie zum 31.12. erfassen und auf den 31.12. des Folgejahres ändern. **Erwartet:** Der entfernte Angehörige bleibt
+   zum 31.12. entfernt, auch nach „Austritt zurücknehmen“.
 
 ## MT-10-03: Leere Felder und fehlende Anschrift/Kontakte
 

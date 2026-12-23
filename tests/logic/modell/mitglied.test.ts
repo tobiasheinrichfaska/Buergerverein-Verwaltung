@@ -7,6 +7,7 @@ import {
   abtrennen,
   angehoerigenAufnehmen,
   angehoerigenEntfernen,
+  hauptmitgliedWechseln,
   umhaengen,
 } from '../../../src/logic/modell/familie';
 import {
@@ -332,6 +333,55 @@ describe('changing a recorded family leaving to a later day', () => {
     expect(aktive(b, '2027-12-31')).toBe(alle);
     expect(aktive(b, '2028-01-01')).toBe(0);
     expect(aktive(austrittZuruecknehmen(b, k, mid, wer), '2028-03-01')).toBe(alle);
+  });
+
+  const teilnahme =
+    [...bestand.objekte.values()].find(
+      (o) => o.art === 'teilnahme' && o.bezug.personId === partner.personId,
+    )?.id ?? '';
+  const rolleAm = (b: Bestand, t: string) => wertAm(b.objekte.get(teilnahme)?.felder.rolle, t);
+
+  it('leaves out who was removed on their own for the same day', () => {
+    const k = zaehler();
+    const entfernt = angehoerigenEntfernen(bestand, k, teilnahme, '2026-12-31', wer);
+    // also when an earlier leaving was taken back before the removal
+    const frueher = austrittZuruecknehmen(
+      austrittErfassen(bestand, k, mid, { austritt: '2026-12-31' }, wer),
+      k,
+      mid,
+      wer,
+    );
+    for (const start of [
+      entfernt,
+      angehoerigenEntfernen(frueher, k, teilnahme, '2026-12-31', wer),
+    ]) {
+      const a = austrittErfassen(start, k, mid, { austritt: '2026-12-31' }, wer);
+      const b = austrittErfassen(a, k, mid, { austritt: '2027-12-31' }, wer);
+      for (const x of [b, austrittZuruecknehmen(a, k, mid, wer)]) {
+        expect(rolleAm(x, '2027-03-01')).toBeNull();
+        expect(aktive(x, '2027-03-01')).toBe(alle - 1);
+      }
+    }
+  });
+
+  it('takes along a head named after the leaving was recorded, also over several changes', () => {
+    const k = zaehler();
+    let b = austrittErfassen(bestand, k, mid, { austritt: '2026-12-31' }, wer);
+    b = hauptmitgliedWechseln(b, k, mid, partner.personId, '2026-12-01', wer).bestand;
+    b = austrittErfassen(b, k, mid, { austritt: '2027-12-31' }, wer);
+    expect(rolleAm(b, '2027-03-01')).toBe('haupt');
+    b = austrittErfassen(b, k, mid, { austritt: '2027-06-30' }, wer);
+    b = austrittErfassen(b, k, mid, { austritt: '2028-12-31' }, wer);
+    expect(rolleAm(b, '2028-03-01')).toBe('haupt');
+    expect(aktive(b, '2028-03-01')).toBe(alle);
+  });
+
+  it('keeps everybody when the leaving came with the data, without a log', () => {
+    const k = zaehler();
+    const a = austrittErfassen(bestand, k, mid, { austritt: '2026-12-31' }, wer);
+    const ohneProtokoll = { ...a, protokoll: [] };
+    const b = austrittErfassen(ohneProtokoll, k, mid, { austritt: '2027-12-31' }, wer);
+    expect(aktive(b, '2027-03-01')).toBe(alle);
   });
 
   it('leaves out who ended earlier or split off on the day after', () => {

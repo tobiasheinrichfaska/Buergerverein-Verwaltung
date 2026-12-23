@@ -7,7 +7,7 @@ import { aendern, BestandFehler, objektAnlegen, type Wer } from './bestand';
 import { eintragAm, istTag, wertAm } from './eintraege';
 import type { Kennungen } from './familie';
 import { tagPlus } from './tage';
-import type { Bestand, Eintrag, Objekt, Tag, Wert } from './typen';
+import type { Bestand, Eintrag, Feld, Objekt, Tag, Wert } from './typen';
 
 export const KONTAKTARTEN = [
   'telefon',
@@ -347,6 +347,36 @@ const gehtWeiter = (b: Bestand, t: Objekt, ab: Tag) =>
       (o.felder.rolle ?? []).some((e) => e.gueltigAb === ab),
   );
 
+/** Does the participation end on that day: nothing of it goes on, and a role lasts until then? */
+const endetAm = (rolle: Feld, tag: Tag) =>
+  rolle.every((e) => e.gueltigBis !== undefined && e.gueltigBis <= tag) &&
+  rolle.some((e) => e.wert !== null && e.gueltigBis === tag);
+
+/**
+ * Did the leaving on `tag` end the participation, and not a removal of its own noted for the same day?
+ * Told by the log: when the participation came to end that day, the membership's leaving day was `tag`
+ * already. Without a recorded change of the leaving day (it came with the data) the leaving counts.
+ */
+function durchAustrittBeendet(b: Bestand, m: Objekt, t: Objekt, tag: Tag): boolean {
+  if (!endetAm(t.felder.rolle ?? [], tag)) return false;
+  // the leaving day field as the log goes along, starting with what it was before its first change
+  const erste = b.protokoll.find(
+    (a) => a.status === 'angewendet' && a.objektId === m.id && a.feld === 'austritt',
+  );
+  if (!erste) return true;
+  let feld = erste.vorher;
+  let am = erste.erfasstAm;
+  let durch = wertAm(feld, tagVon({ am })) === tag;
+  for (const a of b.protokoll) {
+    if (a.status !== 'angewendet') continue;
+    if (a.objektId === m.id && a.feld === 'austritt') [feld, am] = [a.nachher, a.erfasstAm];
+    else if (a.objektId === t.id && a.feld === 'rolle' && !endetAm(a.vorher, tag)) {
+      if (endetAm(a.nachher, tag)) durch = wertAm(feld, tagVon({ am })) === tag;
+    }
+  }
+  return durch;
+}
+
 /** Is the membership a family one on that day? */
 const istFamilie = (m: Objekt, tag: Tag) => wertAm(m.felder.art, tag) === 'familie';
 
@@ -354,7 +384,7 @@ const istFamilie = (m: Objekt, tag: Tag) => wertAm(m.felder.art, tag) === 'famil
  * Records the leaving of a whole membership: sets or changes `kuendigungAm`, `kuendigungsgrund` (when
  * given) and `austritt` as new entries (the log keeps the list before and after). For a family the
  * leaving ends every participation on the leaving day; a change to a later day takes the participations
- * that ended on the old day along (not who split off or moved on the day after).
+ * that the leaving ended on the old day along (not who was removed on their own, split off or moved).
  */
 export function austrittErfassen(
   b: Bestand,
@@ -389,7 +419,11 @@ export function austrittErfassen(
       let rolle = t.felder.rolle ?? [];
       if (rolle.some((e) => e.gueltigBis === undefined || e.gueltigBis > p.austritt)) {
         rolle = endenAm(rolle, p.austritt, wer);
-      } else if (alt !== null && !gehtWeiter(r, t, tagPlus(alt, 1))) {
+      } else if (
+        alt !== null &&
+        !gehtWeiter(r, t, tagPlus(alt, 1)) &&
+        durchAustrittBeendet(b, m, t, alt)
+      ) {
         const treffer = rolle
           .map((e, i) => (e.gueltigBis === alt && e.wert !== null ? i : -1))
           .filter((i) => i >= 0);
@@ -404,8 +438,8 @@ export function austrittErfassen(
 
 /**
  * Makes a recorded leaving open again with a correcting entry (the value becomes empty from today; the
- * old entry stays, ended the day before). For a family the participations that ended on the leaving
- * day are open again. The cancellation date and reason are left as they are.
+ * old entry stays, ended the day before). For a family the participations that the leaving ended are
+ * open again. The cancellation date and reason are left as they are.
  */
 export function austrittZuruecknehmen(
   b: Bestand,
@@ -428,11 +462,11 @@ export function austrittZuruecknehmen(
   );
   if (istFamilie(m, String(alt))) {
     for (const t of teilnahmen(r, mitgliedschaftId)) {
+      if (!durchAustrittBeendet(b, m, t, String(alt))) continue;
       let rolle = t.felder.rolle ?? [];
       const treffer = rolle
         .map((e, i) => (e.gueltigBis === alt && e.wert !== null ? i : -1))
         .filter((i) => i >= 0);
-      if (treffer.length === 0) continue;
       for (const i of treffer) rolle = eintragErsetzen(rolle, i, { gueltigBis: null }, wer);
       r = aendern(r, `mit-${neu()}`, t.id, 'rolle', rolle, wer);
     }

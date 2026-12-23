@@ -153,6 +153,7 @@ export const MITGLIEDER: readonly Hilfethema[] = [
         schritte: [
           '„Austritt ändern …“ ändert den Tag; bei einer Familie gehen die Teilnehmer auf den neuen Tag mit.',
           '„Austritt zurücknehmen“ macht den Austritt ungeschehen.',
+          'Wer für sich aus der Familie entfernt wurde, auch zum selben Tag, bleibt bei beidem entfernt.',
         ],
       },
     ],
