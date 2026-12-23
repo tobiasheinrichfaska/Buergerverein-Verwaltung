@@ -25,6 +25,7 @@ import {
   umhaengen,
 } from '../../logic/modell/familie';
 import type { ZahlerwechselVermerk } from '../../logic/modell/kontoinhaber';
+import { eintrittNachziehen } from '../../logic/modell/mitglied';
 import { mitgliederliste, suchen } from '../../logic/ansichten/mitgliederliste';
 import type { Bestand } from '../../logic/modell/typen';
 import { useBestand } from '../bestandKontext';
@@ -371,14 +372,16 @@ export function MitgliedDetailSeite({
   const speichern = (objektId: string, feld: string, nachher: Feld, grund: string) => {
     if (!darf(benutzerName(), 'feld-aendern', objektId)) throw new Error('Nicht erlaubt');
     const id = `app-${crypto.randomUUID()}`;
-    return bestandSchreiben(
-      aendern(b, id, objektId, feld, nachher, {
-        am: jetzt(),
-        von: benutzerName(),
-        geraet: GERAET,
-        ...(grund ? { grund } : {}),
-      }),
-    );
+    const wer = {
+      am: jetzt(),
+      von: benutzerName(),
+      geraet: GERAET,
+      ...(grund ? { grund } : {}),
+    };
+    const r = aendern(b, id, objektId, feld, nachher, wer);
+    const neu = () => crypto.randomUUID();
+    // an earlier entry day takes along what began on the old one (same change)
+    return bestandSchreiben(feld === 'eintritt' ? eintrittNachziehen(b, r, neu, objektId, wer) : r);
   };
   const uebernehmen = (bau: (neu: () => string) => Bestand) =>
     bestandSchreiben(bau(() => crypto.randomUUID()));

@@ -292,6 +292,39 @@ export function eintrittAm(m: Objekt, tag: Tag): string {
   return String((eintragAm(feld, tag) ?? fruehester)?.wert ?? '');
 }
 
+/**
+ * After the field `eintritt` of a membership changed (`vorher` → `b`) to an earlier day: what began on the
+ * old entry day begins on the new one (kind of membership, payer, the roles of who joined then). Who has an
+ * own later start keeps it; a later entry day changes nothing else.
+ */
+export function eintrittNachziehen(
+  vorher: Bestand,
+  b: Bestand,
+  neu: Kennungen,
+  mitgliedschaftId: string,
+  wer: Wer,
+): Bestand {
+  const alt = vorher.objekte.get(mitgliedschaftId);
+  const jetzt = b.objekte.get(mitgliedschaftId);
+  if (alt?.art !== 'mitgliedschaft' || !jetzt) return b;
+  const bisher = eintrittAm(alt, tagVon(wer));
+  const ab = eintrittAm(jetzt, tagVon(wer));
+  if (!istTag(bisher) || !istTag(ab) || ab >= bisher) return b;
+  let r = b;
+  const vorziehen = (id: string, feld: string) => {
+    const eintraege = r.objekte.get(id)?.felder[feld] ?? [];
+    const i = eintraege.findIndex((e) => e.gueltigAb === bisher);
+    if (i < 0 || eintraege.some((e) => (e.gueltigAb ?? '') < bisher && e.gueltigAb !== undefined))
+      return;
+    const nachher = eintragErsetzen(eintraege, i, { gueltigAb: ab }, wer);
+    r = aendern(r, `mit-${neu()}`, id, feld, nachher, wer);
+  };
+  vorziehen(mitgliedschaftId, 'art');
+  vorziehen(mitgliedschaftId, 'zahlerPersonId');
+  for (const t of teilnahmen(r, mitgliedschaftId)) vorziehen(t.id, 'rolle');
+  return r;
+}
+
 /** Does the person's participation continue in another membership from that day (split off, moved)? */
 const gehtWeiter = (b: Bestand, t: Objekt, ab: Tag) =>
   [...b.objekte.values()].some(

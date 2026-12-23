@@ -18,3 +18,10 @@ describe('the confirmation of „Schwärzen“ belongs to the person it was open
     expect(s).toMatch(/setFrage\(false\);\s*setVerstanden\(false\);\s*\}\}\s*>\s*Abbrechen/);
   });
 });
+
+describe('saving the entry day in the member detail', () => {
+  it('takes along what began on the old entry day', () => {
+    const s = lesen('src/ui/seiten/MitgliedDetail.tsx');
+    expect(s).toContain("feld === 'eintritt' ? eintrittNachziehen(b, r, neu, objektId, wer) : r");
+  });
+});

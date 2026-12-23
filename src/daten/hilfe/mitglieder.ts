@@ -66,6 +66,7 @@ export const MITGLIEDER: readonly Hilfethema[] = [
       'Teilnehmer der Mitgliedschaft sind verlinkt: ein Klick öffnet diese Person.',
       'Das Beitragskonto zeigt „offen“, „Guthaben“ oder „ausgeglichen“ und die letzten 20 Buchungen.',
       'Der „Verlauf“ unten nennt jede Änderung mit Datum, vorher und nachher, Herkunft und wer sie erfasst hat.',
+      'Wird „Eintritt“ auf einen früheren Tag berichtigt, gelten die Art der Mitgliedschaft, der Zahler und die Rollen aller, die damals mit eingetreten sind, ebenfalls ab diesem Tag.',
     ],
     nochNicht: [
       'Bankverbindung und SEPA-Mandat lassen sich noch nicht neu erfassen, nur die übernommenen ändern.',

@@ -12,6 +12,7 @@ import {
   anschriftAnlegen,
   austrittErfassen,
   austrittZuruecknehmen,
+  eintrittNachziehen,
   kontaktAnlegen,
   mitgliedAnlegen,
   naechsteMitgliedsnummer,
@@ -392,6 +393,56 @@ describe('a role that starts after the day something ends', () => {
   it('can be removed again before it starts', () => {
     const r = angehoerigenEntfernen(mit, k, teilnahme ?? '', '2026-12-31', wer);
     expect(rolle(r, '2027-03-01')).toBeNull();
+  });
+});
+
+describe('correcting the entry day to an earlier one', () => {
+  const k = zaehler();
+  const m = mitgliedAnlegen(bestand, k, { nachname: 'Frueher', eintritt: '2026-01-01' }, wer);
+  const kind = objektAnlegen(m.bestand, 'person:kind', 'person');
+  const mit = angehoerigenAufnehmen(
+    kind,
+    k,
+    {
+      mitgliedschaftId: m.mitgliedschaftId,
+      personId: 'person:kind',
+      rolle: 'kind',
+      ab: '2026-06-01',
+    },
+    wer,
+  );
+  const korrigiert = (tagNeu: string) => {
+    const feld = mit.objekte.get(m.mitgliedschaftId)?.felder.eintritt ?? [];
+    const r = aendern(
+      mit,
+      `e${tagNeu}`,
+      m.mitgliedschaftId,
+      'eintritt',
+      feld.map((e) => ({ ...e, wert: tagNeu })),
+      wer,
+    );
+    return eintrittNachziehen(mit, r, k, m.mitgliedschaftId, wer);
+  };
+  const wert = (b: Bestand, id: string, feld: string, t: string) =>
+    wertAm(b.objekte.get(id)?.felder[feld], t);
+
+  it('moves what began on the entry day: role of the head, kind and payer', () => {
+    const b = korrigiert('2025-03-01');
+    expect(wert(b, m.teilnahmeId, 'rolle', '2025-03-01')).toBe('haupt');
+    expect(wert(b, m.mitgliedschaftId, 'art', '2025-03-01')).not.toBeNull();
+    expect(wert(b, m.mitgliedschaftId, 'zahlerPersonId', '2025-03-01')).toBe(m.personId);
+    expect(wert(b, m.teilnahmeId, 'rolle', '2025-02-28')).toBeNull();
+    // who joined later keeps the own start
+    const t = [...b.objekte.values()].find(
+      (o) => o.art === 'teilnahme' && o.bezug.personId === 'person:kind',
+    );
+    expect(wert(b, t?.id ?? '', 'rolle', '2026-05-31')).toBeNull();
+    expect(wert(b, t?.id ?? '', 'rolle', '2026-06-01')).toBe('kind');
+  });
+
+  it('a later entry day changes nothing else', () => {
+    const b = korrigiert('2026-02-01');
+    expect(wert(b, m.teilnahmeId, 'rolle', '2026-01-01')).toBe('haupt');
   });
 });
 

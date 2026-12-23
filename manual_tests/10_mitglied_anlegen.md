@@ -74,3 +74,7 @@ Die Texte sind automatisch getestet (`tests/logic/ansichten/mitgliedDetailTexte.
    „Art“ zeigt „Person“ (nicht „natuerlich“), das Geburtsdatum steht als TT.MM.JJJJ, die Zahlweise als „jährlich“ (nicht „j“), der Beitrag mit Komma („15,00 €/Jahr“).
 2. Bei „Gültig“ der Beitragszuordnung „Ändern / Verlauf“ öffnen.
    Der Eintrag zeigt „ja“.
+
+**Eintritt berichtigen:** Beim neu angelegten Mitglied das Feld „Eintritt“ („Ändern / Verlauf“, „korrigieren“) auf einen früheren Tag setzen.
+**Erwartet:** Ab diesem Tag ist die Person Hauptmitglied der Mitgliedschaft (Art und Zahler gelten mit); wer später in die Familie kam, behält
+den eigenen Beginn. Ein späterer Eintrittstag ändert nur das Feld selbst.
