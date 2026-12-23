@@ -190,7 +190,14 @@ function hauptDerZeilen(
     if (austritt !== undefined && !frueher.has(mid) && wert(o, 'rolle', austritt) === 'haupt')
       frueher.set(mid, o.bezug.personId ?? '');
   }
-  return (z) => z.rolle === 'haupt' || frueher.get(z.mitgliedschaftId) === z.personId;
+  // one row per membership: a person who was removed and taken in again has two, and the balance counts once
+  const koepfe = new Set(zeilen.filter((z) => z.rolle === 'haupt'));
+  for (const z of zeilen) {
+    if (frueher.get(z.mitgliedschaftId) !== z.personId) continue;
+    koepfe.add(z);
+    frueher.delete(z.mitgliedschaftId);
+  }
+  return (z) => koepfe.has(z);
 }
 
 function mitgliederZeilen(b: Bestand, tag: Tag, s: Sicht): Zeile[] {

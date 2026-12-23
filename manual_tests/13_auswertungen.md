@@ -89,6 +89,8 @@ dem Bildschirm.
    ausführen.
    **Erwartet:** In der Zeile des bisherigen Hauptmitglieds stehen Saldo und Beitragsart, bei den Angehörigen kein Saldo;
    die Summe ist dieselbe wie mit einem Stichtag am Austrittstag.
+3. Dasselbe bei einer Familie, deren Hauptmitglied früher einmal aus der Familie entfernt und wieder aufgenommen wurde.
+   **Erwartet:** Der Saldo steht nur in einer Zeile dieser Person, die Summe zählt ihn einmal.
 
 ## Recht auf die IBAN bei früherem Stichtag
 
