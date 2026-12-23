@@ -54,3 +54,7 @@ Voraussetzung: In einer Familie ist ein Angehöriger schon zum 31.12. dieses Jah
    desselben Jahres zurück auf das bisherige Hauptmitglied. Dann beim (noch) Hauptmitglied „Hauptmitglied tritt aus …“
    wählen, den Angehörigen wählen, letzten Tag 31.12. dieses Jahres, „Ausführen“.
    **Erwartet:** rote Meldung „… ist ab dem 01.06.… als Hauptmitglied vorgemerkt …“; nichts geändert.
+5. Bei einer Familie mit mindestens zwei Angehörigen „Hauptmitglied wechseln …“ zum 01.03. des nächsten Jahres auf den
+   ersten ausführen, danach zum 01.01. desselben Jahres den zweiten wählen.
+   **Erwartet:** rote Meldung „… ist ab dem 01.03.… als Hauptmitglied vorgemerkt …“; nichts geändert. Nach „Hauptmitglied
+   wechseln …“ zum 01.03. auf den zweiten geht der Wechsel zum 01.01.

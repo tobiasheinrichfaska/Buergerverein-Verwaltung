@@ -221,7 +221,8 @@ export function angehoerigenAufnehmen(
 
 /**
  * A participation must not end before a planned head period of the person: ending leaves out what starts
- * later, so the family would have no head from that day, while the payer still names the person.
+ * later, so the family would have no head from that day, while the payer still names the person. Nor may
+ * somebody else become head before it: the planned entry would stay, so the family would have two heads.
  */
 function keinWechselVorgemerkt(b: Bestand, t: Objekt, letzterTag: Tag): void {
   const ab = (t.felder.rolle ?? [])
@@ -487,6 +488,14 @@ export function hauptmitgliedWechseln(
     throw new BestandFehler('Die Person gehört an diesem Tag nicht zu dieser Mitgliedschaft');
   if (!alt) throw new BestandFehler('Die Mitgliedschaft hat an diesem Tag kein Hauptmitglied');
   if (alt.id === neuT.id) throw new BestandFehler('Die Person ist schon Hauptmitglied');
+  // a change planned on `ab` itself is redirected; one for a later day has to be settled first
+  for (const t of b.objekte.values())
+    if (
+      t.art === 'teilnahme' &&
+      t.bezug.mitgliedschaftId === mitgliedschaftId &&
+      t.bezug.personId !== neuePersonId
+    )
+      keinWechselVorgemerkt(b, t, ab);
   let r = aendern(
     b,
     `fam-${neu()}`,

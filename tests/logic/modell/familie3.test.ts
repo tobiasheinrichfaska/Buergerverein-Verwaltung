@@ -4,6 +4,7 @@ import { objektAnlegen } from '../../../src/logic/modell/bestand';
 import { wertAm } from '../../../src/logic/modell/eintraege';
 import {
   abtrennen,
+  angehoerigenAufnehmen,
   angehoerigenEntfernen,
   hauptmitgliedAustreten,
   hauptmitgliedWechseln,
@@ -175,5 +176,45 @@ describe('the head who leaves is planned to take over again', () => {
     const r = austreten(zurueck).bestand;
     expect(hauptAm(r, AB)).toEqual([partner.personId]);
     expect(hauptAm(r, WIEDER)).toEqual([partner.personId]);
+  });
+});
+
+describe('a head change before one that is planned for another person', () => {
+  if (!haupt || !partner) throw new Error('no family with partner');
+  const mid = haupt.mitgliedschaftId;
+  const k = zaehler();
+  const SPAETER = '2027-03-01';
+  const mit = angehoerigenAufnehmen(
+    objektAnlegen(bestand, 'person:dritte', 'person'),
+    k,
+    { mitgliedschaftId: mid, personId: 'person:dritte', rolle: 'kind', ab: '2026-01-01' },
+    wer,
+  );
+  const geplant = hauptmitgliedWechseln(mit, k, mid, partner.personId, SPAETER, wer).bestand;
+  const hauptAm = (b: Bestand, tag: string) =>
+    teilnahmenAm(b, mid, tag)
+      .filter((t) => wertAm(t.felder.rolle, tag) === 'haupt')
+      .map((t) => t.bezug.personId);
+  const vorgemerkt = /ab dem 01\.03\.2027 als Hauptmitglied vorgemerkt/;
+
+  it('is refused: the family would have two heads from the planned day', () => {
+    expect(() => hauptmitgliedWechseln(geplant, k, mid, 'person:dritte', AB, wer)).toThrow(
+      vorgemerkt,
+    );
+    expect(() =>
+      hauptmitgliedAustreten(geplant, k, mid, 'person:dritte', '2026-12-31', wer),
+    ).toThrow(vorgemerkt);
+  });
+
+  it('works once the planned change is settled on its day', () => {
+    let b = hauptmitgliedWechseln(geplant, k, mid, 'person:dritte', SPAETER, wer).bestand;
+    b = hauptmitgliedWechseln(b, k, mid, 'person:dritte', AB, wer).bestand;
+    for (const tag of [AB, SPAETER, '2030-01-01'])
+      expect(hauptAm(b, tag)).toEqual(['person:dritte']);
+  });
+
+  it('the planned person can take over earlier', () => {
+    const b = hauptmitgliedWechseln(geplant, k, mid, partner.personId, AB, wer).bestand;
+    for (const tag of [AB, SPAETER]) expect(hauptAm(b, tag)).toEqual([partner.personId]);
   });
 });
