@@ -148,6 +148,21 @@ describe('a return that brings money in', () => {
   });
 });
 
+describe('a reversal that brings money in without return information', () => {
+  const storno = rueck
+    .replace('DBIT</CdtDbtInd>', 'CRDT</CdtDbtInd><RvslInd>true</RvslInd>')
+    .replace(/<RtrInf>[\s\S]*<\/RtrInf>/, '');
+  const r = auszugLesen('a.xml', camt(storno + eingang));
+
+  it('is pointed out like a return, so it is not booked unchecked', () => {
+    expect(storno).not.toContain('RtrInf');
+    expect(r.fehler).toEqual([]);
+    expect(r.zeilen.map((z) => z.betragCent > 0)).toEqual([true, true]);
+    expect(r.zeilen.map((z) => rueckgabeText(z))).toEqual(['Rückgabe', undefined]);
+    expect(ruecklaeufer(r)).toBe(0);
+  });
+});
+
 describe('auszugText (GLD-13)', () => {
   const zeile = `Buchungstag;Betrag;Verwendungszweck;Name;IBAN
 02.11.2026;12,50;Beitrag;Jürgen Müßig;DE89370400440532013000

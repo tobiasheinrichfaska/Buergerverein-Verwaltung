@@ -19,6 +19,8 @@ export interface CamtZeile extends Auszugszeile {
    * an incoming one a payment of the club that came back.
    */
   readonly ruecklastschrift: boolean;
+  /** Set for a reversal entry (`RvslInd`), with or without return information. */
+  readonly storno?: true;
   /** Reason code or text of the return (RtrInf/Rsn), empty when none. */
   readonly rueckgrund: string;
   /**
@@ -361,6 +363,7 @@ export function camtLesen(xmlText: string): CamtAuszug {
         mandatsreferenz: wert(kind(refs, 'MndtId')) || (d ? wert(alle(d, 'MndtId')[0]) : ''),
         ruecklastschrift: ruecklast.length > 0,
         rueckgrund: grund ?? '',
+        ...(gedreht ? { storno: true as const } : {}),
         ...(gebuehr !== undefined ? { gebuehrCent: gebuehr } : {}),
         bankReferenz: eintragsRef || referenzWert(wert(kind(refs, 'AcctSvcrRef'))),
         kontoIban: kontoVon.get(n) ?? '',

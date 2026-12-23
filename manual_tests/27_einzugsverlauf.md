@@ -33,7 +33,8 @@ Voraussetzung: App mit dem Beispielverein (oder einem übernommenen Bestand), an
 3. Bei einer solchen Rücklastschrift als Ausgang (Minusbetrag) gibt es keinen Buchen-Knopf. Mit bekannter Referenz siehe MT-27-12.
    Ein Eintrag mit `RtrInf` als Eingang (`CRDT`, auch mit `RvslInd` = `true`: eine Zahlung des Vereins kam zurück) steht
    mit Plusbetrag und „Rückgabe – Grund: …“ da, zählt nicht bei den Rücklastschriften, und „Als Zahlung buchen“ ist
-   gesperrt, bis „Trotzdem als Zahlung buchen“ angehakt ist.
+   gesperrt, bis „Trotzdem als Zahlung buchen“ angehakt ist. Ebenso ein Eingang mit `RvslInd` = `true` ohne `RtrInf`;
+   die Zeile sagt dann nur „Rückgabe“.
 4. Nach dem Einlesen sind die Salden unter „Rückstände“ unverändert.
 
 ## MT-27-05: Sammelbuchung, jede Zeile für sich

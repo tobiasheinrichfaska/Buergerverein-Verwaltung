@@ -27,8 +27,8 @@ und gibt `{ zeilen, fehler }` zurück. Eine Zeile (`CamtZeile`) erweitert `Auszu
 - Platzhalter (`NOTPROVIDED`, `NONREF` …) zählen als leer, bei der Bankreferenz wie bei der End-to-End-Referenz
   (`beitraege/referenz.ts`, auch für die CSV-Spalte und `EREF+`).
 - Rücklastschrift: sobald `RtrInf` vorhanden ist, ist `ruecklastschrift` true; `rueckgrund` = `Rsn/Cd` oder `Rsn/Prtry`.
-  Als Rücklastschrift des Vereins gilt nur ein Ausgang (`ruecklastschriftText`); ein Eingang mit `RtrInf` ist eine
-  Rückgabe (`rueckgabeText`).
+  Als Rücklastschrift des Vereins gilt nur ein Ausgang (`ruecklastschriftText`); ein Eingang mit `RtrInf` oder mit
+  `RvslInd` = true (`storno`) ist eine Rückgabe (`rueckgabeText`).
   Der Leser bucht und zuordnet nichts; die Zuordnung behandelt Rückläufer noch nicht gesondert (offen).
 - Fehler haben die Zeile des `Ntry` (bzw. der XML-Stelle); fehlerhafte Einträge werden übersprungen, die übrigen gelesen.
   Der Auszug ist nur brauchbar, wenn `fehler` leer ist (wie beim CSV).

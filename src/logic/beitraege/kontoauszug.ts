@@ -71,9 +71,12 @@ export function ruecklastschriftText(z: AuszugZeile): string | undefined {
   return mitGrund('Rücklastschrift', z);
 }
 
-/** Text for money coming in with return information (a payment of the club came back), else `undefined`. */
+/**
+ * Text for money coming in as a reversal or with return information (a payment of the club came back), else
+ * `undefined`.
+ */
 export function rueckgabeText(z: AuszugZeile): string | undefined {
-  if (z.ruecklastschrift !== true || z.betragCent <= 0) return undefined;
+  if ((z.ruecklastschrift !== true && z.storno !== true) || z.betragCent <= 0) return undefined;
   return mitGrund('Rückgabe', z);
 }
 
