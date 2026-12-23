@@ -535,7 +535,7 @@ export function austrittZuruecknehmen(
   const alt = wertAm(m.felder.austritt, heute);
   if (alt === null || alt === '')
     throw new BestandFehler('Für diese Mitgliedschaft ist kein Austritt erfasst');
-  let r = aendern(
+  const r = aendern(
     b,
     `mit-${neu()}`,
     mitgliedschaftId,
