@@ -81,3 +81,11 @@ dem Bildschirm.
    Die Zeilenzahl und die Summe stehen unter der Tabelle.
 2. Seite „Beitragsarten“ mit demselben Stichtag öffnen und „Zusammen: … Zuordnungen“ ablesen.
    Die Zeilenzahl aus Schritt 1 ist gleich dieser Zahl; ein ausgetretenes Mitglied steht in der Auswertung nicht mehr.
+
+## MT-13-09: Ausgetretene Familie behält Saldo und Beitragsart
+
+1. Bei einer Familie mit offenem Betrag einen Austritt zum Ende des Vormonats erfassen.
+2. Eine Auswertung mit der Quelle „Mitglieder“, den Spalten „Saldo“ und „Beitragsart“ und der Summe über „Saldo“
+   ausführen.
+   **Erwartet:** In der Zeile des bisherigen Hauptmitglieds stehen Saldo und Beitragsart, bei den Angehörigen kein Saldo;
+   die Summe ist dieselbe wie mit einem Stichtag am Austrittstag.

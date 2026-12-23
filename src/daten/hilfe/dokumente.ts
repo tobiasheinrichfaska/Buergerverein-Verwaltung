@@ -172,6 +172,7 @@ export const AUSWERTUNG: readonly Hilfethema[] = [
     ],
     gutZuWissen: [
       'Die Vorschau zeigt nur die ersten Zeilen; Text und CSV enthalten alle.',
+      'Bei der Quelle „Mitglieder“ steht der Saldo einer Familie nur in der Zeile des Hauptmitglieds. Nach dem Austritt ist das, wer am Austrittstag Hauptmitglied war.',
       'Listen mit IBAN oder Anschrift sind Mitgliederdaten: nur verschlüsselt weitergeben.',
     ],
     verwandt: ['konfigurator', 'geburtstage'],

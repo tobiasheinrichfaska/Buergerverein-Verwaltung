@@ -165,6 +165,34 @@ function ehrungenAm(b: Bestand, tag: Tag): Map<string, { namen: string[]; gs: bo
   return aus;
 }
 
+/**
+ * The head of every membership as the rows of the member list show it on the day: who is `haupt` then. A
+ * membership that has left has no roles any more; there it is who was `haupt` on the leaving day.
+ */
+function hauptDerZeilen(
+  b: Bestand,
+  tag: Tag,
+  zeilen: readonly Mitgliedszeile[],
+): (z: Mitgliedszeile) => boolean {
+  const mitHaupt = new Set(
+    zeilen.filter((z) => z.rolle === 'haupt').map((z) => z.mitgliedschaftId),
+  );
+  const ausgetreten = new Map(
+    zeilen
+      .filter((z) => z.austritt !== '' && z.austritt < tag && !mitHaupt.has(z.mitgliedschaftId))
+      .map((z) => [z.mitgliedschaftId, z.austritt]),
+  );
+  const frueher = new Map<string, string>();
+  for (const o of b.objekte.values()) {
+    if (o.art !== 'teilnahme') continue;
+    const mid = o.bezug.mitgliedschaftId ?? '';
+    const austritt = ausgetreten.get(mid);
+    if (austritt !== undefined && !frueher.has(mid) && wert(o, 'rolle', austritt) === 'haupt')
+      frueher.set(mid, o.bezug.personId ?? '');
+  }
+  return (z) => z.rolle === 'haupt' || frueher.get(z.mitgliedschaftId) === z.personId;
+}
+
 function mitgliederZeilen(b: Bestand, tag: Tag, s: Sicht): Zeile[] {
   const ehrungen = ehrungenAm(b, tag);
   const zeilen = mitgliederliste(b, tag);
@@ -177,10 +205,11 @@ function mitgliederZeilen(b: Bestand, tag: Tag, s: Sicht): Zeile[] {
     buchungen.set(m, [...(buchungen.get(m) ?? []), o]);
   }
   const saldo = new Map([...buchungen].map(([m, l]) => [m, saldoCent(l, tag)]));
+  const istHaupt = hauptDerZeilen(b, tag, zeilen);
   return zeilen.map((z: Mitgliedszeile) => {
     const m = b.objekte.get(z.mitgliedschaftId);
     const eigene = (s.zuordnungen.get(z.mitgliedschaftId) ?? []).filter((o) =>
-      o.bezug.personId ? o.bezug.personId === z.personId : z.rolle === 'haupt',
+      o.bezug.personId ? o.bezug.personId === z.personId : istHaupt(z),
     );
     const arten = eigene.map((o) => b.objekte.get(o.bezug.beitragsartId ?? ''));
     const namen = arten.map((a) => wert(a, 'bezeichnung', tag) || (a?.bezug.code ?? ''));
@@ -209,7 +238,7 @@ function mitgliederZeilen(b: Bestand, tag: Tag, s: Sicht): Zeile[] {
         beitragsart: leerZuNull(namen.join(' + ')),
         jahresbeitrag: hatSatz ? jahr : null,
         // only on the head's row, so that sums do not count a family twice
-        saldo: z.rolle === 'haupt' ? (saldo.get(z.mitgliedschaftId) ?? 0) : null,
+        saldo: istHaupt(z) ? (saldo.get(z.mitgliedschaftId) ?? 0) : null,
         ehrungen: leerZuNull((ehre?.namen ?? []).join(', ')),
         ehrungGs: ehre?.gs ? 'Ja' : 'Nein',
       },

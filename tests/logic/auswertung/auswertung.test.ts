@@ -21,7 +21,9 @@ import {
 import { VORLAGEN, vorlageFinden } from '../../../src/logic/auswertung/vorlagen';
 import { wertAm } from '../../../src/logic/modell/eintraege';
 import { aendern, objektAnlegen } from '../../../src/logic/modell/bestand';
-import { LEERER_BESTAND } from '../../../src/logic/modell/typen';
+import { LEERER_BESTAND, type Bestand } from '../../../src/logic/modell/typen';
+import { hauptmitgliedWechseln } from '../../../src/logic/modell/familie';
+import { austrittErfassen } from '../../../src/logic/modell/mitglied';
 import { zaehlendeZuordnungen } from '../../../src/logic/ansichten/beitragsarten';
 import { inKraftAm } from '../../../src/logic/modell/beitraege';
 import { beispielAbbildung } from '../speicher/beispielstand';
@@ -400,6 +402,48 @@ describe('sources', () => {
       (zahlungen.summen.betrag ?? 0) -
       andere('zahlungGebuehr');
     expect(m.summen.saldo).toBe(erwartet);
+  });
+
+  it('a family that left keeps its balance and its fee type, on one row', () => {
+    const d = basis({
+      spalten: [{ id: 'nummer' }, { id: 'saldo' }, { id: 'beitragsart' }],
+      summen: ['saldo'],
+    });
+    const AUSTRITT = '2026-11-30';
+    // the family with the highest balance; a head change before the leaving
+    const [schuld] = liste
+      .filter((z) => z.art === 'familie' && z.rolle === 'partner' && z.aktiv)
+      .map((partner) => ({
+        partner,
+        zeile: auswertungAusfuehren(bestand, d, TAG).zeilen.find(
+          (x) => x[0] === partner.nummer && x[1] !== null,
+        ),
+      }))
+      .sort((a, b) => Number(b.zeile?.[1]) - Number(a.zeile?.[1]));
+    const { partner, zeile } = must(schuld);
+    const mid = partner.mitgliedschaftId;
+    expect(Number(zeile?.[1])).toBeGreaterThan(0);
+    let n = 0;
+    const neu = () => `aus${++n}`;
+    const gewechselt = hauptmitgliedWechseln(
+      bestand,
+      neu,
+      mid,
+      partner.personId,
+      '2026-06-01',
+      wer,
+    ).bestand;
+    for (const start of [bestand, gewechselt]) {
+      const weg = austrittErfassen(start, neu, mid, { austritt: AUSTRITT }, wer);
+      const am = (b: Bestand, tag: string) => auswertungAusfuehren(b, d, tag);
+      const vorher = am(weg, AUSTRITT);
+      const nachher = am(weg, '2026-12-01');
+      expect(nachher.summen.saldo).toBe(vorher.summen.saldo);
+      const zeilen = (t: ReturnType<typeof am>) =>
+        t.zeilen.filter((x) => x[0] === partner.nummer && x[1] !== null);
+      expect(zeilen(nachher)).toEqual(zeilen(vorher));
+      expect(zeilen(nachher)).toHaveLength(1);
+    }
   });
 
   it('a booking later than the Stichtag is not counted', () => {
