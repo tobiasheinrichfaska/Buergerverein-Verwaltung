@@ -24,8 +24,14 @@ import { aendern, objektAnlegen } from '../../../src/logic/modell/bestand';
 import { LEERER_BESTAND, type Bestand } from '../../../src/logic/modell/typen';
 import { hauptmitgliedWechseln } from '../../../src/logic/modell/familie';
 import { austrittErfassen } from '../../../src/logic/modell/mitglied';
-import { zaehlendeZuordnungen } from '../../../src/logic/ansichten/beitragsarten';
-import { inKraftAm } from '../../../src/logic/modell/beitraege';
+import {
+  beitragsarten,
+  satzAm,
+  zaehlendeZuordnungen,
+} from '../../../src/logic/ansichten/beitragsarten';
+import { familien } from '../../../src/logic/ansichten/familien';
+import { laufVorschau } from '../../../src/logic/beitraege/lauf';
+import { beitragsartBeenden, inKraftAm } from '../../../src/logic/modell/beitraege';
 import { beispielAbbildung } from '../speicher/beispielstand';
 
 const { bestand } = beispielAbbildung();
@@ -929,5 +935,68 @@ describe('IBAN only with the read right of „Mitglieder“ (owner decision 28)'
     const mit = basis({ spalten: [{ id: 'nummer' }, { id: 'iban' }] });
     expect(run(mit, { ibanErlaubt: true }).anzahl).toBe(lauf(mit).anzahl);
     expect(lauf(mit).anzahl).toBeGreaterThan(0);
+  });
+});
+
+describe('an ended fee type counts nowhere', () => {
+  // a fee type that a family pays
+  const familienIds = new Set(familien(bestand, TAG).map((f) => f.mitgliedschaftId));
+  const art = must(
+    bestand.objekte.get(
+      must(
+        zaehlendeZuordnungen(bestand, TAG).find((z) =>
+          familienIds.has(z.bezug.mitgliedschaftId ?? ''),
+        ),
+      ).bezug.beitragsartId ?? '',
+    ),
+  );
+  let n = 0;
+  const beendet = beitragsartBeenden(bestand, () => `ende${++n}`, art.id, '2026-06-30', wer);
+  const summen = (b: Bestand) => {
+    const liste = auswertungAusfuehren(
+      b,
+      must(vorlageFinden('beitragsliste')?.definition)(TAG),
+      TAG,
+    );
+    const zuordnungen = auswertungAusfuehren(
+      b,
+      { name: 'Z', quelle: 'beitragszuordnungen', spalten: [{ id: 'satz' }], summen: ['satz'] },
+      TAG,
+    );
+    return {
+      seite: beitragsarten(b, TAG).gesamtJahressummeCent,
+      lauf: laufVorschau(b, { jahr: 2027, zeitraum: 'jahr', stichtag: TAG }).summeCent,
+      beitragsliste: must(liste.summen.jahresbeitrag),
+      zuordnungen: must(zuordnungen.summen.satz),
+      zeilen: zuordnungen.anzahl,
+    };
+  };
+
+  it('neither on the pages nor in the evaluations', () => {
+    const vorher = summen(bestand);
+    const nachher = summen(beendet);
+    expect(nachher.seite).toBeLessThan(vorher.seite);
+    expect(nachher.beitragsliste).toBe(nachher.seite);
+    expect(nachher.zuordnungen).toBe(nachher.seite);
+    expect(nachher.lauf).toBe(nachher.seite);
+    expect(nachher.zeilen).toBe(beitragsarten(beendet, TAG).gesamtAnzahl);
+  });
+
+  it('nor in the yearly sum of a family', () => {
+    const summe = (b: Bestand) => familien(b, TAG).reduce((s, f) => s + f.jahressummeCent, 0);
+    const erwartet = familien(bestand, TAG).reduce(
+      (s, f) =>
+        s +
+        zaehlendeZuordnungen(bestand, TAG)
+          .filter((z) => z.bezug.mitgliedschaftId === f.mitgliedschaftId)
+          .filter((z) => z.bezug.beitragsartId !== art.id)
+          .reduce((t, z) => {
+            const a = must(bestand.objekte.get(z.bezug.beitragsartId ?? ''));
+            return t + Math.round((satzAm(a, TAG) ?? 0) * 100);
+          }, 0),
+      0,
+    );
+    expect(erwartet).toBeLessThan(summe(bestand));
+    expect(summe(beendet)).toBe(erwartet);
   });
 });

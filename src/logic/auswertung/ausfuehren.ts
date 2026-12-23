@@ -7,7 +7,7 @@ export { alterAm };
 import { hauptanschriftenAm } from '../ansichten/hauptanschrift';
 import { saldoCent } from '../ansichten/mitgliedDetail';
 import { mitgliederliste, type Mitgliedszeile } from '../ansichten/mitgliederliste';
-import { inCent, inKraftAm, SATZ_FELD } from '../modell/beitraege';
+import { beendetAm, inCent, inKraftAm, SATZ_FELD } from '../modell/beitraege';
 import { istTag, wertAm } from '../modell/eintraege';
 import type { Bestand, Objekt, Tag } from '../modell/typen';
 import { FELD_ZUSAMMENGEFUEHRT } from '../ansichten/dubletten';
@@ -211,7 +211,10 @@ function mitgliederZeilen(b: Bestand, tag: Tag, s: Sicht): Zeile[] {
     const eigene = (s.zuordnungen.get(z.mitgliedschaftId) ?? []).filter((o) =>
       o.bezug.personId ? o.bezug.personId === z.personId : istHaupt(z),
     );
-    const arten = eigene.map((o) => b.objekte.get(o.bezug.beitragsartId ?? ''));
+    // an ended fee type is not charged any more: neither named nor summed
+    const arten = eigene
+      .map((o) => b.objekte.get(o.bezug.beitragsartId ?? ''))
+      .filter((a) => !a || !beendetAm(a, tag));
     const namen = arten.map((a) => wert(a, 'bezeichnung', tag) || (a?.bezug.code ?? ''));
     let jahr = 0;
     let hatSatz = false;
@@ -279,6 +282,7 @@ function zuordnungsZeilen(b: Bestand, tag: Tag, s: Sicht): Zeile[] {
       if (!zaehlend.has(o.id)) continue;
       const z = o.bezug.personId ? person.get(`${o.bezug.personId}|${mid}`) : haupt.get(mid);
       const a = b.objekte.get(o.bezug.beitragsartId ?? '');
+      if (a && beendetAm(a, tag)) continue;
       const satz = a ? wertAm(a.felder[SATZ_FELD], tag) : null;
       aus.push({
         werte: {

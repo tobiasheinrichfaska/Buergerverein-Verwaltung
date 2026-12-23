@@ -31,7 +31,7 @@ export const BEITRAEGE: readonly Hilfethema[] = [
         titel: 'Eine Beitragsart beenden',
         schritte: [
           'Oben den „Stichtag“ auf den letzten Tag stellen, an dem sie gelten soll.',
-          '„Beitragsart beenden“ wählen. Danach wird sie nicht mehr berechnet und nicht mehr angeboten.',
+          '„Beitragsart beenden“ wählen. Danach wird sie nicht mehr berechnet und nicht mehr angeboten; auch Auswertungen und die Jahressumme einer Familie zählen sie nicht mehr.',
         ],
       },
     ],

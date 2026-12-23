@@ -28,6 +28,10 @@ entsprechend. 3. rote Meldung, nichts wird gespeichert.
 
 **Erwartet:** 1. neue Zeile. 2. Meldung „Den Code … gibt es schon“. 3. „(beendet)“, der Satz bleibt sichtbar.
 
+4. Eine Beitragsart mit Zuordnungen beenden, Stichtag danach: die Auswertungen „Beitragsliste“ und eine mit der Quelle
+   „Beitragszuordnungen“ ausführen und die Seite „Familien“ ansehen. **Erwartet:** Die beendete Beitragsart fehlt; die
+   Summen passen zu „Zusammen“ auf der Seite „Beitragsarten“.
+
 ## MT-05-04: Beitrag zuordnen
 
 1. Ein Mitglied öffnen, bei der Mitgliedschaft „Beitrag zuordnen“, Beitragsart wählen, „Zuordnen“.
