@@ -812,6 +812,36 @@ describe('a head change planned after a family leaving, and roles changed since 
     const danach = austrittErfassen(korrigiert, k, mid, { austritt: '2027-12-31' }, wer);
     hauptUndZahler(danach, a.personId, '2027-01-01', '2027-12-31');
   });
+
+  it('keeps no payer of a dropped head change who is not in the family then', () => {
+    const entfernt = (b: Bestand) => {
+      const tid = [...b.objekte.values()].find(
+        (o) => o.art === 'teilnahme' && o.bezug.personId === 'person:b',
+      )?.id;
+      return angehoerigenEntfernen(b, k, tid ?? '', '2026-08-31', wer);
+    };
+    // A was to leave on 30.11. and B to take over, then the same for an earlier day
+    const geht = hauptmitgliedAustreten(familie, k, mid, 'person:b', '2026-11-30', wer).bestand;
+    const frueher = hauptmitgliedAustreten(geht, k, mid, 'person:b', '2026-11-01', wer).bestand;
+    const erfasst = austrittErfassen(frueher, k, mid, { austritt: '2026-10-31' }, wer);
+    const offen = austrittZuruecknehmen(entfernt(erfasst), k, mid, wer);
+    hauptUndZahler(offen, a.personId, '2026-11-01', '2026-11-30', '2027-01-01', '2030-01-01');
+
+    // B planned for 01.01.; after the leaving was recorded, C takes over from 01.11.
+    const vorher = austrittErfassen(geplant, k, mid, { austritt: '2026-12-01' }, wer);
+    const anC = hauptmitgliedWechseln(vorher, k, mid, 'person:c', '2026-11-01', wer).bestand;
+    const ohne = entfernt(anC);
+    const zurueck = austrittZuruecknehmen(ohne, k, mid, wer);
+    hauptUndZahler(zurueck, 'person:c', '2026-11-01', '2027-01-01', '2030-01-01');
+    const spaeter = austrittErfassen(ohne, k, mid, { austritt: '2027-06-30' }, wer);
+    hauptUndZahler(spaeter, 'person:c', '2027-01-01', '2027-06-30');
+
+    // a payer planned by hand who is still in the family then stays
+    const liste = vorher.objekte.get(mid)?.felder.zahlerPersonId ?? [];
+    const vonHand = neuerWertAb(liste, 'person:c', '2027-02-01', wer);
+    const mitC = aendern(vorher, 'zahlt', mid, 'zahlerPersonId', vonHand, wer);
+    expect(zahler(austrittZuruecknehmen(mitC, k, mid, wer), '2027-02-01')).toBe('person:c');
+  });
 });
 
 describe('correcting the field „Austritt“ of a family', () => {

@@ -524,11 +524,25 @@ function mitGeplantem(rolle: Feld, ende: Ende, alt: Tag, neu: Tag | undefined, w
   return neu !== undefined && offenNach(r, neu) ? endenAm(r, neu, wer) : r;
 }
 
+/** Whom an entry naming `id` means today: the person kept when it was merged, over several merges. */
+function behaltenePerson(b: Bestand, id: Wert): Wert {
+  const gesehen = new Set<Wert>();
+  let person = id;
+  while (!gesehen.has(person)) {
+    gesehen.add(person);
+    const ziel = b.objekte.get(String(person))?.felder[FELD_ZUSAMMENGEFUEHRT]?.at(-1)?.wert;
+    if (!ziel) break;
+    person = ziel;
+  }
+  return person;
+}
+
 /**
  * Opens the participations again that the leaving on `alt` ended, up to `neu`. A head change planned before
  * the leaving comes back with them, unless the family would then not have exactly one head: who was made
  * head since stays, as does the old head when the planned one is not in the family any more. The payer
- * planned with that change goes, too, and so does a leaving of the old head planned with it.
+ * planned with that change goes, too, and so does a leaving of the old head planned with it. No payer
+ * planned for after the leaving day stays who is not in the family on that day.
  */
 function wiederOeffnen(
   r0: Bestand,
@@ -606,18 +620,27 @@ function wiederOeffnen(
     if (widerspruch && nun !== undefined && offenNach(rolle, nun)) rolle = endenAm(rolle, nun, wer);
     if (!gleich(rolle, rolleVon(t))) r = aendern(r, `mit-${neu()}`, t.id, 'rolle', rolle, wer);
   }
-  if (!widerspruch) return r;
-
+  // The payers: one planned with a dropped head change goes, and so does one planned for after the leaving
+  // day who is not in the family then (a successor who has left since)
+  const listen = widerspruch ? bleibt : zurueck;
+  const dabei = (person: Wert, tag: Tag) =>
+    alle.some((t) => {
+      const ende = offene.get(t.id);
+      return (
+        t.bezug.personId === person && wertAm(ende ? listen(t, ende) : rolleVon(t), tag) !== null
+      );
+    });
   const personen = new Set<Wert>(teilnahmen(r0, m.id).map((t) => t.bezug.personId ?? ''));
   const vorher = r.objekte.get(m.id)?.felder.zahlerPersonId ?? [];
   let zahler = vorher;
-  for (const tag of [...tage].sort()) {
-    const haupt = haeupter(bleibt, tag)[0]?.bezug.personId;
-    const i = zahler.findIndex(
-      (e) => e.gueltigAb === tag && e.wert !== haupt && personen.has(e.wert),
-    );
+  for (const tag of vorher.flatMap((e) => e.gueltigAb ?? []).sort()) {
+    const i = zahler.findIndex((e) => e.gueltigAb === tag && personen.has(e.wert));
     const weg = zahler[i];
+    const haupt = haeupter(listen, tag)[0]?.bezug.personId;
     if (haupt === undefined || !weg) continue;
+    const verworfen = widerspruch && tage.has(tag) && weg.wert !== haupt;
+    const fremd = tag > alt && !dabei(behaltenePerson(r0, weg.wert), tag);
+    if (!verworfen && !fremd) continue;
     zahler.forEach((e, j) => {
       if (e.gueltigBis === tagPlus(tag, -1))
         zahler = eintragErsetzen(zahler, j, { gueltigBis: weg.gueltigBis ?? null }, wer);
