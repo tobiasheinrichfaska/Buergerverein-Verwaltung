@@ -37,7 +37,7 @@ export function Auswertungen() {
     try {
       setErgebnis({
         tabelle: auswertungAusfuehren(b, definition(), tag, {
-          ibanErlaubt: darfMitgliedOeffnen(b, benutzerName(), tag),
+          ibanErlaubt: darfMitgliedOeffnen(b, benutzerName(), heute()),
         }),
       });
     } catch (e) {

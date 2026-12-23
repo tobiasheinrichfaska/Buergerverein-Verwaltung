@@ -22,3 +22,14 @@ describe('restoring a backup on the page „Sicherung“', () => {
     expect(seite).toContain('disabled={rechteFolge?.gesperrt === true}');
   });
 });
+
+describe('the right to the IBAN in evaluations', () => {
+  it('is judged today, not on the day the evaluation shows', () => {
+    for (const s of ['Auswertungen', 'Konfigurator']) {
+      const seite = lesen(`src/ui/seiten/${s}.tsx`);
+      const rufe = seite.match(/darfMitgliedOeffnen\(b, [^,]+, [^)]+\)+/g) ?? [];
+      expect(rufe.length).toBeGreaterThan(0);
+      for (const r of rufe) expect(r).toContain('benutzerName(), heute())');
+    }
+  });
+});

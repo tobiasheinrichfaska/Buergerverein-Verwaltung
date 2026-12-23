@@ -89,3 +89,9 @@ dem Bildschirm.
    ausführen.
    **Erwartet:** In der Zeile des bisherigen Hauptmitglieds stehen Saldo und Beitragsart, bei den Angehörigen kein Saldo;
    die Summe ist dieselbe wie mit einem Stichtag am Austrittstag.
+
+## Recht auf die IBAN bei früherem Stichtag
+
+1. Einem Benutzer heute das Leserecht auf „Mitglieder“ nehmen, „Auswertungen“ und „Konfigurator“ lassen. Mit diesem
+   Benutzer den Stichtag auf einen Tag vor dem Entzug stellen und eine Auswertung mit der Spalte „IBAN“ ansehen.
+   **Erwartet:** Die IBAN fehlt, im „Konfigurator“ wird die Spalte nicht angeboten.
