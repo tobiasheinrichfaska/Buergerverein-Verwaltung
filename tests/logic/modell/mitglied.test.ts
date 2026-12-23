@@ -725,6 +725,54 @@ describe('correcting the entry day to an earlier one', () => {
     expect(wert(b, z.teilnahmeId, 'rolle', '2026-06-01')).toBe('haupt');
   });
 
+  it('does not take along who left another membership after the new entry day', () => {
+    const t = [...mit.objekte.values()].find(
+      (o) => o.art === 'teilnahme' && o.bezug.personId === 'person:kind',
+    );
+    // removed there for 30.06.2026, taken into a membership that began on 01.10.2026
+    const weg = angehoerigenEntfernen(mit, k, t?.id ?? '', '2026-06-30', wer);
+    const z = mitgliedAnlegen(weg, k, { nachname: 'Spaet', eintritt: '2026-10-01' }, wer);
+    const dort = angehoerigenAufnehmen(
+      z.bestand,
+      k,
+      {
+        mitgliedschaftId: z.mitgliedschaftId,
+        personId: 'person:kind',
+        rolle: 'partner',
+        ab: '2026-10-01',
+      },
+      wer,
+    );
+    const neueTeilnahme =
+      [...dort.objekte.values()].find(
+        (o) =>
+          o.art === 'teilnahme' &&
+          o.bezug.mitgliedschaftId === z.mitgliedschaftId &&
+          o.bezug.personId === 'person:kind',
+      )?.id ?? '';
+    const auf = (tagNeu: string) => {
+      const feld = dort.objekte.get(z.mitgliedschaftId)?.felder.eintritt ?? [];
+      const r = aendern(
+        dort,
+        `gap-${tagNeu}`,
+        z.mitgliedschaftId,
+        'eintritt',
+        feld.map((e) => ({ ...e, wert: tagNeu })),
+        wer,
+      );
+      return eintrittNachziehen(dort, r, k, z.mitgliedschaftId, wer);
+    };
+    // overlaps the time in the other membership: the role keeps its start
+    for (const tagNeu of ['2026-04-01', '2026-06-30']) {
+      const b = auf(tagNeu);
+      expect(wert(b, neueTeilnahme, 'rolle', '2026-09-30')).toBeNull();
+      expect(wert(b, neueTeilnahme, 'rolle', '2026-10-01')).toBe('partner');
+      expect(wert(b, z.teilnahmeId, 'rolle', tagNeu)).toBe('haupt');
+    }
+    // the other membership had ended before the new day: the role moves
+    expect(wert(auf('2026-07-01'), neueTeilnahme, 'rolle', '2026-07-01')).toBe('partner');
+  });
+
   it('a later entry day changes nothing else', () => {
     const b = korrigiert('2026-02-01');
     expect(wert(b, m.teilnahmeId, 'rolle', '2026-01-01')).toBe('haupt');

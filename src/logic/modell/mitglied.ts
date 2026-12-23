@@ -295,8 +295,9 @@ export function eintrittAm(m: Objekt, tag: Tag): string {
 /**
  * After the field `eintritt` of a membership changed (`vorher` → `b`) to an earlier day: what began on the
  * old entry day begins on the new one (kind of membership, payer, the roles of who joined then). Who has an
- * own later start keeps it, as does who came from another membership on the old day (split off, re-hung):
- * an earlier start would count the person twice. A later entry day changes nothing else.
+ * own later start keeps it, as does who was in another membership on or after the new day (split off,
+ * re-hung, joined later): an earlier start would count the person twice. A later entry day changes nothing
+ * else.
  */
 export function eintrittNachziehen(
   vorher: Bestand,
@@ -323,18 +324,24 @@ export function eintrittNachziehen(
   vorziehen(mitgliedschaftId, 'art');
   vorziehen(mitgliedschaftId, 'zahlerPersonId');
   for (const t of teilnahmen(r, mitgliedschaftId))
-    if (!kamVonAnderer(r, t, bisher)) vorziehen(t.id, 'rolle');
+    if (!warAnderswo(r, t, ab, bisher)) vorziehen(t.id, 'rolle');
   return r;
 }
 
-/** Did the person's participation in another membership end the day before (split off, re-hung)? */
-const kamVonAnderer = (b: Bestand, t: Objekt, ab: Tag) =>
+/** Did a participation of the person in another membership end from `von` on and before `bis`? */
+const warAnderswo = (b: Bestand, t: Objekt, von: Tag, bis: Tag) =>
   [...b.objekte.values()].some(
     (o) =>
       o.art === 'teilnahme' &&
       o.id !== t.id &&
       o.bezug.personId === t.bezug.personId &&
-      (o.felder.rolle ?? []).some((e) => e.wert !== null && e.gueltigBis === tagPlus(ab, -1)),
+      (o.felder.rolle ?? []).some(
+        (e) =>
+          e.wert !== null &&
+          e.gueltigBis !== undefined &&
+          e.gueltigBis >= von &&
+          e.gueltigBis < bis,
+      ),
   );
 
 /** Does the person's participation continue in another membership from that day (split off, moved)? */
