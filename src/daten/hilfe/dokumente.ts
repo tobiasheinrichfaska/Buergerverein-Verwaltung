@@ -105,6 +105,7 @@ export const DOKUMENTE: readonly Hilfethema[] = [
       'Technische Erzeugung, keine steuerliche Beratung: Ob Steuersatz, Befreiung und Pflichtangaben im Einzelfall stimmen, entscheiden Sie oder Ihre Steuerberatung.',
       'Bei „steuerfrei / befreit (E)“ ist der „Befreiungsgrund“ Pflicht, zum Beispiel der Hinweis auf die Kleinunternehmerregelung.',
       'Die Rechnung wird nicht im Bestand gespeichert. Laden Sie XML und PDF, bevor Sie die Seite verlassen.',
+      'Als „Mandatsreferenz“ wird nur ein nutzbares Mandat vorbelegt: nicht beendet, nicht mit Rücklastschrift markiert und nicht verfallen, bei mehreren das jüngste.',
       'Zeichen, die die Standardschrift des PDF nicht kennt, erscheinen im PDF als „?“; die XML enthält sie richtig.',
     ],
     nochNicht: [

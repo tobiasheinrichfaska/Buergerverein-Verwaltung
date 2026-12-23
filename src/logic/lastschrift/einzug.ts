@@ -259,6 +259,16 @@ export function letzteNutzung(mandat: Objekt, bisher: ReadonlyMap<string, Tag>, 
   return nutzung;
 }
 
+/** May the mandate still be named on the day: not ended, not marked by a returned debit, not expired? */
+export function mandatNutzbar(mandat: Objekt, bisher: ReadonlyMap<string, Tag>, tag: Tag): boolean {
+  const beendet = mandatBeendetAb(mandat, tag);
+  return (
+    !(beendet !== undefined && beendet <= tag) &&
+    ruecklastschriftMarke(mandat, tag) === undefined &&
+    letzteNutzung(mandat, bisher, tag) >= monatePlus(tag, -MONATE_OHNE_NUTZUNG)
+  );
+}
+
 /** The checks of one mandate for a collection executed on `k.ausfuehrung`. */
 function mandatPruefen(k: MandatKontext, mandat: Objekt): Gueltig | Ungueltig {
   const { b, tag, ausfuehrung } = k;
