@@ -427,6 +427,13 @@ function standVorAustritt(
   // the first change of a field since: it has the list from before
   const erste = (id: string, feld: string) =>
     seitdem.find((a) => a.objektId === id && a.feld === feld);
+  // the day to name is the one of the last change: the first line is often the leaving's own
+  const mitAustritt = new Set(zeilen.filter(istAustritt).map((a) => a.erfasstAm));
+  const geaendertAm = (a: Aenderung) =>
+    seitdem
+      .filter((x) => x.objektId === a.objektId && x.feld === a.feld)
+      .filter((x) => !mitAustritt.has(x.erfasstAm))
+      .at(-1)?.erfasstAm ?? a.erfasstAm;
 
   const seither: string[] = [];
   const vorgemerkt: string[] = [];
@@ -449,7 +456,7 @@ function standVorAustritt(
     const ab = a && unterschiedAb(soll, ist);
     if (!a || ab === undefined) return;
     const gilt = ab === '' ? '' : `, gilt ab ${tagDeutsch(ab)}`;
-    seither.push(`${was} (eingetragen am ${tagDeutsch(tagVon({ am: a.erfasstAm }))}${gilt})`);
+    seither.push(`${was} (eingetragen am ${tagDeutsch(tagVon({ am: geaendertAm(a) }))}${gilt})`);
     umkehrbar &&= zurueck(ab);
   };
 

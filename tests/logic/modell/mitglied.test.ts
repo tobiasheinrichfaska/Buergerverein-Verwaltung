@@ -735,6 +735,36 @@ describe('taking back or moving the leaving of a family', () => {
     expect(wertAm(r.objekte.get(mid)?.felder.kuendigungsgrund, tag)).toBe('Umzug');
   });
 
+  it('names the day of the change, not the day the leaving was recorded', () => {
+    const am = (t: string) => ({ ...wer, am: `${t}T10:00:00` });
+    const erfasst = austrittErfassen(familie, k, mid, { austritt: '2026-12-31' }, am('2026-07-01'));
+    const verschoben = austrittErfassen(
+      erfasst,
+      k,
+      mid,
+      { austritt: '2027-03-31' },
+      am('2026-08-15'),
+    );
+    for (const start of [erfasst, verschoben]) {
+      const spaet = am('2026-10-20');
+      const nachher = [
+        [
+          hauptmitgliedWechseln(start, k, mid, 'person:b', '2026-11-01', spaet).bestand,
+          [/von A \(/, /von person:b \(/, /Zahler \(/],
+        ],
+        [
+          angehoerigenEntfernen(start, k, teilnahme(start, 'person:c'), '2026-10-31', spaet),
+          [/von person:c \(/],
+        ],
+      ] as const;
+      for (const [b, wen] of nachher)
+        for (const name of wen)
+          expect(() => austrittZuruecknehmen(b, k, mid, am('2026-11-05'))).toThrow(
+            new RegExp(`${name.source}eingetragen am 20\\.10\\.2026, gilt ab 01\\.11\\.2026`),
+          );
+    }
+  });
+
   it('saving the same day again keeps a person taken in since, and stays refused', () => {
     const mitD = angehoerigenAufnehmen(
       objektAnlegen(weg, 'person:d', 'person'),
