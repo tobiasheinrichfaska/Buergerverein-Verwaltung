@@ -87,6 +87,16 @@ Fehler sind nur `{"fehler":"<kurzer-code>"}`, nie Interna. Ratenbegrenzung steht
 5. `storage/` für den PHP-Benutzer beschreibbar anlegen (Rechte 0700), **nicht** unter `public/`. Der Server legt dort selbst eine `.htaccess` mit `Require all denied` (und `Deny from all` für alte Apache-Versionen) an; unter nginx gilt das nicht (siehe Schritt 1). Eine SQLite-Datei bekommt die Rechte 0600.
 6. HTTPS erzwingen (Zertifikat des Anbieters für die Subdomain); die `.htaccess` setzt HSTS.
 
+## Umgebung prüfen
+
+`bin/umgebung-pruefen.php` ist ein eigenständiges Prüfskript (eine Datei, ohne Datenbank, Konfiguration und übrigen Servercode). Es misst PHP-Version, Erweiterungen, Passwort-Hashing (bcrypt, Argon2id) samt Zeiten, Grenzen (`max_execution_time`, `memory_limit`, …), HTTPS-Erkennung, den `__Host-`-Cookie und die Laufzeit beim Ausliefern eines größeren Bestands. Es schreibt nichts außer einer kurzen Temp-Datei, die es sofort wieder löscht, und gibt keine Pfade, Umgebungsvariablen oder `phpinfo()` aus.
+
+1. In der Datei `ZUGANGSCODE` (oben) auf einen eigenen, mindestens 12 Zeichen langen Wert ändern. Solange der Platzhalter `HIER-AENDERN` steht, verweigert das Skript die Ausführung. Den Code nicht einchecken.
+2. Die Datei per Upload auf den Webspace legen, z. B. nach `public/` der Test-Subdomain.
+3. Im Browser `https://<subdomain>/umgebung-pruefen.php?code=<Ihr Code>` aufrufen (auf der Kommandozeile: `php umgebung-pruefen.php --code=<Ihr Code>`). Für den Cookie-Test unten den Link „zweiter Aufruf“ öffnen.
+4. Den Block „Ergebnis für die Planung“ kopieren.
+5. Die Datei sofort wieder vom Server **LÖSCHEN**.
+
 ## Sicherheitshinweise und Grenzen
 
 - **Schwärzen (Z6):** Der Server kann nicht lesen, also nicht selbst schwärzen. Er tauscht auf einen von zwei Geräten zweier Benutzer unterschriebenen Auftrag hin Pakete gegen geschwärzte Kopien aus und löscht Dokumente und Vollstände. Ob ein Gerät „Datenschutz“ darf, weiß er nur aus dem Rechteauszug eines Verwalter-Geräts (er muss ihm glauben). Die alten Bytes eines ersetzten Pakets nimmt er nicht wieder an. Sicherungen der Datenbank, die vorher gemacht wurden, enthalten die alten (verschlüsselten) Pakete weiter.
