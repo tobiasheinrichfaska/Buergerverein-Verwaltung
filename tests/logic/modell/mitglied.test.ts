@@ -8,6 +8,7 @@ import {
   abtrennen,
   angehoerigenAufnehmen,
   angehoerigenEntfernen,
+  hauptmitgliedAustreten,
   hauptmitgliedWechseln,
   umhaengen,
 } from '../../../src/logic/modell/familie';
@@ -587,6 +588,26 @@ describe('a head change planned after a family leaving, and roles changed since 
     const ohne = angehoerigenEntfernen(weg, k, tid ?? '', '2026-11-30', wer);
     const b = austrittZuruecknehmen(ohne, k, mid, wer);
     hauptUndZahler(b, a.personId, '2027-01-01', '2030-01-01');
+  });
+
+  it('does not let the old head leave either when the planned successor is gone', () => {
+    const geht = hauptmitgliedAustreten(familie, k, mid, 'person:b', '2026-12-31', wer).bestand;
+    const erfasst = austrittErfassen(geht, k, mid, { austritt: '2026-11-30' }, wer);
+    const tid =
+      [...erfasst.objekte.values()].find(
+        (o) => o.art === 'teilnahme' && o.bezug.personId === 'person:b',
+      )?.id ?? '';
+    for (const ohne of [
+      angehoerigenEntfernen(erfasst, k, tid, '2026-10-31', wer),
+      abtrennen(erfasst, k, tid, '2026-11-01', wer).bestand,
+    ]) {
+      const offen = austrittZuruecknehmen(ohne, k, mid, wer);
+      hauptUndZahler(offen, a.personId, '2026-12-31', '2027-01-01', '2030-01-01');
+      const spaeter = austrittErfassen(ohne, k, mid, { austritt: '2027-03-31' }, wer);
+      hauptUndZahler(spaeter, a.personId, '2027-01-01', '2027-03-31');
+      expect(haupt(spaeter, '2027-04-01')).toEqual([]);
+      hauptUndZahler(austrittZuruecknehmen(spaeter, k, mid, wer), a.personId, '2030-01-01');
+    }
   });
 });
 

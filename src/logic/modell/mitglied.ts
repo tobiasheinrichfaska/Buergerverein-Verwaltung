@@ -465,7 +465,7 @@ function mitGeplantem(rolle: Feld, ende: Ende, alt: Tag, neu: Tag | undefined, w
  * Opens the participations again that the leaving on `alt` ended, up to `neu`. A head change planned before
  * the leaving comes back with them, unless the family would then not have exactly one head: who was made
  * head since stays, as does the old head when the planned one is not in the family any more. The payer
- * planned with that change goes, too.
+ * planned with that change goes, too, and so does a leaving of the old head planned with it.
  */
 function wiederOeffnen(
   r0: Bestand,
@@ -497,21 +497,29 @@ function wiederOeffnen(
     });
   const zurueck = (t: Objekt, ende: Ende) => mitGeplantem(rolleVon(t), ende, alt, undefined, wer);
   const widerspruch = [...tage].some((tag) => haeupter(zurueck, tag).length !== 1);
-  const nurEnde = (ende: Ende): Ende => ({ ...ende, seitherGeaendert: true });
+  // Only the end of the present list moves. An end the old head got with a dropped head change (planned to
+  // be something else than head when leaving) is dropped with it: nobody else would be head after it.
+  const nurEnde = (t: Objekt, ende: Ende): Ende => {
+    const davor = ende.davor ?? [];
+    const bis = letzterTag(davor);
+    const mitWechsel =
+      wertAm(rolleVon(t), alt) === 'haupt' && bis !== undefined && wertAm(davor, bis) !== 'haupt';
+    return mitWechsel ? { seitherGeaendert: true } : { ...ende, seitherGeaendert: true };
+  };
 
   let r = r0;
   for (const t of alle) {
     const ende = offene.get(t.id);
     if (!ende) continue;
     const rolle = widerspruch
-      ? ohneAustritt(rolleVon(t), nurEnde(ende), alt, nun, wer)
+      ? ohneAustritt(rolleVon(t), nurEnde(t, ende), alt, nun, wer)
       : mitGeplantem(rolleVon(t), ende, alt, nun, wer);
     if (!gleich(rolle, rolleVon(t))) r = aendern(r, `mit-${neu()}`, t.id, 'rolle', rolle, wer);
   }
   if (!widerspruch) return r;
 
   const bleibt = (t: Objekt, ende: Ende) =>
-    ohneAustritt(rolleVon(t), nurEnde(ende), alt, undefined, wer);
+    ohneAustritt(rolleVon(t), nurEnde(t, ende), alt, undefined, wer);
   const personen = new Set<Wert>(teilnahmen(r0, m.id).map((t) => t.bezug.personId ?? ''));
   const vorher = r.objekte.get(m.id)?.felder.zahlerPersonId ?? [];
   let zahler = vorher;
