@@ -112,3 +112,11 @@ Voraussetzung: Rechte sind vergeben. Testbenutzer „carl“ hat Lesen und Schre
    Die Seite „Einzug“ ist wieder da; ein schon gewählter Stichtag ist erhalten.
 9. Die Seite „Rückstände“ öffnen und bei einer Zeile „Mitglied öffnen“ klicken.
    Das Mitglied erscheint; „Austritt erfassen …“, „Anschrift hinzufügen“ und „Kontakt hinzufügen“ sind grau.
+
+## Rechte mit späteren und früheren Tagen
+
+1. Als Verwalterin „Bert“ das Recht „Benutzer und Rechte verwalten“ geben und es ihm mit „Gültig ab“ im nächsten Monat wieder nehmen.
+2. Sich selbst das Recht ab heute nehmen wollen.
+   **Erwartet:** rote Meldung „Mindestens ein Benutzer … Am … gäbe es keinen.“; nichts geändert.
+3. Sich ab heute ein Seitenrecht nehmen, danach ein weiteres mit „Gültig ab“ vor einem Monat.
+   **Erwartet:** beide Seitenrechte fehlen heute; das zuerst genommene kommt nicht zurück.

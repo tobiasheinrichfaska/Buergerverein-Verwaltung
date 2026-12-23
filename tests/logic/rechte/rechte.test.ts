@@ -284,3 +284,66 @@ describe('owner decision 4 (MIT-3)', () => {
     expect(darfSeiteLesen(b, 'bert', 'einzug', '2027-02-01')).toBe(true);
   });
 });
+
+describe('a change dated back keeps what was taken away in between', () => {
+  const ohne = (...weg: (typeof RECHTE_SEITEN)[number][]): Rechte => ({
+    seiten: Object.fromEntries(
+      Object.entries(alleRechte().seiten).filter(([s]) => !weg.includes(s as never)),
+    ),
+    rechteVerwalten: true,
+  });
+  /** Anna manages alone since January and gave up „einzug“ on 1 June. */
+  const eingeschraenkt = (): Bestand => {
+    let b = rechteSetzen(LEERER_BESTAND, id(), 'anna', 'anna', alleRechte(), '2026-01-01', wer);
+    b = rechteSetzen(b, id(), 'anna', 'anna', ohne('einzug'), '2026-06-01', wer);
+    expect(darfSeiteSchreiben(b, 'anna', 'einzug', TAG)).toBe(false);
+    return b;
+  };
+
+  it('backdating a removal from oneself does not bring back the later restriction', () => {
+    const b = rechteSetzen(
+      eingeschraenkt(),
+      id(),
+      'anna',
+      'anna',
+      ohne('laeufe'),
+      '2026-03-01',
+      wer,
+    );
+    expect(darfSeiteSchreiben(b, 'anna', 'einzug', TAG)).toBe(false);
+    expect(darfSeiteSchreiben(b, 'anna', 'laeufe', TAG)).toBe(false);
+    expect(darfSeiteSchreiben(b, 'anna', 'einzug', '2026-04-01')).toBe(true);
+    expect(darfSeiteSchreiben(b, 'anna', 'laeufe', '2026-04-01')).toBe(false);
+  });
+
+  it('a backdated removal from somebody else still takes later grants away', () => {
+    let b = rechteSetzen(
+      LEERER_BESTAND,
+      id(),
+      'anna',
+      'bert',
+      nurLesen('mitglieder'),
+      '2026-01-01',
+      wer,
+    );
+    b = rechteSetzen(b, id(), 'anna', 'bert', nurLesen('einzug', 'laeufe'), '2026-11-10', wer);
+    b = rechteSetzen(b, id(), 'anna', 'bert', nurLesen(), '2026-11-01', wer);
+    expect(darfSeiteLesen(b, 'bert', 'einzug', TAG)).toBe(false);
+    expect(darfSeiteLesen(b, 'bert', 'laeufe', TAG)).toBe(false);
+  });
+});
+
+describe('at least one manager on every later day, too', () => {
+  it('refuses to give up managing while the only other one loses it later', () => {
+    let b = rechteSetzen(mitBert(), id(), 'anna', 'bert', alleRechte(), TAG, wer);
+    const ohne = { ...alleRechte(), rechteVerwalten: false };
+    b = rechteSetzen(b, id(), 'anna', 'bert', ohne, '2026-12-01', wer);
+    expect(() => rechteSetzen(b, id(), 'anna', 'anna', ohne, TAG, wer)).toThrow(
+      /Mindestens ein.*01\.12\.2026/,
+    );
+    // planned from a day on which nobody else is left
+    expect(() => rechteSetzen(b, id(), 'anna', 'anna', ohne, '2027-01-01', wer)).toThrow(
+      /Mindestens ein/,
+    );
+  });
+});

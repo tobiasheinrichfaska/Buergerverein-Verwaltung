@@ -9,8 +9,9 @@
 // last user who may manage rights cannot take it from themselves. Reading is a rule of the app, not
 // encryption: whoever holds the device data can read everything (the UI says so).
 import { aendern, objektAnlegen, type Wer } from '../modell/bestand';
-import { neuerWertAb } from '../modell/bearbeiten';
+import { eintragErsetzen, neuerWertAb } from '../modell/bearbeiten';
 import { wertAm } from '../modell/eintraege';
+import { tagPlus } from '../modell/tage';
 import type { Bestand, Tag } from '../modell/typen';
 import { kennungNormal } from '../benutzer/regeln';
 import { RECHTE_SEITEN, istImmerOffen, istRechteSeite, type RechteSeitenId } from './seiten';
@@ -170,6 +171,18 @@ function gleicheRechte(b: Bestand, ziel: string, ab: Tag, neu: Rechte): boolean 
   return rechteAlsText(rechteVon(b, ziel, ab)) === rechteAlsText(neu);
 }
 
+/** What both allow (for an entry that a backdated withdrawal must not let grant more). */
+function schnittmenge(a: Rechte, b: Rechte): Rechte {
+  const seiten: Partial<Record<RechteSeitenId, SeitenRecht>> = {};
+  for (const s of RECHTE_SEITEN) {
+    const x = a.seiten[s];
+    const y = b.seiten[s];
+    if (x && y && x.lesen && y.lesen)
+      seiten[s] = { lesen: true, schreiben: x.schreiben && y.schreiben };
+  }
+  return { seiten, rechteVerwalten: a.rechteVerwalten && b.rechteVerwalten };
+}
+
 function schreibeRechte(
   b: Bestand,
   aenderungsId: string,
@@ -182,13 +195,20 @@ function schreibeRechte(
   const mit = b.objekte.has(id) ? b : objektAnlegen(b, id, 'rechte');
   const vorher = mit.objekte.get(id)?.felder.seiten ?? [];
   // owner decision 4 (MIT-3): a withdrawal (nothing added) also cancels rights scheduled for later, which would
-  // otherwise come back by themselves
+  // otherwise come back by themselves. Backdated, the changes between then and today stay (they may have taken
+  // rights away) but keep only what the withdrawal leaves
+  const heute = wer.am.slice(0, 10);
   const entzug =
     vorher.length > 0 &&
     nurWeniger(rechteVon(mit, ziel, ab), rechte) &&
     !gleicheRechte(mit, ziel, ab, rechte);
   const alt = entzug
-    ? vorher.filter((e) => e.gueltigAb === undefined || e.gueltigAb <= ab)
+    ? vorher.flatMap((e) => {
+        if (e.gueltigAb === undefined || e.gueltigAb <= ab) return [e];
+        if (e.gueltigAb > heute) return [];
+        const wert = rechteAlsText(schnittmenge(rechteAusText(e.wert) ?? KEINE_RECHTE, rechte));
+        return wert === e.wert ? [e] : eintragErsetzen([e], 0, { wert }, wer);
+      })
     : vorher;
   return aendern(
     mit,
@@ -237,9 +257,34 @@ export function rechteSetzen(
   )
     throw new RechteFehler('Du kannst dir selbst keine Rechte geben, nur nehmen.');
   const danach = schreibeRechte(stand, aenderungsId, ziel, normal, ab, wer);
-  if (aktiveVerwalter(danach, ab).length === 0)
-    throw new RechteFehler('Mindestens ein Benutzer muss Benutzer und Rechte verwalten dürfen.');
+  const tagHeute = heute ?? wer.am.slice(0, 10);
+  if (
+    kennungNormal(akteur) === kennungNormal(ziel) &&
+    !nurWeniger(rechteVon(stand, akteur, tagHeute), rechteVon(danach, akteur, tagHeute))
+  )
+    throw new RechteFehler('Du kannst dir selbst keine Rechte geben, nur nehmen.');
+  const ohne = 'Mindestens ein Benutzer muss Benutzer und Rechte verwalten dürfen.';
+  if (aktiveVerwalter(danach, ab).length === 0) throw new RechteFehler(ohne);
+  // nor on a later day on which rights change (days that had nobody before stay as they are)
+  const tag = wechselTage(danach)
+    .filter((t) => t > ab)
+    .find((t) => aktiveVerwalter(danach, t).length === 0 && aktiveVerwalter(stand, t).length > 0);
+  if (tag !== undefined)
+    throw new RechteFehler(`${ohne} Am ${tag.split('-').reverse().join('.')} gäbe es keinen.`);
   return danach;
+}
+
+/** The days on which some user's rights begin or have just ended, in order. */
+function wechselTage(b: Bestand): Tag[] {
+  const tage = new Set<Tag>();
+  for (const o of b.objekte.values()) {
+    if (o.art !== 'rechte') continue;
+    for (const e of o.felder.seiten ?? []) {
+      if (e.gueltigAb !== undefined) tage.add(e.gueltigAb);
+      if (e.gueltigBis !== undefined) tage.add(tagPlus(e.gueltigBis, 1));
+    }
+  }
+  return [...tage].sort();
 }
 
 /** The rights of every user that has a rights object, on a day (for the page). */
