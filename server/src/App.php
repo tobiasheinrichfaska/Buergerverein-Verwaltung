@@ -453,7 +453,7 @@ final class App
 
     private function schwaerzungenListe(Anfrage $a, ?Inhalt $i, ?array $g, array $m, int $jetzt): Antwort
     {
-        return Antwort::json(200, ['schwaerzungen' => $this->schwaerzungen->liste()]);
+        return Antwort::json(200, ['schwaerzungen' => $this->schwaerzungen->liste($jetzt)]);
     }
 
     // -------------------------------------------------------------- packages
@@ -627,7 +627,12 @@ final class App
         $ids = array_column($this->ablage->vollstaende(), 'id');
         $w = Aufbewahrung::auswaehlen($ids);
         foreach ($w['loeschen'] as $id) {
-            $this->ablage->vollstandLoeschen($id);
+            try {
+                $this->ablage->vollstandLoeschen($id);
+            } catch (\RuntimeException $e) {
+                // the upload itself succeeded; the next one tries again
+                error_log('bv-server: retention: ' . $e->getMessage());
+            }
         }
         if ($w['loeschen'] !== []) {
             $this->schwaerzungen->protokoll($jetzt, 'aufbewahrung', null, count($w['loeschen']) . ' Vollstände entfernt, keine Pakete');

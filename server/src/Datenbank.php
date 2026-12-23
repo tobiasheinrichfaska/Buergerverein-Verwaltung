@@ -174,7 +174,8 @@ final class Datenbank
                 erstellt BIGINT NOT NULL,
                 von_geraet VARCHAR(32) NOT NULL,
                 ausgefuehrt BIGINT NULL,
-                ergebnis TEXT NULL
+                ergebnis TEXT NULL,
+                dateien_geloescht BIGINT NULL
             )$motor",
             "CREATE TABLE IF NOT EXISTS schwaerzung_signaturen (
                 id VARCHAR(64) NOT NULL,
@@ -211,6 +212,10 @@ final class Datenbank
         // a database made before F' has no column `bis_nr` in `vollstaende`
         if (!self::spalteDa($pdo, 'vollstaende', 'bis_nr')) {
             $pdo->exec('ALTER TABLE vollstaende ADD COLUMN bis_nr BIGINT NULL');
+        }
+        // orders carried out before this column are checked once more (deleting again changes nothing)
+        if (!self::spalteDa($pdo, 'schwaerzungen', 'dateien_geloescht')) {
+            $pdo->exec('ALTER TABLE schwaerzungen ADD COLUMN dateien_geloescht BIGINT NULL');
         }
         foreach (['pakete', 'sperre', 'vorschlaege'] as $zaehler) {
             $st = $pdo->prepare('SELECT 1 FROM zaehler WHERE name = :n');

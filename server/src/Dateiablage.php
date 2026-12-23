@@ -78,9 +78,7 @@ final class Dateiablage
         if ($zeile === null && !is_file($pfad)) {
             return false;
         }
-        if (is_file($pfad)) {
-            unlink($pfad);
-        }
+        self::dateiLoeschen($pfad);
         $this->pdo->prepare('DELETE FROM dokumente WHERE kennung = :k')->execute([':k' => $kennung]);
         return true;
     }
@@ -145,9 +143,7 @@ final class Dateiablage
         if ($zeile === null && !is_file($pfad)) {
             return false;
         }
-        if (is_file($pfad)) {
-            unlink($pfad);
-        }
+        self::dateiLoeschen($pfad);
         $this->pdo->prepare('DELETE FROM vollstaende WHERE id = :id')->execute([':id' => $id]);
         return true;
     }
@@ -192,6 +188,17 @@ final class Dateiablage
         } finally {
             if (is_file($tmp)) {
                 unlink($tmp);
+            }
+        }
+    }
+
+    /** Removes a file if there is one; throws when it stays, so no row is dropped for bytes still here. */
+    private static function dateiLoeschen(string $pfad): void
+    {
+        if (is_file($pfad) && !@unlink($pfad)) {
+            clearstatcache();
+            if (is_file($pfad)) {
+                throw new \RuntimeException('cannot delete file');
             }
         }
     }

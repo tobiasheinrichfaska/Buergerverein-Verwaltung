@@ -428,6 +428,7 @@ $tests['Dokumente: Prüfsumme, Ablage außerhalb der Wurzel, HEAD/GET/DELETE'] =
 final class KleinePlatte
 {
     public static int $platz = PHP_INT_MAX;
+    public static bool $loeschbar = true;
     /** @var array<string,string> */
     public static array $dateien = [];
     /** @var resource|null */
@@ -483,6 +484,9 @@ final class KleinePlatte
 
     public function unlink(string $pfad): bool
     {
+        if (!self::$loeschbar) {
+            return false;
+        }
         unset(self::$dateien[$pfad]);
         return true;
     }
@@ -514,6 +518,31 @@ $tests['Ablage: voller Speicher legt nichts Abgeschnittenes ab, die alte Datei b
     gleich(array_filter(array_keys(KleinePlatte::$dateien), fn ($p) => str_contains($p, '.tmp-')), [], 'no temp file left');
     stream_wrapper_unregister('platte');
     KleinePlatte::$platz = PHP_INT_MAX;
+    KleinePlatte::$dateien = [];
+    $w->aufraeumen();
+};
+
+$tests['Ablage: lässt sich eine Datei nicht löschen, bleibt die Zeile und es ist ein Fehler'] = function (): void {
+    $w = new Welt();
+    stream_wrapper_register('platte', KleinePlatte::class);
+    $ablage = new Buergerverein\Server\Dateiablage($w->pdo, 'platte://s');
+    $k = hash('sha256', 'inhalt');
+    $ablage->dokumentAblegen($k, Buergerverein\Server\Inhalt::ausText('inhalt'), 'g', 1);
+    $ablage->vollstandAblegen('2026-11-20', Buergerverein\Server\Inhalt::ausText('voll'), 'g', 1);
+    KleinePlatte::$loeschbar = false;
+    foreach ([fn () => $ablage->dokumentLoeschen($k), fn () => $ablage->vollstandLoeschen('2026-11-20')] as $f) {
+        $fehler = false;
+        try {
+            $f();
+        } catch (\RuntimeException) {
+            $fehler = true;
+        }
+        pruefe($fehler, 'deleting fails loudly');
+    }
+    pruefe($ablage->dokumentZeile($k) !== null && $ablage->vollstandZeile('2026-11-20') !== null, 'the rows stay');
+    KleinePlatte::$loeschbar = true;
+    pruefe($ablage->dokumentLoeschen($k) && $ablage->vollstandLoeschen('2026-11-20'), 'later it works');
+    stream_wrapper_unregister('platte');
     KleinePlatte::$dateien = [];
     $w->aufraeumen();
 };
@@ -843,6 +872,57 @@ $tests['Schwärzen: zwei Geräte zweier berechtigter Benutzer, dann sofort gelö
     $w->aufraeumen();
 };
 
+
+$tests['Schwärzen: scheitert das Löschen der Dateien, wird es bei jeder Wiederholung zu Ende geführt'] = function (): void {
+    $w = new Welt();
+    $a = $w->geraet();
+    $b = $w->geraet($a);
+    gleich($a->json($w, 'POST', '/geraete/rechteauszug', ['eintraege' => [
+        ['geraetId' => $a->id, 'benutzer' => 'anna', 'datenschutz' => true],
+        ['geraetId' => $b->id, 'benutzer' => 'berta', 'datenschutz' => true],
+    ]])->status, 200, 'extract');
+    $sqlite = $w->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite';
+    $sperren = fn () => $w->pdo->exec('CREATE TRIGGER bv_nein BEFORE DELETE ON dokumente '
+        . ($sqlite ? "BEGIN SELECT RAISE(ABORT, 'nein'); END" : "FOR EACH ROW SIGNAL SQLSTATE '45000'"));
+    $put = fn (string $bytes) => $w->senden($a->anfrage('PUT', '/vollstaende/2026-11-20', $bytes, 'application/octet-stream'));
+    $liste = fn (string $id) => array_values(array_filter($a->hole($w, '/schwaerzungen')->dekodiert()['schwaerzungen'], static fn ($x) => $x['id'] === $id))[0];
+    $gibt = fn (string $bytes) => $w->pdo->query("SELECT COUNT(*) FROM dokumente WHERE kennung = '" . hash('sha256', $bytes) . "'")->fetchColumn() > 0;
+
+    // repeated by signing again
+    foreach (['eins', 'zwei'] as $d) {
+        gleich($a->dokument($w, $d)->status, 201, 'document');
+    }
+    gleich($put('alt')->status, 201, 'old full state');
+    $text = auftrag([], [hash('sha256', 'eins'), hash('sha256', 'zwei')], ['2026-11-20']);
+    auftragSignieren($w, $a, $text);
+    $sperren();
+    gleich(auftragSignieren($w, $b, $text)->status, 500, 'a deletion fails');
+    gleich($liste(hash('sha256', $text))['ausgefuehrt'], null, 'not reported as carried out');
+    gleich($a->hole($w, '/vollstaende/2026-11-20')->status, 404, 'the full state is gone all the same');
+    $w->uhr->t += 60;
+    gleich($put('neu')->status, 201, 'a later full state of the same day');
+    $w->pdo->exec('DROP TRIGGER bv_nein');
+    $r = auftragSignieren($w, $b, $text);
+    gleich($r->status, 200, 'repeat');
+    pruefe($r->dekodiert()['ausgefuehrt'] !== null, 'now carried out');
+    gleich($r->dekodiert()['ergebnis'], ['pakete' => 0, 'dokumente' => 2, 'vollstaende' => 1], 'counts of the order');
+    pruefe(!$gibt('eins') && !$gibt('zwei'), 'documents gone');
+    gleich(file_get_contents($a->hole($w, '/vollstaende/2026-11-20')->datei), 'neu', 'the later full state stays');
+
+    // finished by the list, too: the devices send no repeat
+    $a->dokument($w, 'drei');
+    $t2 = auftrag([], [hash('sha256', 'drei')], [], 'C:4');
+    auftragSignieren($w, $a, $t2);
+    $sperren();
+    gleich(auftragSignieren($w, $b, $t2)->status, 500, 'fails again');
+    gleich($liste(hash('sha256', $t2))['ausgefuehrt'], null, 'the list still answers while it fails');
+    $w->pdo->exec('DROP TRIGGER bv_nein');
+    pruefe($liste(hash('sha256', $t2))['ausgefuehrt'] !== null, 'finished by the list');
+    pruefe(!$gibt('drei'), 'document gone');
+    $arten = array_column($a->hole($w, '/geraete')->dekodiert()['protokoll'], 'art');
+    gleich(count(array_keys($arten, 'schwaerzung-ausgefuehrt', true)), 2, 'logged once each');
+    $w->aufraeumen();
+};
 
 // ------------------------------------------------------------------ F': users, write lock, proposals
 

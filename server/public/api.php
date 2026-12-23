@@ -27,12 +27,12 @@ try {
     $konfig = require $datei;
     $speicher = (string) $konfig['speicher_pfad'];
     $pdo = Datenbank::verbinden($konfig['datenbank']);
-    // bump the number when tables are added: the (idempotent) installation runs once more
-    $marke = $speicher . '/.schema-3';
+    // bump the number when tables or columns are added: the (idempotent) installation runs once more
+    $marke = $speicher . '/.schema-4';
     if (!is_file($marke)) {
         Datenbank::installieren($pdo);
         \Buergerverein\Server\Dateiablage::speicherSchuetzen($speicher);
-        @file_put_contents($marke, '3');
+        @file_put_contents($marke, '4');
     }
     $anfrage = Anfrage::ausGlobalen();
     $app = new App($pdo, $speicher, $konfig);
