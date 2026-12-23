@@ -7,6 +7,7 @@ import {
   abtrennen,
   angehoerigenAufnehmen,
   angehoerigenEntfernen,
+  umhaengen,
 } from '../../../src/logic/modell/familie';
 import {
   anschriftAnlegen,
@@ -438,6 +439,59 @@ describe('correcting the entry day to an earlier one', () => {
     );
     expect(wert(b, t?.id ?? '', 'rolle', '2026-05-31')).toBeNull();
     expect(wert(b, t?.id ?? '', 'rolle', '2026-06-01')).toBe('kind');
+  });
+
+  it('does not take along who came from another membership that day: nobody counts twice', () => {
+    const t = [...mit.objekte.values()].find(
+      (o) => o.art === 'teilnahme' && o.bezug.personId === 'person:kind',
+    );
+    // split off into an own membership, or re-hung to one that began that day
+    const getrennt = abtrennen(mit, k, t?.id ?? '', '2027-01-01', wer);
+    const z = mitgliedAnlegen(mit, k, { nachname: 'Ziel', eintritt: '2027-01-01' }, wer);
+    const um = umhaengen(
+      z.bestand,
+      k,
+      t?.id ?? '',
+      z.mitgliedschaftId,
+      '2027-01-01',
+      undefined,
+      wer,
+    );
+    const faelle = [
+      {
+        start: getrennt.bestand,
+        mid: getrennt.neu.mitgliedschaftId,
+        tid: getrennt.neu.teilnahmeId,
+      },
+      { start: um.bestand, mid: z.mitgliedschaftId, tid: um.teilnahmeId },
+    ];
+    for (const [i, f] of faelle.entries()) {
+      const feld = f.start.objekte.get(f.mid)?.felder.eintritt ?? [];
+      const r = aendern(
+        f.start,
+        `zwei${i}`,
+        f.mid,
+        'eintritt',
+        feld.map((e) => ({ ...e, wert: '2026-06-01' })),
+        wer,
+      );
+      const b = eintrittNachziehen(f.start, r, k, f.mid, wer);
+      expect(wert(b, f.tid, 'rolle', '2026-12-31')).toBeNull();
+      expect(wert(b, f.tid, 'rolle', '2027-01-01')).not.toBeNull();
+      expect(wert(b, t?.id ?? '', 'rolle', '2026-12-31')).toBe('kind');
+    }
+    // the head of the target, who was nowhere before, is taken along
+    const feld = um.bestand.objekte.get(z.mitgliedschaftId)?.felder.eintritt ?? [];
+    const r = aendern(
+      um.bestand,
+      'zwei-haupt',
+      z.mitgliedschaftId,
+      'eintritt',
+      feld.map((e) => ({ ...e, wert: '2026-06-01' })),
+      wer,
+    );
+    const b = eintrittNachziehen(um.bestand, r, k, z.mitgliedschaftId, wer);
+    expect(wert(b, z.teilnahmeId, 'rolle', '2026-06-01')).toBe('haupt');
   });
 
   it('a later entry day changes nothing else', () => {

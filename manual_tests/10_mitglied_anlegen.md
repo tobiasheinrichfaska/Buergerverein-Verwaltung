@@ -78,3 +78,5 @@ Die Texte sind automatisch getestet (`tests/logic/ansichten/mitgliedDetailTexte.
 **Eintritt berichtigen:** Beim neu angelegten Mitglied das Feld „Eintritt“ („Ändern / Verlauf“, „korrigieren“) auf einen früheren Tag setzen.
 **Erwartet:** Ab diesem Tag ist die Person Hauptmitglied der Mitgliedschaft (Art und Zahler gelten mit); wer später in die Familie kam, behält
 den eigenen Beginn. Ein späterer Eintrittstag ändert nur das Feld selbst.
+Wurde die Mitgliedschaft mit „Eigene Mitgliedschaft abtrennen …“ angelegt, bleibt der Beginn der Person am Tag der Abtrennung; an früheren
+Tagen steht sie nur in der alten Familie in der Liste der Aktiven.
