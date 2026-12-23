@@ -770,6 +770,48 @@ describe('a head change planned after a family leaving, and roles changed since 
       }
     }
   });
+
+  it('does not bring the dropped end of the old head back after a later change', () => {
+    // A was to leave on 31.12. and B to take over; B is removed, the family leaves after that day
+    const geht = hauptmitgliedAustreten(familie, k, mid, 'person:b', '2026-12-31', wer).bestand;
+    const erfasst = austrittErfassen(geht, k, mid, { austritt: '2026-11-30' }, wer);
+    const tid =
+      [...erfasst.objekte.values()].find(
+        (o) => o.art === 'teilnahme' && o.bezug.personId === 'person:b',
+      )?.id ?? '';
+    const ohne = angehoerigenEntfernen(erfasst, k, tid, '2026-10-31', wer);
+    const spaeter = austrittErfassen(ohne, k, mid, { austritt: '2027-06-30' }, wer);
+
+    // a head change since: C takes over from A
+    const zuC = hauptmitgliedWechseln(spaeter, k, mid, 'person:c', '2027-03-01', wer).bestand;
+    const offen = austrittZuruecknehmen(zuC, k, mid, wer);
+    hauptUndZahler(offen, a.personId, '2027-01-01', '2027-02-28');
+    hauptUndZahler(offen, 'person:c', '2027-03-01', '2030-01-01');
+    const nochSpaeter = austrittErfassen(zuC, k, mid, { austritt: '2027-12-31' }, wer);
+    hauptUndZahler(nochSpaeter, a.personId, '2027-01-01', '2027-02-28');
+    hauptUndZahler(nochSpaeter, 'person:c', '2027-03-01', '2027-12-31');
+    expect(haupt(nochSpaeter, '2028-01-01')).toEqual([]);
+
+    // the entry day corrected since
+    const feld = spaeter.objekte.get(mid)?.felder.eintritt ?? [];
+    const frueh = eintragErsetzen(feld, 0, { wert: '2019-06-01', gueltigAb: '2019-06-01' }, wer);
+    const korrigiert = eintrittNachziehen(
+      spaeter,
+      aendern(spaeter, 'frueher2', mid, 'eintritt', frueh, wer),
+      k,
+      mid,
+      wer,
+    );
+    hauptUndZahler(
+      austrittZuruecknehmen(korrigiert, k, mid, wer),
+      a.personId,
+      '2019-06-01',
+      '2027-01-01',
+      '2030-01-01',
+    );
+    const danach = austrittErfassen(korrigiert, k, mid, { austritt: '2027-12-31' }, wer);
+    hauptUndZahler(danach, a.personId, '2027-01-01', '2027-12-31');
+  });
 });
 
 describe('correcting the field „Austritt“ of a family', () => {

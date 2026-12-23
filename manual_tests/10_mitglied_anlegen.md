@@ -55,7 +55,10 @@ offen, die Teilnehmer sind wieder dabei; der alte Eintrag bleibt in „Ändern /
    auch ab dem 01.01.; der früher vorgemerkte Wechsel kommt nicht zurück.
 11. Bei einer Familie „Hauptmitglied tritt aus …“ zum 31.12. ausführen, den Austritt der Familie zum 30.11. erfassen, das
    vorgemerkte neue Hauptmitglied zum 31.10. aus der Familie entfernen und den Austritt zurücknehmen. **Erwartet:** Das
-   bisherige Hauptmitglied ist wieder unbefristet Hauptmitglied und Zahler, auch ab dem 01.01.
+   bisherige Hauptmitglied ist wieder unbefristet Hauptmitglied und Zahler, auch ab dem 01.01. Dasselbe, wenn vor dem
+   Zurücknehmen der Austritt auf den 30.06. des Folgejahres geändert und danach „Hauptmitglied wechseln …“ zum 01.03.
+   für einen weiteren Angehörigen ausgeführt wird: Bis Ende Februar ist es das bisherige Hauptmitglied, ab dem 01.03. das
+   neu gewählte.
 12. Bei einer Familie einen Austritt zum 31.03. des Folgejahres erfassen, „Hauptmitglied wechseln …“ zum 01.12. ausführen,
    den Austritt auf den 30.09. ändern und dann zurücknehmen. **Erwartet:** Ab 01.12. ist das neue Hauptmitglied
    eingetragen und Zahler; der Wechsel geht nicht verloren. Wird statt dessen das neue Hauptmitglied nach dem Ändern

@@ -391,7 +391,13 @@ function weiter(v: Verlauf, a: Aenderung, dann: string, mitgebracht: boolean, we
   // not ended by the leaving day of that moment: whatever was before no longer matters
   if (!endetAm(a.nachher, dann)) return { durch, seitAustritt: dann !== '' };
   if (endetAm(a.vorher, dann)) return { ...v, seitherGeaendert: true, seitdem: undefined };
-  if (!offenNach(a.vorher, dann)) return v;
+  if (!offenNach(a.vorher, dann)) {
+    // extended past an end that was planned before the leaving: that end was dropped, don't keep it
+    const geplant = v.davor ? letzterTag(v.davor) : undefined;
+    if (geplant === undefined || geplant >= dann) return v;
+    const davor = ohneAustritt(a.nachher, { seitherGeaendert: true }, dann, undefined, wer);
+    return { durch, davor, erneuert: true };
+  }
   const bisher = letzterTag(a.vorher);
   // only an end the leaving made (or one that came with the data) may be opened again
   if (v.seitherGeaendert && bisher !== undefined && (v.davor || mitgebracht)) {
