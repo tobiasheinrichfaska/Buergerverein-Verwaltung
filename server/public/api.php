@@ -11,6 +11,7 @@ use Buergerverein\Server\Anfrage;
 use Buergerverein\Server\Antwort;
 use Buergerverein\Server\App;
 use Buergerverein\Server\Datenbank;
+use Buergerverein\Server\Migrationen;
 
 ini_set('display_errors', '0');
 
@@ -27,12 +28,9 @@ try {
     $konfig = require $datei;
     $speicher = (string) $konfig['speicher_pfad'];
     $pdo = Datenbank::verbinden($konfig['datenbank']);
-    // bump the number when tables are added: the (idempotent) installation runs once more
-    $marke = $speicher . '/.schema-3';
-    if (!is_file($marke)) {
-        Datenbank::installieren($pdo);
+    // one cheap query per request; migrates only if the database is behind (src/Migrationen.php)
+    if (Migrationen::migrierenWennNoetig($pdo)) {
         \Buergerverein\Server\Dateiablage::speicherSchuetzen($speicher);
-        @file_put_contents($marke, '3');
     }
     $anfrage = Anfrage::ausGlobalen();
     $app = new App($pdo, $speicher, $konfig);

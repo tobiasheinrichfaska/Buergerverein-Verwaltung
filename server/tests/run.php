@@ -12,6 +12,7 @@ use Buergerverein\Server\Anfrage;
 use Buergerverein\Server\Antwort;
 use Buergerverein\Server\App;
 use Buergerverein\Server\Datenbank;
+use Buergerverein\Server\Migrationen;
 use Buergerverein\Server\Pruefer;
 
 const NICHTS = PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null';
@@ -1070,6 +1071,135 @@ $tests['Speicher: .htaccess verbietet den Webzugriff'] = function (): void {
         pruefe(str_contains($t, 'Require all denied') && str_contains($t, 'Deny from all'), 'it denies everything (new and legacy syntax)');
     } finally {
         $w->aufraeumen();
+    }
+};
+
+// ------------------------------------------------------------------ schema migrations
+
+function tabelleDa(PDO $pdo, string $name): bool
+{
+    if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
+        $st = $pdo->prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = :t");
+    } else {
+        $st = $pdo->prepare('SELECT 1 FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = :t');
+    }
+    $st->execute([':t' => $name]);
+    return $st->fetchColumn() !== false;
+}
+
+/** @return list<int> */
+function eingetrageneVersionen(PDO $pdo): array
+{
+    return array_map('intval', $pdo->query('SELECT version FROM schema_version ORDER BY version')->fetchAll(PDO::FETCH_COLUMN));
+}
+
+$tests['Migrationen: frische Datenbank steht auf der Sollversion'] = function (): void {
+    $pdo = Datenbank::verbinden(testDatenbank('sqlite::memory:'));
+    gleich(Migrationen::aktuelleVersion($pdo), 0, 'no table yet means version 0');
+    gleich(Migrationen::migrierenWennNoetig($pdo), true, 'migrated');
+    gleich(Migrationen::aktuelleVersion($pdo), Migrationen::sollVersion(), 'current = target');
+    gleich(eingetrageneVersionen($pdo), array_keys(Migrationen::liste()), 'every migration registered once');
+    foreach (['geraete', 'pakete', 'vollstaende', 'ratenbegrenzung', 'schwaerzung_signaturen'] as $t) {
+        pruefe(tabelleDa($pdo, $t), "table $t exists");
+    }
+    gleich((int) $pdo->query("SELECT COUNT(*) FROM zaehler")->fetchColumn(), 3, 'three counters seeded');
+    gleich(Migrationen::migrierenWennNoetig($pdo), false, 'nothing to do the second time');
+};
+
+$tests['Migrationen: Altstand ohne schema_version wird übernommen, Daten bleiben'] = function (): void {
+    $pdo = Datenbank::verbinden(testDatenbank('sqlite::memory:'));
+    // an installation of the time of the marker file `.schema-3`: tables there, no schema_version
+    Migrationen::migrieren($pdo, [1 => Migrationen::liste()[1]]);
+    $pdo->exec('DROP TABLE schema_version');
+    $pdo->exec("INSERT INTO geraete (id, schluessel, pruefcode, angemeldet, letzter_kontakt) VALUES ('g1', 'k', 'p', 1, 1)");
+    $pdo->exec('UPDATE zaehler SET wert = 7 WHERE name = \'pakete\'');
+    Migrationen::migrierenWennNoetig($pdo);
+    gleich(Migrationen::aktuelleVersion($pdo), Migrationen::sollVersion(), 'taken over to the target version');
+    gleich($pdo->query("SELECT id FROM geraete")->fetchColumn(), 'g1', 'device row kept');
+    gleich((int) $pdo->query("SELECT wert FROM zaehler WHERE name = 'pakete'")->fetchColumn(), 7, 'counter kept (not reset)');
+};
+
+$tests['Migrationen: sehr alter Stand ohne vollstaende.bis_nr bekommt die Spalte'] = function (): void {
+    $pdo = Datenbank::verbinden(testDatenbank('sqlite::memory:'));
+    Migrationen::migrieren($pdo);
+    $pdo->exec('DROP TABLE vollstaende');
+    $pdo->exec('DROP TABLE schema_version');
+    $pdo->exec('CREATE TABLE vollstaende (id VARCHAR(10) NOT NULL PRIMARY KEY, groesse BIGINT NOT NULL, sha256 VARCHAR(64) NOT NULL, geraet VARCHAR(32) NOT NULL, angelegt BIGINT NOT NULL)');
+    $pdo->exec("INSERT INTO vollstaende (id, groesse, sha256, geraet, angelegt) VALUES ('2026-01-01', 5, 'h', 'g1', 1)");
+    Migrationen::migrierenWennNoetig($pdo);
+    $pdo->exec("UPDATE vollstaende SET bis_nr = 3 WHERE id = '2026-01-01'");
+    gleich((int) $pdo->query("SELECT bis_nr FROM vollstaende")->fetchColumn(), 3, 'column added, row kept');
+    gleich(Migrationen::aktuelleVersion($pdo), Migrationen::sollVersion(), 'target version');
+};
+
+$tests['Migrationen: zweimal migrieren ändert nichts'] = function (): void {
+    $pdo = Datenbank::verbinden(testDatenbank('sqlite::memory:'));
+    Migrationen::migrieren($pdo);
+    $pdo->exec("INSERT INTO zaehler (name, wert) VALUES ('probe', 5)");
+    $vorher = $pdo->query('SELECT version, name, angewendet FROM schema_version ORDER BY version')->fetchAll();
+    Migrationen::migrieren($pdo);
+    Datenbank::installieren($pdo);
+    gleich($pdo->query('SELECT version, name, angewendet FROM schema_version ORDER BY version')->fetchAll(), $vorher, 'entries unchanged');
+    gleich((int) $pdo->query("SELECT wert FROM zaehler WHERE name = 'probe'")->fetchColumn(), 5, 'data unchanged');
+};
+
+$tests['Migrationen: eine fehlschlagende Migration hinterlässt keine halbe Version'] = function (): void {
+    $pdo = Datenbank::verbinden(testDatenbank('sqlite::memory:'));
+    Migrationen::migrieren($pdo);
+    $soll = Migrationen::sollVersion();
+    $kaputt = Migrationen::liste() + [
+        $soll + 1 => ['name' => 'kaputt', 'aufruf' => static function (PDO $p): void {
+            $p->exec('CREATE TABLE halb (x INTEGER)');
+            throw new RuntimeException('absichtlich');
+        }],
+    ];
+    $geworfen = false;
+    try {
+        Migrationen::migrieren($pdo, $kaputt);
+    } catch (RuntimeException $e) {
+        $geworfen = true;
+    }
+    pruefe($geworfen, 'the error reaches the caller');
+    gleich(Migrationen::aktuelleVersion($pdo), $soll, 'version not raised');
+    gleich(eingetrageneVersionen($pdo), array_keys(Migrationen::liste()), 'no entry of the failed migration');
+    if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
+        pruefe(!tabelleDa($pdo, 'halb'), 'its DDL was rolled back (SQLite)');
+    } else {
+        $pdo->exec('DROP TABLE IF EXISTS halb'); // MySQL cannot roll back DDL: migrations are idempotent instead
+    }
+    // the fixed migration then goes through
+    $heil = Migrationen::liste() + [$soll + 1 => ['name' => 'heil', 'aufruf' => static function (PDO $p): void {
+        $p->exec('CREATE TABLE IF NOT EXISTS halb (x INTEGER)');
+    }]];
+    Migrationen::migrieren($pdo, $heil);
+    gleich(Migrationen::aktuelleVersion($pdo), $soll + 1, 'later retry succeeds');
+    $pdo->exec('DROP TABLE halb');
+};
+
+$tests['Migrationen: schon von einer gleichzeitigen Anfrage eingetragen zählt als erledigt'] = function (): void {
+    $dir = sys_get_temp_dir() . '/bv-mig-' . bin2hex(random_bytes(6));
+    mkdir($dir, 0700, true);
+    try {
+        $dsn = 'sqlite:' . $dir . '/db.sqlite';
+        $a = Datenbank::verbinden(['dsn' => $dsn]);
+        $b = Datenbank::verbinden(['dsn' => $dsn]); // the "other request"
+        Migrationen::migrieren($a);
+        $soll = Migrationen::sollVersion();
+        $aufgerufen = 0;
+        // while A is inside its migration, B registers the same version; A's own entry is then a duplicate
+        $rennen = Migrationen::liste() + [$soll + 1 => ['name' => 'rennen', 'aufruf' => static function (PDO $p) use ($b, &$aufgerufen, $soll): void {
+            $aufgerufen++;
+            $b->prepare('INSERT INTO schema_version (version, name, angewendet) VALUES (:v, :n, :a)')->execute([':v' => $soll + 1, ':n' => 'rennen', ':a' => 1]);
+        }]];
+        Migrationen::migrieren($a, $rennen);
+        gleich(Migrationen::aktuelleVersion($a), $soll + 1, 'registered once, no crash');
+        gleich($aufgerufen, 1, 'ran once');
+        $a = $b = null;
+    } finally {
+        foreach (glob($dir . '/db.sqlite*') ?: [] as $f) {
+            unlink($f);
+        }
+        rmdir($dir);
     }
 };
 
