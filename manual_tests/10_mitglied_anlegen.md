@@ -58,7 +58,9 @@ offen, die Teilnehmer sind wieder dabei; der alte Eintrag bleibt in „Ändern /
    bisherige Hauptmitglied ist wieder unbefristet Hauptmitglied und Zahler, auch ab dem 01.01.
 12. Bei einer Familie einen Austritt zum 31.03. des Folgejahres erfassen, „Hauptmitglied wechseln …“ zum 01.12. ausführen,
    den Austritt auf den 30.09. ändern und dann zurücknehmen. **Erwartet:** Ab 01.12. ist das neue Hauptmitglied
-   eingetragen und Zahler; der Wechsel geht nicht verloren.
+   eingetragen und Zahler; der Wechsel geht nicht verloren. Wird statt dessen das neue Hauptmitglied nach dem Ändern
+   zum 31.08. aus der Familie entfernt und der Austritt dann zurückgenommen, bleibt das bisherige Hauptmitglied
+   unbefristet Hauptmitglied und Zahler.
 13. Bei einer Familie einen Austritt zum 31.12. erfassen, das Hauptmitglied auf der Seite „Dubletten“ mit einem zweiten
    Eintrag derselben Person zusammenführen (der zweite bleibt), den Austritt auf den 30.11. ändern und dann
    zurücknehmen. **Erwartet:** Die behaltene Person ist unbefristet Hauptmitglied, auch ab dem 01.01.

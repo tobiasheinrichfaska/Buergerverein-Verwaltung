@@ -587,8 +587,10 @@ function wiederOeffnen(
       : nurEnde(t, ende);
   };
 
-  // a head chosen later still supersedes what `seitdem` keeps: then only the present lists count
-  if (widerspruch && [...tage].some((tag) => haeupter(bleibt, tag).length > 1)) mitSeitdem = false;
+  // What `seitdem` keeps may be superseded by a head chosen later, or may hand over to somebody who has
+  // left since: when that does not give exactly one head, only the present lists count
+  if (widerspruch && [...tage].some((tag) => haeupter(bleibt, tag).length !== 1))
+    mitSeitdem = false;
 
   let r = r0;
   for (const t of alle) {

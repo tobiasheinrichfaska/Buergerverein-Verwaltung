@@ -740,6 +740,36 @@ describe('a head change planned after a family leaving, and roles changed since 
       hauptUndZahler(austrittZuruecknehmen(spaeter, k, mid, wer), a.personId, '2030-01-01');
     }
   });
+
+  it('keeps the old head when a head change recorded since names somebody who left again', () => {
+    // while the leaving is noted B becomes head, the leaving moves before that change, then B goes
+    const wechsel = hauptmitgliedWechseln(bisMaerz, k, mid, 'person:b', '2026-12-01', wer).bestand;
+    const austreten = hauptmitgliedAustreten(
+      bisMaerz,
+      k,
+      mid,
+      'person:b',
+      '2026-12-31',
+      wer,
+    ).bestand;
+    for (const geaendert of [wechsel, austreten]) {
+      const frueher = vorgezogen(geaendert);
+      const tid =
+        [...frueher.objekte.values()].find(
+          (o) => o.art === 'teilnahme' && o.bezug.personId === 'person:b',
+        )?.id ?? '';
+      for (const ohne of [
+        angehoerigenEntfernen(frueher, k, tid, '2026-08-31', wer),
+        abtrennen(frueher, k, tid, '2026-09-01', wer).bestand,
+      ]) {
+        const offen = austrittZuruecknehmen(ohne, k, mid, wer);
+        hauptUndZahler(offen, a.personId, '2026-11-30', '2026-12-01', '2027-01-01', '2030-01-01');
+        const spaeter = austrittErfassen(ohne, k, mid, { austritt: '2027-06-30' }, wer);
+        hauptUndZahler(spaeter, a.personId, '2026-12-01', '2027-01-01', '2027-06-30');
+        expect(haupt(spaeter, '2027-07-01')).toEqual([]);
+      }
+    }
+  });
 });
 
 describe('correcting the field „Austritt“ of a family', () => {
