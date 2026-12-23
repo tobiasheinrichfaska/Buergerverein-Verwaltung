@@ -66,12 +66,14 @@ export function aeltesteOffene(buchungen: readonly Objekt[], tag: Tag): Tag | nu
     if (d !== '' && d > tag) continue;
     const cent = Number(wertAm(bu.felder.betragCent, tag) ?? 0);
     const art = text(bu, 'art', tag);
-    if (SOLL.has(art)) soll.push({ tag: d, cent });
-    else if (ZAHLUNG.has(art)) zahlung += cent;
+    // a negative debit is a credit: it covers claims like a payment (as `offenePosten` reads it)
+    if (SOLL.has(art)) {
+      if (cent < 0) zahlung -= cent;
+      else soll.push({ tag: d, cent });
+    } else if (ZAHLUNG.has(art)) zahlung += cent;
   }
   soll.sort((a, b) => a.tag.localeCompare(b.tag));
   for (const s of soll) {
-    if (s.cent <= 0) continue;
     if (zahlung >= s.cent) zahlung -= s.cent;
     else return s.tag === '' ? null : s.tag;
   }
