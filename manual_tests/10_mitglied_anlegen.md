@@ -26,6 +26,10 @@ ist es in der Liste nur mit „Ehemalige“ sichtbar.
 Werte, im Verlauf stehen sie. 2. Alle Teilnehmer der Familie enden am Austrittstag. 3. Der Austritt ist wieder
 offen, die Teilnehmer sind wieder dabei; der alte Eintrag bleibt in „Ändern / Verlauf“ sichtbar.
 
+4. Bei der Familie erneut einen Austritt zum 31.12. erfassen, dann „Austritt ändern …“ auf den 31.12. des
+   Folgejahres. **Erwartet:** Alle Teilnehmer bleiben bis zum neuen Tag in der Liste der Aktiven; „Austritt
+   zurücknehmen“ macht alle wieder unbefristet aktiv.
+
 ## MT-10-03: Leere Felder und fehlende Anschrift/Kontakte
 
 1. Ein Mitglied ohne E-Mail öffnen: „Kontakt hinzufügen“, Art „E-Mail“, Wert, „Speichern“.

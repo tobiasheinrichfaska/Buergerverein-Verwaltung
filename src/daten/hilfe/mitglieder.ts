@@ -150,7 +150,7 @@ export const MITGLIEDER: readonly Hilfethema[] = [
       {
         titel: 'Ändern oder zurücknehmen',
         schritte: [
-          '„Austritt ändern …“ ändert den Tag.',
+          '„Austritt ändern …“ ändert den Tag; bei einer Familie gehen die Teilnehmer auf den neuen Tag mit.',
           '„Austritt zurücknehmen“ macht den Austritt ungeschehen.',
         ],
       },

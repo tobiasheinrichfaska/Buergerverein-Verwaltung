@@ -6,6 +6,7 @@ import { endenAm, eintragErsetzen, neuerWertAb } from './bearbeiten';
 import { aendern, BestandFehler, objektAnlegen, type Wer } from './bestand';
 import { istTag, wertAm } from './eintraege';
 import type { Kennungen } from './familie';
+import { tagPlus } from './tage';
 import type { Bestand, Eintrag, Objekt, Tag, Wert } from './typen';
 
 export const KONTAKTARTEN = [
@@ -279,13 +280,24 @@ const teilnahmen = (b: Bestand, mitgliedschaftId: string) =>
     (o) => o.art === 'teilnahme' && o.bezug.mitgliedschaftId === mitgliedschaftId,
   );
 
+/** Does the person's participation continue in another membership from that day (split off, moved)? */
+const gehtWeiter = (b: Bestand, t: Objekt, ab: Tag) =>
+  [...b.objekte.values()].some(
+    (o) =>
+      o.art === 'teilnahme' &&
+      o.id !== t.id &&
+      o.bezug.personId === t.bezug.personId &&
+      (o.felder.rolle ?? []).some((e) => e.gueltigAb === ab),
+  );
+
 /** Is the membership a family one on that day? */
 const istFamilie = (m: Objekt, tag: Tag) => wertAm(m.felder.art, tag) === 'familie';
 
 /**
  * Records the leaving of a whole membership: sets or changes `kuendigungAm`, `kuendigungsgrund` (when
  * given) and `austritt` as new entries (the log keeps the list before and after). For a family the
- * leaving ends every participation on the leaving day.
+ * leaving ends every participation on the leaving day; a change to a later day takes the participations
+ * that ended on the old day along (not who split off or moved on the day after).
  */
 export function austrittErfassen(
   b: Bestand,
@@ -307,6 +319,8 @@ export function austrittErfassen(
     if (wertAm(o.felder[feld], tagVon(wer)) === wert && o.felder[feld]?.length) return r;
     return aendern(r, `mit-${neu()}`, mitgliedschaftId, feld, neuerStand(o, feld, wert, wer), wer);
   };
+  const bisher = wertAm(m.felder.austritt, tagVon(wer));
+  const alt = typeof bisher === 'string' && istTag(bisher) && bisher < p.austritt ? bisher : null;
   let r = b;
   if (p.kuendigungAm !== undefined && p.kuendigungAm !== '')
     r = stand('kuendigungAm', p.kuendigungAm, r);
@@ -315,9 +329,15 @@ export function austrittErfassen(
 
   if (istFamilie(m, p.austritt)) {
     for (const t of teilnahmen(r, mitgliedschaftId)) {
-      const rolle = t.felder.rolle ?? [];
-      if (!rolle.some((e) => e.gueltigBis === undefined || e.gueltigBis > p.austritt)) continue;
-      r = aendern(r, `mit-${neu()}`, t.id, 'rolle', endenAm(rolle, p.austritt, wer), wer);
+      let rolle = t.felder.rolle ?? [];
+      if (rolle.some((e) => e.gueltigBis === undefined || e.gueltigBis > p.austritt)) {
+        rolle = endenAm(rolle, p.austritt, wer);
+      } else if (alt !== null && !gehtWeiter(r, t, tagPlus(alt, 1))) {
+        const treffer = rolle.map((e, i) => (e.gueltigBis === alt ? i : -1)).filter((i) => i >= 0);
+        if (treffer.length === 0) continue;
+        for (const i of treffer) rolle = eintragErsetzen(rolle, i, { gueltigBis: p.austritt }, wer);
+      } else continue;
+      r = aendern(r, `mit-${neu()}`, t.id, 'rolle', rolle, wer);
     }
   }
   return r;

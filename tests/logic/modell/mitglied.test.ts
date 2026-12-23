@@ -3,6 +3,7 @@ import { mitgliedDetail } from '../../../src/logic/ansichten/mitgliedDetail';
 import { mitgliederliste } from '../../../src/logic/ansichten/mitgliederliste';
 import { aendern, BestandFehler, objektAnlegen } from '../../../src/logic/modell/bestand';
 import { wertAm } from '../../../src/logic/modell/eintraege';
+import { abtrennen } from '../../../src/logic/modell/familie';
 import {
   anschriftAnlegen,
   austrittErfassen,
@@ -305,6 +306,48 @@ describe('recording a leaving', () => {
     );
     expect(wertAm(b.objekte.get(t?.id ?? '')?.felder.rolle, '2027-02-01')).toBeNull();
     expect(b.objekte.get(t?.id ?? '')?.felder.rolle?.[0]?.gueltigBis).toBe('2027-01-31');
+  });
+});
+
+describe('changing a recorded family leaving to a later day', () => {
+  const partner = mitgliederliste(bestand, tag).find((z) => z.rolle === 'partner' && z.aktiv);
+  if (!partner) throw new Error('no active partner');
+  const mid = partner.mitgliedschaftId;
+  const aktive = (b: Bestand, t: string) =>
+    mitgliederliste(b, t).filter((z) => z.mitgliedschaftId === mid && z.aktiv).length;
+  const alle = aktive(bestand, tag);
+
+  it('keeps everybody until the new day, and taking it back reopens them', () => {
+    const k = zaehler();
+    const a = austrittErfassen(bestand, k, mid, { austritt: '2026-12-31' }, wer);
+    const b = austrittErfassen(a, k, mid, { austritt: '2027-12-31' }, wer);
+    expect(alle).toBeGreaterThan(1);
+    expect(aktive(b, '2027-03-01')).toBe(alle);
+    expect(aktive(b, '2027-12-31')).toBe(alle);
+    expect(aktive(b, '2028-01-01')).toBe(0);
+    expect(aktive(austrittZuruecknehmen(b, k, mid, wer), '2028-03-01')).toBe(alle);
+  });
+
+  it('leaves out who ended earlier or split off on the day after', () => {
+    const t = [...bestand.objekte.values()].find(
+      (o) => o.art === 'teilnahme' && o.bezug.personId === partner.personId,
+    );
+    const k = zaehler();
+    const frueh = aendern(
+      bestand,
+      'frueh2',
+      t?.id ?? '',
+      'rolle',
+      (t?.felder.rolle ?? []).map((e) => ({ ...e, gueltigBis: '2026-11-30' })),
+      wer,
+    );
+    const getrennt = abtrennen(bestand, k, t?.id ?? '', '2027-01-01', wer).bestand;
+    for (const start of [frueh, getrennt]) {
+      const a = austrittErfassen(start, k, mid, { austritt: '2026-12-31' }, wer);
+      const b = austrittErfassen(a, k, mid, { austritt: '2027-12-31' }, wer);
+      expect(wertAm(b.objekte.get(t?.id ?? '')?.felder.rolle, '2027-03-01')).toBeNull();
+      expect(aktive(b, '2027-03-01')).toBe(alle - 1);
+    }
   });
 });
 
