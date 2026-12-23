@@ -378,14 +378,11 @@ const letzterTag = (rolle: Feld): Tag | undefined =>
  * `undefined` when not. Told by the log: when the participation came to end that day, the membership's
  * leaving day was `tag` already. Without a recorded change of the leaving day (it came with the data) the
  * leaving counts. `davor` is the role list as it was before the leaving shortened it, when the log has it;
- * `seitherGeaendert` says that the role was changed after that (a head change, an earlier entry day).
+ * `seitherGeaendert` says that the role was changed after that (a head change, an earlier entry day). A
+ * list changed since and shortened again gives a new `davor` with those changes (and the planned entries
+ * from before); `seitdem` then keeps the list without the latter, ending on the leaving day `alt`.
  */
-function austrittsEnde(
-  b: Bestand,
-  m: Objekt,
-  t: Objekt,
-  tag: Tag,
-): { readonly davor?: Feld; readonly seitherGeaendert?: boolean } | undefined {
+function austrittsEnde(b: Bestand, m: Objekt, t: Objekt, tag: Tag, wer: Wer): Ende | undefined {
   if (!endetAm(t.felder.rolle ?? [], tag)) return undefined;
   // the leaving day field as the log goes along, starting with what it was before its first change
   const erste = b.protokoll.find(
@@ -403,6 +400,7 @@ function austrittsEnde(
   const mitgebracht = endetAm(erstRolle?.vorher ?? t.felder.rolle ?? [], String(austritt()));
   let davor: Feld | undefined;
   let seitherGeaendert = false;
+  let seitdem: Ende['seitdem'];
   for (const a of b.protokoll) {
     if (a.status !== 'angewendet') continue;
     if (a.objektId === m.id && a.feld === 'austritt') [feld, am] = [a.nachher, a.erfasstAm];
@@ -410,14 +408,24 @@ function austrittsEnde(
       if (!endetAm(a.vorher, tag) && endetAm(a.nachher, tag)) durch = austritt() === tag;
       const dann = String(austritt() ?? '');
       // not ended by the leaving day of that moment: whatever was before no longer matters
-      if (!endetAm(a.nachher, dann)) davor = undefined;
-      else if (endetAm(a.vorher, dann)) seitherGeaendert = true;
-      else if (davor === undefined && offenNach(a.vorher, dann))
-        [davor, seitherGeaendert] = [a.vorher, false];
+      if (!endetAm(a.nachher, dann))
+        [davor, seitherGeaendert, seitdem] = [undefined, false, undefined];
+      else if (endetAm(a.vorher, dann)) [seitherGeaendert, seitdem] = [true, undefined];
+      else if (offenNach(a.vorher, dann)) {
+        const bisher = letzterTag(a.vorher);
+        // only an end the leaving made (or one that came with the data) may be opened again
+        if (seitherGeaendert && bisher !== undefined && (davor || mitgebracht)) {
+          const vorEnde = davor && !mitgebracht ? { davor } : {};
+          const ende = { ...vorEnde, seitherGeaendert: true };
+          davor = mitGeplantem(a.vorher, ende, bisher, undefined, wer);
+          [seitherGeaendert, seitdem] = [false, { rolle: a.vorher, alt: bisher }];
+        } else if (!davor) [davor, seitherGeaendert] = [a.vorher, false];
+      }
     }
   }
   if (!durch) return undefined;
-  return davor && !mitgebracht ? { davor, seitherGeaendert } : {};
+  if (!davor || (mitgebracht && !seitdem)) return {};
+  return { davor, seitherGeaendert, ...(seitdem ? { seitdem } : {}) };
 }
 
 /**
@@ -441,7 +449,11 @@ function ohneAustritt(rolle: Feld, ende: Ende, alt: Tag, neu: Tag | undefined, w
   return r;
 }
 
-type Ende = { readonly davor?: Feld; readonly seitherGeaendert?: boolean };
+type Ende = {
+  readonly davor?: Feld;
+  readonly seitherGeaendert?: boolean;
+  readonly seitdem?: { readonly rolle: Feld; readonly alt: Tag };
+};
 
 /**
  * `ohneAustritt`, and a participation changed since the leaving gets the entries back that were planned for
@@ -497,29 +509,31 @@ function wiederOeffnen(
     });
   const zurueck = (t: Objekt, ende: Ende) => mitGeplantem(rolleVon(t), ende, alt, undefined, wer);
   const widerspruch = [...tage].some((tag) => haeupter(zurueck, tag).length !== 1);
-  // Only the end of the present list moves. An end the old head got with a dropped head change (planned to
-  // be something else than head when leaving) is dropped with it: nobody else would be head after it.
-  const nurEnde = (t: Objekt, ende: Ende): Ende => {
+  // Without the planned entries: only the end moves, in the present list or in the one `seitdem` keeps. An
+  // end the old head got with a dropped head change (planned to be something else than head when leaving)
+  // is dropped with it: nobody else would be head after it.
+  const bleibt = (t: Objekt, ende: Ende) => {
+    const stand = ende.seitdem ?? { rolle: rolleVon(t), alt };
     const davor = ende.davor ?? [];
     const bis = letzterTag(davor);
     const mitWechsel =
-      wertAm(rolleVon(t), alt) === 'haupt' && bis !== undefined && wertAm(davor, bis) !== 'haupt';
-    return mitWechsel ? { seitherGeaendert: true } : { ...ende, seitherGeaendert: true };
+      wertAm(stand.rolle, stand.alt) === 'haupt' &&
+      bis !== undefined &&
+      wertAm(davor, bis) !== 'haupt';
+    const nurEnde = { ...(mitWechsel ? {} : ende), seitherGeaendert: true };
+    return ohneAustritt(stand.rolle, nurEnde, stand.alt, undefined, wer);
   };
 
   let r = r0;
   for (const t of alle) {
     const ende = offene.get(t.id);
     if (!ende) continue;
-    const rolle = widerspruch
-      ? ohneAustritt(rolleVon(t), nurEnde(t, ende), alt, nun, wer)
-      : mitGeplantem(rolleVon(t), ende, alt, nun, wer);
+    let rolle = widerspruch ? bleibt(t, ende) : mitGeplantem(rolleVon(t), ende, alt, nun, wer);
+    if (widerspruch && nun !== undefined && offenNach(rolle, nun)) rolle = endenAm(rolle, nun, wer);
     if (!gleich(rolle, rolleVon(t))) r = aendern(r, `mit-${neu()}`, t.id, 'rolle', rolle, wer);
   }
   if (!widerspruch) return r;
 
-  const bleibt = (t: Objekt, ende: Ende) =>
-    ohneAustritt(rolleVon(t), nurEnde(t, ende), alt, undefined, wer);
   const personen = new Set<Wert>(teilnahmen(r0, m.id).map((t) => t.bezug.personId ?? ''));
   const vorher = r.objekte.get(m.id)?.felder.zahlerPersonId ?? [];
   let zahler = vorher;
@@ -565,7 +579,7 @@ function teilnahmenNachziehen(
       r = aendern(r, `mit-${neu()}`, t.id, 'rolle', endenAm(rolle, nun, wer), wer);
     } else if (alt !== undefined && (nun === undefined || alt < nun)) {
       if (gehtWeiter(r, t, tagPlus(alt, 1))) continue;
-      const ende = austrittsEnde(vorher, m, t, alt);
+      const ende = austrittsEnde(vorher, m, t, alt, wer);
       if (ende) offene.set(t.id, ende);
     }
   }

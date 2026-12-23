@@ -564,6 +564,67 @@ describe('a head change planned after a family leaving, and roles changed since 
     hauptUndZahler(austrittZuruecknehmen(spaeter, k, mid, wer), 'person:c', '2030-01-01');
   });
 
+  // recorded for 31.03. first; the head changes, then the leaving moves to a day before that change
+  const bisMaerz = austrittErfassen(familie, k, mid, { austritt: '2027-03-31' }, wer);
+  const vorgezogen = (b: Bestand) => austrittErfassen(b, k, mid, { austritt: '2026-09-30' }, wer);
+
+  it('keeps a head change recorded since when the leaving moved before it and is undone', () => {
+    const b = vorgezogen(
+      hauptmitgliedWechseln(bisMaerz, k, mid, 'person:b', '2026-12-01', wer).bestand,
+    );
+    const offen = austrittZuruecknehmen(b, k, mid, wer);
+    hauptUndZahler(offen, a.personId, '2026-11-30');
+    hauptUndZahler(offen, 'person:b', '2026-12-01', '2030-01-01');
+    const spaeter = austrittErfassen(b, k, mid, { austritt: '2027-06-30' }, wer);
+    hauptUndZahler(spaeter, 'person:b', '2026-12-01', '2027-06-30');
+    expect(haupt(spaeter, '2027-07-01')).toEqual([]);
+    // and once more to an earlier day, after the later one
+    const nochmal = austrittZuruecknehmen(vorgezogen(spaeter), k, mid, wer);
+    hauptUndZahler(nochmal, 'person:b', '2026-12-01', '2030-01-01');
+  });
+
+  it('keeps a head change recorded since also when the first leaving came with the data', () => {
+    const ohneProtokoll = { ...bisMaerz, protokoll: [] };
+    const geaendert = hauptmitgliedWechseln(
+      ohneProtokoll,
+      k,
+      mid,
+      'person:b',
+      '2026-12-01',
+      wer,
+    ).bestand;
+    const offen = austrittZuruecknehmen(vorgezogen(geaendert), k, mid, wer);
+    hauptUndZahler(offen, 'person:b', '2026-12-01', '2030-01-01');
+  });
+
+  it('keeps a leaving of the head recorded since, the same way', () => {
+    const geht = hauptmitgliedAustreten(bisMaerz, k, mid, 'person:b', '2026-11-30', wer).bestand;
+    const offen = austrittZuruecknehmen(vorgezogen(geht), k, mid, wer);
+    hauptUndZahler(offen, 'person:b', '2026-11-30', '2026-12-01', '2030-01-01');
+    expect(
+      mitgliederliste(offen, '2026-12-01').filter((z) => z.aktiv && z.mitgliedschaftId === mid),
+    ).toHaveLength(2);
+  });
+
+  it('keeps the head chosen since also after the leaving moved before that choice', () => {
+    const b = austrittZuruecknehmen(vorgezogen(zuC), k, mid, wer);
+    hauptUndZahler(b, a.personId, '2026-11-30');
+    hauptUndZahler(b, 'person:c', '2026-12-01', '2027-01-01', '2030-01-01');
+  });
+
+  it('keeps an own end on the leaving day when the list changed and the leaving moved', () => {
+    // A leaves on 31.03. on their own, the family is recorded to leave that day; B takes over sooner
+    const geht = hauptmitgliedAustreten(familie, k, mid, 'person:b', '2027-03-31', wer).bestand;
+    const erfasst = austrittErfassen(geht, k, mid, { austritt: '2027-03-31' }, wer);
+    const frueher = hauptmitgliedWechseln(erfasst, k, mid, 'person:b', '2026-12-01', wer).bestand;
+    const offen = austrittZuruecknehmen(vorgezogen(frueher), k, mid, wer);
+    hauptUndZahler(offen, 'person:b', '2026-12-01', '2030-01-01');
+    const namen = mitgliederliste(offen, '2027-04-01').filter(
+      (z) => z.aktiv && z.mitgliedschaftId === mid,
+    );
+    expect(namen.map((z) => z.personId).sort()).toEqual(['person:b', 'person:c']);
+  });
+
   it('keeps the planned change when the entry day was corrected since', () => {
     const feld = weg.objekte.get(mid)?.felder.eintritt ?? [];
     const frueh = eintragErsetzen(feld, 0, { wert: '2019-01-01', gueltigAb: '2019-01-01' }, wer);
