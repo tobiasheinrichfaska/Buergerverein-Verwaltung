@@ -2,11 +2,10 @@
 // individual membership (number = next free one), and the leaving of a whole membership with its
 // participations. Everything runs through `aendern`, so every step is in the log with the field before
 // and after; nothing is ever removed — a withdrawn leaving is a correcting entry.
-import { FELD_ZUSAMMENGEFUEHRT } from '../ansichten/dubletten';
 import { endenAm, eintragErsetzen, neuerWertAb } from './bearbeiten';
 import { aendern, BestandFehler, objektAnlegen, type Wer } from './bestand';
 import { eintragAm, gleich, istTag, wertAm } from './eintraege';
-import type { Kennungen } from './familie';
+import { namePerson, type Kennungen } from './familie';
 import { tagPlus } from './tage';
 import type { Aenderung, Bestand, Eintrag, Feld, Objekt, Tag, Wert } from './typen';
 
@@ -257,7 +256,7 @@ export interface Austritt {
   readonly grund?: string;
 }
 
-const tagVon = (wer: Wer): Tag => wer.am.slice(0, 10);
+const tagVon = (wer: Pick<Wer, 'am'>): Tag => wer.am.slice(0, 10);
 
 /**
  * The new entry list of a field with one value: the first entry has no validity (as in the import);
@@ -345,311 +344,177 @@ const warAnderswo = (b: Bestand, t: Objekt, von: Tag, bis: Tag) =>
       ),
   );
 
-/** Does the person's participation continue in another membership from that day (split off, moved)? */
-const gehtWeiter = (b: Bestand, t: Objekt, ab: Tag) =>
-  [...b.objekte.values()].some(
-    (o) =>
-      o.art === 'teilnahme' &&
-      o.id !== t.id &&
-      o.bezug.personId === t.bezug.personId &&
-      (o.felder.rolle ?? []).some((e) => e.gueltigAb === ab),
-  );
-
-/** Does the participation end on that day: nothing of it goes on, and a role lasts until then? */
-const endetAm = (rolle: Feld, tag: Tag) =>
-  rolle.every((e) => e.gueltigBis !== undefined && e.gueltigBis <= tag) &&
-  rolle.some((e) => e.wert !== null && e.gueltigBis === tag);
-
 /** Is some entry still open after that day? */
 const offenNach = (rolle: Feld, tag: Tag) =>
   rolle.some((e) => e.gueltigBis === undefined || e.gueltigBis > tag);
 
-/** The last day of a role list, `undefined` when it is open. */
-const letzterTag = (rolle: Feld): Tag | undefined =>
-  rolle.every((e) => e.gueltigBis !== undefined)
-    ? rolle
-        .map((e) => e.gueltigBis ?? '')
-        .sort()
-        .at(-1)
-    : undefined;
+/** The role list with nothing after that day. */
+const hoechstensBis = (rolle: Feld, tag: Tag, wer: Wer) =>
+  offenNach(rolle, tag) ? endenAm(rolle, tag, wer) : rolle;
 
-/** What the log tells about a participation up to a point; see `austrittsEnde`. */
-interface Verlauf {
-  readonly durch: boolean;
-  readonly davor?: Feld | undefined;
-  /** The list was changed while a leaving was noted, into one that leaving does not end. */
-  readonly seitAustritt?: boolean;
-  /** `davor` was renewed after a change: it counts also for a participation that came already ended. */
-  readonly erneuert?: boolean;
-  readonly seitherGeaendert?: boolean;
-  readonly seitdem?: Ende['seitdem'];
-}
+/** The days on which the value of the fields may change, oldest first ('' = from the beginning). */
+const wechseltage = (...felder: Feld[]): Tag[] =>
+  [
+    ...new Set([
+      '',
+      ...felder
+        .flat()
+        .flatMap((e) => [e.gueltigAb ?? '', e.gueltigBis ? tagPlus(e.gueltigBis, 1) : '']),
+    ]),
+  ].sort();
 
-/** `v` after a change of the role list, made while the membership's leaving day was `dann`. */
-function weiter(v: Verlauf, a: Aenderung, dann: string, mitgebracht: boolean, wer: Wer): Verlauf {
-  const { durch } = v;
-  // not ended by the leaving day of that moment: whatever was before no longer matters
-  if (!endetAm(a.nachher, dann)) return { durch, seitAustritt: dann !== '' };
-  if (endetAm(a.vorher, dann)) return { ...v, seitherGeaendert: true, seitdem: undefined };
-  if (!offenNach(a.vorher, dann)) {
-    // extended past an end that was planned before the leaving: that end was dropped, don't keep it
-    const geplant = v.davor ? letzterTag(v.davor) : undefined;
-    if (geplant === undefined || geplant >= dann) return v;
-    const davor = ohneAustritt(a.nachher, { seitherGeaendert: true }, dann, undefined, wer);
-    return { durch, davor, erneuert: true };
-  }
-  const bisher = letzterTag(a.vorher);
-  // only an end the leaving made (or one that came with the data) may be opened again
-  if (v.seitherGeaendert && bisher !== undefined && (v.davor || mitgebracht)) {
-    const vorEnde = v.davor && (!mitgebracht || v.erneuert) ? { davor: v.davor } : {};
-    const ende = { ...vorEnde, seitherGeaendert: true };
-    const davor = mitGeplantem(a.vorher, ende, bisher, undefined, wer);
-    return { durch, davor, erneuert: true, seitdem: { rolle: a.vorher, alt: bisher } };
-  }
-  if (v.davor) return v;
-  // changed since a leaving was recorded: nothing of it was planned before, so all of it stays
-  if (v.seitAustritt || v.seitherGeaendert)
-    return {
-      durch,
-      davor: a.vorher,
-      erneuert: true,
-      seitdem: { rolle: a.vorher, alt: bisher ?? '' },
-    };
-  return { durch, davor: a.vorher };
-}
+/** The first day on which two fields have different values (an emptied one counts as none). */
+const unterschiedAb = (a: Feld, b: Feld) =>
+  wechseltage(a, b).find((t) => (wertAm(a, t) || null) !== (wertAm(b, t) || null));
 
-/** The participation and, for a copy made by a merge, what it was copied from, back to the first one. */
-function kopiertAus(b: Bestand, t: Objekt): Map<string, Objekt> {
-  const kette = new Map([[t.id, t]]);
-  let q = b.objekte.get(t.bezug.kopiertVon ?? '');
-  while (q && !kette.has(q.id)) {
-    kette.set(q.id, q);
-    q = b.objekte.get(q.bezug.kopiertVon ?? '');
-  }
-  return kette;
-}
-
-/**
- * Did the leaving on `tag` end the participation, and not a removal of its own noted for the same day?
- * `undefined` when not. Told by the log: when the participation came to end that day, the membership's
- * leaving day was `tag` already. Without a recorded change of the leaving day (it came with the data) the
- * leaving counts. `davor` is the role list as it was before the leaving shortened it, when the log has it;
- * `seitherGeaendert` says that the role was changed after that (a head change, an earlier entry day). A
- * list changed since and shortened again gives a new `davor` with those changes (and the planned entries
- * from before); `seitdem` then keeps that list without the planned ones, with its last day `alt` ('' when
- * it is open). A copy made by a merge goes on from what is known of its source.
- */
-function austrittsEnde(b: Bestand, m: Objekt, t: Objekt, tag: Tag, wer: Wer): Ende | undefined {
-  if (!endetAm(t.felder.rolle ?? [], tag)) return undefined;
-  // the leaving day field as the log goes along, starting with what it was before its first change
-  const erste = b.protokoll.find(
-    (a) => a.status === 'angewendet' && a.objektId === m.id && a.feld === 'austritt',
-  );
-  if (!erste) return {};
-  let feld = erste.vorher;
-  let am = erste.erfasstAm;
-  const austritt = () => wertAm(feld, tagVon({ am }));
-  const kette = kopiertAus(b, t);
-  // a participation that came with the data already ended by its leaving: nothing is known of before
-  const erster = [...kette.values()].at(-1) ?? t;
-  const erstRolle = b.protokoll.find(
-    (a) => a.status === 'angewendet' && a.objektId === erster.id && a.feld === 'rolle',
-  );
-  const mitgebracht = endetAm(erstRolle?.vorher ?? erster.felder.rolle ?? [], String(austritt()));
-  const anfang: Verlauf = { durch: austritt() === tag };
-  const verlauf = new Map<string, Verlauf>();
-  for (const a of b.protokoll) {
-    if (a.status !== 'angewendet') continue;
-    if (a.objektId === m.id && a.feld === 'austritt') [feld, am] = [a.nachher, a.erfasstAm];
-    const o = a.feld === 'rolle' ? kette.get(a.objektId) : undefined;
-    if (!o) continue;
-    // the first entry of a copy takes over its source as it is at that moment
-    const quelle = a.vorher.length === 0 ? o.bezug.kopiertVon : undefined;
-    if (quelle !== undefined) {
-      verlauf.set(o.id, verlauf.get(quelle) ?? anfang);
-      continue;
-    }
-    let v = verlauf.get(o.id) ?? anfang;
-    if (!endetAm(a.vorher, tag) && endetAm(a.nachher, tag)) v = { ...v, durch: austritt() === tag };
-    verlauf.set(o.id, weiter(v, a, String(austritt() ?? ''), mitgebracht, wer));
-  }
-  const { durch, davor, erneuert, seitherGeaendert = false, seitdem } = verlauf.get(t.id) ?? anfang;
-  if (!durch) return undefined;
-  if (!davor || (mitgebracht && !erneuert)) return {};
-  return { davor, seitherGeaendert, ...(seitdem ? { seitdem } : {}) };
-}
-
-/**
- * The role list of a participation the leaving on `alt` ended, once it ends with `neu` instead (no `neu`:
- * the leaving is taken back). Unchanged since the leaving, it is the list from before again (planned
- * entries included), cut at `neu`; else only the end moves. An end planned before the leaving was
- * recorded stays the latest one either way.
- */
-function ohneAustritt(rolle: Feld, ende: Ende, alt: Tag, neu: Tag | undefined, wer: Wer): Feld {
-  if (ende.davor && !ende.seitherGeaendert)
-    return neu !== undefined && offenNach(ende.davor, neu)
-      ? endenAm(ende.davor, neu, wer)
-      : ende.davor;
-  const geplant = ende.davor ? letzterTag(ende.davor) : undefined;
-  const bis = geplant !== undefined && (neu === undefined || geplant < neu) ? geplant : neu;
-  let r = rolle;
-  rolle.forEach((e, i) => {
-    if (e.gueltigBis === alt && e.wert !== null)
-      r = eintragErsetzen(r, i, { gueltigBis: bis ?? null }, wer);
+/** The first change planned for after that day; an end on the day itself is none. */
+const vorgemerktNach = (feld: Feld, tag: Tag) =>
+  wechseltage(feld).find((t) => {
+    if (t <= tag) return false;
+    const [davor, dann] = [wertAm(feld, tagPlus(t, -1)), wertAm(feld, t)];
+    return davor !== dann && !(dann === null && t === tagPlus(tag, 1));
   });
-  return r;
-}
-
-type Ende = {
-  readonly davor?: Feld;
-  readonly seitherGeaendert?: boolean;
-  readonly seitdem?: { readonly rolle: Feld; readonly alt: Tag };
-};
 
 /**
- * `ohneAustritt`, and a participation changed since the leaving gets the entries back that were planned for
- * after the leaving day (a head change), too.
+ * The changes made in the app, oldest first. When a club moves to its server, its older lines are handed
+ * over grouped by object, after the stock itself: they are put back in the order of their time, a leaving
+ * before the roles it ended.
  */
-function mitGeplantem(rolle: Feld, ende: Ende, alt: Tag, neu: Tag | undefined, wer: Wer): Feld {
-  const geplant = ende.davor?.filter((e) => (e.gueltigAb ?? '') > alt) ?? [];
-  if (!ende.seitherGeaendert || geplant.length === 0)
-    return ohneAustritt(rolle, ende, alt, neu, wer);
-  const bisher = eintragAm(ende.davor ?? [], alt);
-  let r = rolle;
-  rolle.forEach((e, i) => {
-    if (e.gueltigBis === alt && e.wert !== null)
-      r = eintragErsetzen(r, i, { gueltigBis: bisher ? (bisher.gueltigBis ?? null) : alt }, wer);
-  });
-  r = [...r, ...geplant];
-  return neu !== undefined && offenNach(r, neu) ? endenAm(r, neu, wer) : r;
+function aenderungenDerApp(b: Bestand): Aenderung[] {
+  const istUebergeben = (a: Aenderung) =>
+    a.vorgang !== undefined && !a.id.startsWith(`${a.vorgang}:`);
+  const rang = (a: Aenderung) => (a.feld === 'austritt' ? 0 : 1);
+  const uebergeben = b.protokoll
+    .filter(istUebergeben)
+    .sort((x, y) => x.erfasstAm.localeCompare(y.erfasstAm) || rang(x) - rang(y));
+  const danach = b.protokoll.map(istUebergeben).lastIndexOf(true) + 1;
+  return [...uebergeben, ...b.protokoll.slice(danach)].filter(
+    (a) => a.status === 'angewendet' && a.quelle === 'app',
+  );
 }
 
-/** Whom an entry naming `id` means today: the person kept when it was merged, over several merges. */
-function behaltenePerson(b: Bestand, id: Wert): Wert {
-  const gesehen = new Set<Wert>();
-  let person = id;
-  while (!gesehen.has(person)) {
-    gesehen.add(person);
-    const ziel = b.objekte.get(String(person))?.felder[FELD_ZUSAMMENGEFUEHRT]?.at(-1)?.wert;
-    if (!ziel) break;
-    person = ziel;
-  }
-  return person;
-}
+const tagDeutsch = (t: Tag) => t.split('-').reverse().join('.');
 
 /**
- * Opens the participations again that the leaving on `alt` ended, up to `neu`. A head change planned before
- * the leaving comes back with them, unless the family would then not have exactly one head: who was made
- * head since stays, as does the old head when the planned one is not in the family any more. The payer
- * planned with that change goes, too, and so does a leaving of the old head planned with it. No payer
- * planned for after the leaving day stays who is not in the family on that day.
+ * The role lists as they were before the leaving of a family (in force: `alt`) was recorded, for the
+ * participations it ended. Refused when they are not all there is to restore (the owner's rule): somebody
+ * or something (role, end, payer) changed since, or was planned already for after the leaving day. Moving
+ * the leaving is no change, nor is a change that was undone again: the values of every day count. A leaving
+ * that came with the data (no line of the app sets it) ended whatever ends on its day.
  */
-function wiederOeffnen(
-  r0: Bestand,
-  neu: Kennungen,
+function standVorAustritt(
+  b: Bestand,
   m: Objekt,
-  offene: ReadonlyMap<string, Ende>,
   alt: Tag,
   nun: Tag | undefined,
   wer: Wer,
-): Bestand {
-  // participations of a person merged into another one are shown nowhere
-  const alle = teilnahmen(r0, m.id).filter(
-    (t) => !r0.objekte.get(t.bezug.personId ?? '')?.felder[FELD_ZUSAMMENGEFUEHRT]?.length,
-  );
-  const rolleVon = (t: Objekt) => t.felder.rolle ?? [];
-  // the days on which something planned or recorded before the leaving is missing now
-  const tage = new Set<Tag>();
-  for (const t of alle)
-    for (const e of offene.get(t.id)?.davor ?? [])
-      if (
-        e.gueltigAb !== undefined &&
-        !rolleVon(t).some((x) => x.gueltigAb === e.gueltigAb && x.wert === e.wert)
-      )
-        tage.add(e.gueltigAb);
-  const haeupter = (liste: (t: Objekt, ende: Ende) => Feld, tag: Tag) =>
-    alle.filter((t) => {
-      const ende = offene.get(t.id);
-      return wertAm(ende ? liste(t, ende) : rolleVon(t), tag) === 'haupt';
-    });
-  const zurueck = (t: Objekt, ende: Ende) => mitGeplantem(rolleVon(t), ende, alt, undefined, wer);
-  const widerspruch = [...tage].some((tag) => haeupter(zurueck, tag).length !== 1);
-  // Without the planned entries only the end moves, in the present list or in the one `seitdem` keeps.
-  let mitSeitdem = true;
-  const standVon = (t: Objekt, ende: Ende) =>
-    (mitSeitdem && ende.seitdem) || { rolle: rolleVon(t), alt };
-  const nurEnde = (t: Objekt, ende: Ende) => {
-    const stand = standVon(t, ende);
-    return ohneAustritt(
-      stand.rolle,
-      { ...ende, seitherGeaendert: true },
-      stand.alt,
-      undefined,
-      wer,
-    );
-  };
-  // An end the old head got with a head change (planned to be something else than head when leaving) is
-  // dropped with that change: when nobody else is head by then, nobody would be after it.
-  const bleibt = (t: Objekt, ende: Ende) => {
-    const stand = standVon(t, ende);
-    const davor = ende.davor ?? [];
-    const bis = letzterTag(davor);
-    const abgegeben =
-      wertAm(stand.rolle, stand.alt) === 'haupt' &&
-      bis !== undefined &&
-      wertAm(davor, bis) !== 'haupt' &&
-      !alle.some((u) => {
-        const andere = offene.get(u.id);
-        return u !== t && wertAm(andere ? nurEnde(u, andere) : rolleVon(u), bis) === 'haupt';
-      });
-    return abgegeben
-      ? ohneAustritt(stand.rolle, { seitherGeaendert: true }, stand.alt, undefined, wer)
-      : nurEnde(t, ende);
-  };
+): Map<string, Feld> {
+  const zeilen = aenderungenDerApp(b);
+  const istAustritt = (a: Aenderung) => a.objektId === m.id && a.feld === 'austritt';
+  const amTag = (feld: Feld, a: Aenderung) =>
+    String(wertAm(feld, tagVon({ am: a.erfasstAm })) ?? '');
+  const erfassung = zeilen
+    .map((a) => istAustritt(a) && amTag(a.vorher, a) === '')
+    .lastIndexOf(true);
+  const seitdem = zeilen.slice(erfassung + 1);
+  const erfasst = zeilen[erfassung];
+  const verschoben = seitdem.find(istAustritt);
+  const zuerst = erfasst
+    ? amTag(erfasst.nachher, erfasst)
+    : verschoben
+      ? amTag(verschoben.vorher, verschoben)
+      : alt;
+  // the first change of a field since: it has the list from before
+  const erste = (id: string, feld: string) =>
+    seitdem.find((a) => a.objektId === id && a.feld === feld);
 
-  // What `seitdem` keeps may be superseded by a head chosen later, or may hand over to somebody who has
-  // left since: when that does not give exactly one head, only the present lists count
-  if (widerspruch && [...tage].some((tag) => haeupter(bleibt, tag).length !== 1))
-    mitSeitdem = false;
-
-  let r = r0;
-  for (const t of alle) {
-    const ende = offene.get(t.id);
-    if (!ende) continue;
-    let rolle = widerspruch ? bleibt(t, ende) : mitGeplantem(rolleVon(t), ende, alt, nun, wer);
-    if (widerspruch && nun !== undefined && offenNach(rolle, nun)) rolle = endenAm(rolle, nun, wer);
-    if (!gleich(rolle, rolleVon(t))) r = aendern(r, `mit-${neu()}`, t.id, 'rolle', rolle, wer);
-  }
-  // The payers: one planned with a dropped head change goes, and so does one planned for after the leaving
-  // day who is not in the family then (a successor who has left since)
-  const listen = widerspruch ? bleibt : zurueck;
-  const dabei = (person: Wert, tag: Tag) =>
-    alle.some((t) => {
-      const ende = offene.get(t.id);
-      return (
-        t.bezug.personId === person && wertAm(ende ? listen(t, ende) : rolleVon(t), tag) !== null
+  const seither: string[] = [];
+  const vorgemerkt: string[] = [];
+  let umkehrbar = true;
+  const pruefen = (
+    was: string,
+    davor: Feld,
+    soll: Feld,
+    ist: Feld,
+    a: Aenderung | undefined,
+    zurueck: (tag: Tag) => boolean,
+  ) => {
+    const geplant = vorgemerktNach(davor, zuerst);
+    if (geplant !== undefined)
+      vorgemerkt.push(
+        wertAm(davor, geplant) === null
+          ? `${was} (letzter Tag ${tagDeutsch(tagPlus(geplant, -1))})`
+          : `${was} (ab ${tagDeutsch(geplant)})`,
       );
-    });
-  const personen = new Set<Wert>(teilnahmen(r0, m.id).map((t) => t.bezug.personId ?? ''));
-  const vorher = r.objekte.get(m.id)?.felder.zahlerPersonId ?? [];
-  let zahler = vorher;
-  for (const tag of vorher.flatMap((e) => e.gueltigAb ?? []).sort()) {
-    const i = zahler.findIndex((e) => e.gueltigAb === tag && personen.has(e.wert));
-    const weg = zahler[i];
-    const haupt = haeupter(listen, tag)[0]?.bezug.personId;
-    if (haupt === undefined || !weg) continue;
-    // a merge leaves the payer entry as it is: it means the person kept
-    const zahlt = behaltenePerson(r0, weg.wert);
-    const verworfen = widerspruch && tage.has(tag) && zahlt !== haupt;
-    const fremd = tag > alt && !dabei(zahlt, tag);
-    if (!verworfen && !fremd) continue;
-    zahler.forEach((e, j) => {
-      if (e.gueltigBis === tagPlus(tag, -1))
-        zahler = eintragErsetzen(zahler, j, { gueltigBis: weg.gueltigBis ?? null }, wer);
-    });
-    zahler = zahler.filter((_, j) => j !== i);
+    const ab = a && unterschiedAb(soll, ist);
+    if (!a || ab === undefined) return;
+    const gilt = ab === '' ? '' : `, gilt ab ${tagDeutsch(ab)}`;
+    seither.push(`${was} (eingetragen am ${tagDeutsch(tagVon({ am: a.erfasstAm }))}${gilt})`);
+    umkehrbar &&= zurueck(ab);
+  };
+
+  const stand = new Map<string, Feld>();
+  for (const t of teilnahmen(b, m.id)) {
+    const ist = t.felder.rolle ?? [];
+    const a = erste(t.id, 'rolle');
+    let davor = a?.vorher ?? ist;
+    if (!erfasst && davor.length > 0 && !offenNach(davor, zuerst))
+      davor.forEach((e, i) => {
+        if (e.gueltigBis === zuerst && e.wert !== null)
+          davor = eintragErsetzen(davor, i, { gueltigBis: null }, wer);
+      });
+    const soll = hoechstensBis(davor, alt, wer);
+    const person = t.bezug.personId ?? '';
+    const name = namePerson(b, person, alt);
+    // „Hauptmitglied wechseln …“ gives the former head the role partner: only then the way back is exact;
+    // the page offers it only while the family runs
+    const getauscht = (tag: Tag) =>
+      tagVon(wer) <= alt &&
+      [soll, ist].every((l) => ['haupt', 'partner'].includes(String(wertAm(l, tag))));
+    const was =
+      davor.length > 0
+        ? 'Teilnahme von'
+        : t.bezug.kopiertVon
+          ? 'zusammengeführte Person'
+          : 'Aufnahme von';
+    pruefen(`${was} ${name}`, davor, soll, ist, a, (ab) => getauscht(ab) && getauscht(alt));
+    if (!offenNach(davor, alt)) continue;
+    stand.set(t.id, davor);
+    // who joined another membership since would be in both
+    if (nun !== undefined && nun < alt) continue;
+    for (const o of b.objekte.values()) {
+      if (o.art !== 'teilnahme' || o.bezug.personId !== person) continue;
+      if (o.bezug.mitgliedschaftId === m.id || erste(o.id, 'rolle')?.vorher.length !== 0) continue;
+      const rolle = o.felder.rolle ?? [];
+      const ab = offenNach(rolle, alt) ? unterschiedAb([], rolle) : undefined;
+      if (ab === undefined) continue;
+      seither.push(`${name} in einer anderen Mitgliedschaft (ab ${tagDeutsch(ab)})`);
+      umkehrbar = false;
+    }
   }
-  return zahler === vorher ? r : aendern(r, `mit-${neu()}`, m.id, 'zahlerPersonId', zahler, wer);
+  const zahler = m.felder.zahlerPersonId ?? [];
+  const a = erste(m.id, 'zahlerPersonId');
+  const davor = a?.vorher ?? zahler;
+  pruefen('Zahler', davor, davor, zahler, a, () => true);
+  if (seither.length + vorgemerkt.length === 0) return stand;
+
+  const spaeter = nun === undefined || nun > alt;
+  throw new BestandFehler(
+    [
+      `Der Austritt dieser Familie zum ${tagDeutsch(alt)} lässt sich nicht ${nun === undefined ? 'zurücknehmen' : 'verschieben'}: Es ist nicht eindeutig, was danach gelten soll.`,
+      seither.length > 0 ? `Seit dem Erfassen geändert: ${seither.join('; ')}.` : '',
+      vorgemerkt.length > 0
+        ? `Beim Erfassen schon für später vorgemerkt: ${vorgemerkt.join('; ')}.`
+        : '',
+      umkehrbar && vorgemerkt.length === 0
+        ? 'Ändern Sie das zum selben Tag zurück („Hauptmitglied wechseln …“, beim Zahler „Ändern / Verlauf“) und versuchen Sie es noch einmal.'
+        : spaeter
+          ? `Lassen Sie den Austritt stehen und führen Sie die Familie ab dem ${tagDeutsch(tagPlus(alt, 1))} als neue Mitgliedschaft weiter; die Schritte stehen in der Hilfe „Austritt erfassen, ändern oder zurücknehmen“.`
+          : 'Der erfasste Austrittstag bleibt.',
+    ]
+      .filter((satz) => satz !== '')
+      .join(' '),
+  );
 }
 
 /** Is the membership a family one on that day? */
@@ -657,9 +522,9 @@ const istFamilie = (m: Objekt, tag: Tag) => wertAm(m.felder.art, tag) === 'famil
 
 /**
  * The participations of a family once its leaving day changed from `alt` (none: no leaving before) to
- * `nun` (none: taken back). `vorher` is the stock before the change, `r` the one with the new leaving day.
- * Participations still open after the new day end on it. Those the leaving had ended go with a later day,
- * or open again; not who was removed on their own, split off or moved.
+ * `nun` (none: taken back). `vorher` is the stock before the change, `r0` the one with the new leaving
+ * day. What the leaving had ended is as before it again, and ends on the new day; see `standVorAustritt`
+ * for when that is refused.
  */
 function teilnahmenNachziehen(
   vorher: Bestand,
@@ -670,28 +535,25 @@ function teilnahmenNachziehen(
   nun: Tag | undefined,
   wer: Wer,
 ): Bestand {
+  const davor =
+    alt !== undefined && alt !== nun && istFamilie(m, alt)
+      ? standVorAustritt(vorher, m, alt, nun, wer)
+      : new Map<string, Feld>();
   let r = r0;
-  const offene = new Map<string, Ende>();
   for (const t of teilnahmen(r0, m.id)) {
-    const rolle = t.felder.rolle ?? [];
-    if (nun !== undefined && offenNach(rolle, nun)) {
-      r = aendern(r, `mit-${neu()}`, t.id, 'rolle', endenAm(rolle, nun, wer), wer);
-    } else if (alt !== undefined && (nun === undefined || alt < nun)) {
-      if (gehtWeiter(r, t, tagPlus(alt, 1))) continue;
-      const ende = austrittsEnde(vorher, m, t, alt, wer);
-      if (ende) offene.set(t.id, ende);
-    }
+    const jetzt = t.felder.rolle ?? [];
+    const offen = davor.get(t.id) ?? jetzt;
+    const rolle = nun !== undefined && istFamilie(m, nun) ? hoechstensBis(offen, nun, wer) : offen;
+    if (!gleich(rolle, jetzt)) r = aendern(r, `mit-${neu()}`, t.id, 'rolle', rolle, wer);
   }
-  return alt === undefined || offene.size === 0
-    ? r
-    : wiederOeffnen(r, neu, m, offene, alt, nun, wer);
+  return r;
 }
 
 /**
  * Records the leaving of a whole membership: sets or changes `kuendigungAm`, `kuendigungsgrund` (when
  * given) and `austritt` as new entries (the log keeps the list before and after). For a family the
- * leaving ends every participation on the leaving day; a change to a later day takes the participations
- * that the leaving ended on the old day along (not who was removed on their own, split off or moved).
+ * leaving ends every participation on the leaving day; a changed day takes them along, or is refused when
+ * that is not unambiguous (`standVorAustritt`).
  */
 export function austrittErfassen(
   b: Bestand,
@@ -721,14 +583,14 @@ export function austrittErfassen(
   if (!leer(p.grund)) r = stand('kuendigungsgrund', (p.grund ?? '').trim(), r);
   r = stand('austritt', p.austritt, r);
 
-  return istFamilie(m, p.austritt) ? teilnahmenNachziehen(b, r, neu, m, alt, p.austritt, wer) : r;
+  return teilnahmenNachziehen(b, r, neu, m, alt, p.austritt, wer);
 }
 
 /**
  * Makes a recorded leaving open again with a correcting entry (the value becomes empty from today; the
- * old entry stays, ended the day before). For a family the participations that the leaving ended are
- * open again, up to an end that was planned before it. The cancellation date and reason are left as they
- * are.
+ * old entry stays, ended the day before). For a family the participations are as before the leaving again,
+ * or it is refused when that is not unambiguous (`standVorAustritt`). The cancellation date and reason are
+ * left as they are.
  */
 export function austrittZuruecknehmen(
   b: Bestand,
@@ -749,16 +611,14 @@ export function austrittZuruecknehmen(
     neuerWertAb(m.felder.austritt ?? [], null, heute, wer),
     wer,
   );
-  return istFamilie(m, String(alt))
-    ? teilnahmenNachziehen(b, r, neu, m, String(alt), undefined, wer)
-    : r;
+  return istTag(String(alt)) ? teilnahmenNachziehen(b, r, neu, m, String(alt), undefined, wer) : r;
 }
 
 /**
  * After the field `austritt` of a membership was edited („Ändern / Verlauf“, `vorher` → `b`): when the
- * leaving day in force today changed, a family's participations follow, as when the leaving is recorded,
- * changed or taken back in its box. A day before the entry is refused, as there, and so is a change that
- * only comes into force on a later day.
+ * leaving day in force today changed, a family's participations follow, or it is refused, as when the
+ * leaving is recorded, changed or taken back in its box. A day before the entry is refused, as there, and
+ * so is a change that only comes into force on a later day.
  */
 export function austrittNachziehen(
   vorher: Bestand,
@@ -786,7 +646,7 @@ export function austrittNachziehen(
       'Bei einer Familie kann sich der Austrittstag nicht erst an einem späteren Tag ändern: Die Teilnehmer gingen dann nicht mit. Ändern Sie ihn ab heute (ohne späteres „gilt ab“ oder „gilt bis“) oder im Kasten „Austritt“.',
     );
   if (bisher === nun || (nun !== '' && !istTag(nun))) return b;
-  if (!istFamilie(m, nun || bisher)) return b;
+  if (!istFamilie(m, nun || bisher) && !istFamilie(m, bisher)) return b;
   if (nun !== '' && nun < eintrittAm(jetzt, tagVon(wer)))
     throw new BestandFehler('Der Austritt liegt vor dem Eintritt');
   const alt = istTag(bisher) ? bisher : undefined;

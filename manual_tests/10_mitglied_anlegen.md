@@ -37,12 +37,11 @@ offen, die Teilnehmer sind wieder dabei; der alte Eintrag bleibt in „Ändern /
    Familie zum 31.12. erfassen und auf den 31.12. des Folgejahres ändern. **Erwartet:** Der entfernte Angehörige bleibt
    zum 31.12. entfernt, auch nach „Austritt zurücknehmen“.
 6. Bei einer Familie einen Angehörigen mit „Eigene Mitgliedschaft abtrennen …“ zum 01.01. des Folgejahres abtrennen,
-   danach den Austritt der Familie zum 30.11. erfassen und zurücknehmen. **Erwartet:** Der Angehörige gehört bis 31.12.
-   zur Familie und ab 01.01. nur zur eigenen Mitgliedschaft, er steht nirgends doppelt. Dasselbe, wenn der Austritt
-   statt dessen auf den 31.03. des Folgejahres geändert wird.
+   danach den Austritt der Familie zum 30.11. erfassen und zurücknehmen. **Erwartet:** rote Meldung „… lässt sich nicht
+   zurücknehmen …“ mit „Beim Erfassen schon für später vorgemerkt“, dem Namen und dem Tag; nichts geändert.
 7. Bei einer Familie „Hauptmitglied wechseln …“ zum 01.01. des Folgejahres ausführen, danach den Austritt der Familie
-   zum 31.12. erfassen und zurücknehmen. **Erwartet:** Ab 01.01. ist wieder das neue Hauptmitglied eingetragen, Zahler
-   und Hauptmitglied sind dieselbe Person.
+   zum 31.12. erfassen und zurücknehmen. **Erwartet:** dieselbe Meldung mit beiden Personen und dem Zahler; nichts geändert.
+   Ebenso mit „Austritt ändern …“ auf einen früheren und einen späteren Tag.
 8. Bei einer Familie einen Austritt zum 31.12. erfassen, dann bei der Mitgliedschaft das Feld „Austritt“ mit „Ändern /
    Verlauf“ und „korrigieren“ auf den 31.03. des Folgejahres setzen. **Erwartet:** Alle Teilnehmer bleiben bis 31.03. in
    der Liste der Aktiven. Wird das Feld geleert, sind alle wieder unbefristet dabei. Wird statt dessen unter „Neuer Wert“ ein
@@ -50,32 +49,21 @@ offen, die Teilnehmer sind wieder dabei; der alte Eintrag bleibt in „Ändern /
 9. Einen Angehörigen zum 30.06. aus einer Familie entfernen und zum 01.10. in eine Mitgliedschaft aufnehmen, die an
    diesem Tag beginnt. Deren „Eintritt“ auf den 01.04. korrigieren. **Erwartet:** Der Angehörige gehört dort weiter erst
    ab 01.10. dazu; er steht an keinem Tag in beiden Mitgliedschaften.
-10. Wie in Schritt 7, aber nach dem Erfassen des Austritts mit „Hauptmitglied wechseln …“ eine dritte Person zum 01.12. zum
-   Hauptmitglied machen und den Austritt dann zurücknehmen. **Erwartet:** Nur diese Person ist Hauptmitglied und Zahler,
-   auch ab dem 01.01.; der früher vorgemerkte Wechsel kommt nicht zurück.
-11. Bei einer Familie „Hauptmitglied tritt aus …“ zum 31.12. ausführen, den Austritt der Familie zum 30.11. erfassen, das
-   vorgemerkte neue Hauptmitglied zum 31.10. aus der Familie entfernen und den Austritt zurücknehmen. **Erwartet:** Das
-   bisherige Hauptmitglied ist wieder unbefristet Hauptmitglied und Zahler, auch ab dem 01.01. Dasselbe, wenn vor dem
-   Zurücknehmen der Austritt auf den 30.06. des Folgejahres geändert und danach „Hauptmitglied wechseln …“ zum 01.03.
-   für einen weiteren Angehörigen ausgeführt wird: Bis Ende Februar ist es das bisherige Hauptmitglied, ab dem 01.03. das
-   neu gewählte.
-12. Bei einer Familie einen Austritt zum 31.03. des Folgejahres erfassen, „Hauptmitglied wechseln …“ zum 01.12. ausführen,
-   den Austritt auf den 30.09. ändern und dann zurücknehmen. **Erwartet:** Ab 01.12. ist das neue Hauptmitglied
-   eingetragen und Zahler; der Wechsel geht nicht verloren. Wird statt dessen das neue Hauptmitglied nach dem Ändern
-   zum 31.08. aus der Familie entfernt und der Austritt dann zurückgenommen, bleibt das bisherige Hauptmitglied
-   unbefristet Hauptmitglied und Zahler.
-13. Bei einer Familie einen Austritt zum 31.12. erfassen, das Hauptmitglied auf der Seite „Dubletten“ mit einem zweiten
-   Eintrag derselben Person zusammenführen (der zweite bleibt), den Austritt auf den 30.11. ändern und dann
-   zurücknehmen. **Erwartet:** Die behaltene Person ist unbefristet Hauptmitglied, auch ab dem 01.01.
-14. Bei einer Familie „Hauptmitglied wechseln …“ zum 01.01. des Folgejahres ausführen, den Austritt der Familie zum 01.12.
-   erfassen, mit „Hauptmitglied wechseln …“ eine dritte Person zum 01.11. zum Hauptmitglied machen, die zuerst vorgemerkte
-   zum 31.08. aus der Familie entfernen und den Austritt zurücknehmen. **Erwartet:** Die dritte Person ist Hauptmitglied
-   und Zahler, auch ab dem 01.01.; die entfernte Person ist nirgends mehr Zahler.
-15. Bei einer Familie „Hauptmitglied wechseln …“ zum 01.04. des Folgejahres ausführen, den Austritt der Familie zum 31.03.
-   erfassen, „Hauptmitglied tritt aus …“ zum 31.12. mit einer dritten Person ausführen, diese auf der Seite „Dubletten“ mit
-   einem zweiten Eintrag zusammenführen (der zweite bleibt) und den Austritt auf den 01.12., dann auf den 01.01. ändern.
-   **Erwartet:** Ab 31.12. ist die behaltene Person Hauptmitglied; der Zahler fällt nicht auf das bisherige Hauptmitglied
-   zurück.
+10. Bei einer Familie einen Austritt zum 31.12. erfassen, dann mit „Hauptmitglied wechseln …“ die Partnerin zum 01.12. zum
+   Hauptmitglied machen und den Austritt zurücknehmen. **Erwartet:** rote Meldung mit „Seit dem Erfassen geändert“, den
+   Namen, dem Zahler und dem 01.12.; nichts geändert. Mit „Hauptmitglied wechseln …“ zum 01.12. wieder das bisherige
+   Hauptmitglied bestimmen und den Austritt noch einmal zurücknehmen. **Erwartet:** Jetzt geht es, alle sind wieder
+   unbefristet dabei wie vor dem Austritt.
+11. Einen Austritt der Familie zum 31.12. erfassen und danach jeweils eines davon tun: einen Angehörigen zum 30.11.
+   entfernen, zum 01.12. abtrennen oder umhängen, eine Person zum 01.12. aufnehmen, das Hauptmitglied auf der Seite
+   „Dubletten“ mit einem zweiten Eintrag zusammenführen, im Feld „Zahler (Person)“ einen neuen Wert eintragen. Dann den
+   Austritt zurücknehmen, auf einen früheren und auf einen späteren Tag ändern, im Kasten „Austritt“ und im Feld „Austritt“
+   mit „Ändern / Verlauf“. **Erwartet:** jedes Mal eine rote Meldung, die nennt, was geändert wurde und ab wann; nichts
+   geändert, der eingetragene Zahler bleibt.
+12. Der Weg von Hand: Bei einer Familie, deren Austritt in der Vergangenheit liegt und sich nicht zurücknehmen lässt, die
+   Schritte aus der Hilfe („Wenn die App das Zurücknehmen oder Verschieben ablehnt“) ausführen. **Erwartet:** Das
+   Hauptmitglied und die Aufgenommenen stehen ab dem Tag nach dem Austritt in der Liste der Aktiven, in einer neuen
+   Mitgliedschaft mit neuer Nummer; Zahler ist das Hauptmitglied.
 
 ## MT-10-03: Leere Felder und fehlende Anschrift/Kontakte
 

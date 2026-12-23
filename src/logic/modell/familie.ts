@@ -20,7 +20,7 @@ export type Kennungen = () => string;
 const wertText = (w: Wert | undefined) => (w === null || w === undefined ? '' : String(w));
 
 /** A person's name for a hint: first and last name on the day, the id if the person has no name. */
-function namePerson(b: Bestand, personId: string, tag: Tag): string {
+export function namePerson(b: Bestand, personId: string, tag: Tag): string {
   const p = b.objekte.get(personId);
   const namen = [
     wertText(wertAm(p?.felder.vorname, tag)),
