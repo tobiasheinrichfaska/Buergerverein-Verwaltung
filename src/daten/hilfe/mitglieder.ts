@@ -192,7 +192,7 @@ export const MITGLIEDER: readonly Hilfethema[] = [
     ],
     gutZuWissen: [
       'Ändert sich dabei, wer bezahlt, fragt die App vor „Ausführen“ nach, wie der Zahlerwechsel vermerkt werden soll; eine der Möglichkeiten ankreuzen.',
-      'Ist ein Angehöriger schon für später als Hauptmitglied vorgemerkt, lässt er sich nicht für einen Tag davor entfernen, abtrennen oder umhängen. Erst mit „Hauptmitglied wechseln …“ zum vorgemerkten Tag ein anderes Hauptmitglied bestimmen.',
+      'Ist ein Angehöriger schon für später als Hauptmitglied vorgemerkt, lässt er sich nicht für einen Tag davor entfernen, abtrennen oder umhängen. Dasselbe gilt für „Hauptmitglied tritt aus …“, wenn das bisherige Hauptmitglied für später wieder vorgemerkt ist. Erst mit „Hauptmitglied wechseln …“ zum vorgemerkten Tag ein anderes Hauptmitglied bestimmen.',
       'Angehörige haben kein eigenes SEPA-Mandat. Hat eine Aktion weitere Daten mitbewegt (zum Beispiel Beitragszuordnungen), nennt die Seite das in einem Hinweis.',
     ],
     verwandt: ['familien', 'mitglied', 'austritt'],

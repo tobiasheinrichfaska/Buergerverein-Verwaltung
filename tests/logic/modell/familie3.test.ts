@@ -7,6 +7,7 @@ import {
   angehoerigenEntfernen,
   hauptmitgliedAustreten,
   hauptmitgliedWechseln,
+  teilnahmenAm,
   umhaengen,
 } from '../../../src/logic/modell/familie';
 import { mitgliedAnlegen } from '../../../src/logic/modell/mitglied';
@@ -148,5 +149,31 @@ describe('a dependant already planned as the next head', () => {
   it.each(aktionen)('can %s once the planned change is taken back', (_, tun) => {
     const zurueck = hauptmitgliedWechseln(geplant, k, mid, haupt.personId, AB, wer).bestand;
     expect(() => tun(zurueck)).not.toThrow();
+  });
+});
+
+describe('the head who leaves is planned to take over again', () => {
+  if (!haupt || !partner) throw new Error('no family with partner');
+  const mid = haupt.mitgliedschaftId;
+  const k = zaehler();
+  const WIEDER = '2027-06-01';
+  const hin = hauptmitgliedWechseln(bestand, k, mid, partner.personId, AB, wer).bestand;
+  const geplant = hauptmitgliedWechseln(hin, k, mid, haupt.personId, WIEDER, wer).bestand;
+  const austreten = (b: Bestand) =>
+    hauptmitgliedAustreten(b, k, mid, partner.personId, '2026-12-31', wer);
+  const hauptAm = (b: Bestand, tag: string) =>
+    teilnahmenAm(b, mid, tag)
+      .filter((t) => wertAm(t.felder.rolle, tag) === 'haupt')
+      .map((t) => t.bezug.personId);
+
+  it('cannot leave before that day: the family would have no head', () => {
+    expect(() => austreten(geplant)).toThrow(/ab dem 01\.06\.2027 als Hauptmitglied vorgemerkt/);
+  });
+
+  it('can leave once somebody else is head from that day', () => {
+    const zurueck = hauptmitgliedWechseln(geplant, k, mid, partner.personId, WIEDER, wer).bestand;
+    const r = austreten(zurueck).bestand;
+    expect(hauptAm(r, AB)).toEqual([partner.personId]);
+    expect(hauptAm(r, WIEDER)).toEqual([partner.personId]);
   });
 });

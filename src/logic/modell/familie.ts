@@ -569,6 +569,7 @@ export function hauptmitgliedAustreten(
     (x) => wertAm(x.felder.rolle, austritt) === 'haupt',
   );
   if (!alt) throw new BestandFehler('Die Mitgliedschaft hat an diesem Tag kein Hauptmitglied');
+  keinWechselVorgemerkt(b, alt, austritt);
   const w = hauptmitgliedWechseln(
     b,
     neu,

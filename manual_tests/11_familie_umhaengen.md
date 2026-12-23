@@ -50,3 +50,7 @@ Voraussetzung: In einer Familie ist ein Angehöriger schon zum 31.12. dieses Jah
    „Eigene Mitgliedschaft abtrennen …“ und „Umhängen …“ zum 01.01.
 3. „Hauptmitglied wechseln …“ zum 01.01. wählen, das bisherige Hauptmitglied wählen, „Ausführen“, dann Schritt 2 wiederholen.
    **Erwartet:** Der Angehörige wird entfernt, die Familie behält ihr Hauptmitglied.
+4. Bei einer anderen Familie „Hauptmitglied wechseln …“ zum 01.01. auf den Angehörigen ausführen, danach zum 01.06.
+   desselben Jahres zurück auf das bisherige Hauptmitglied. Dann beim (noch) Hauptmitglied „Hauptmitglied tritt aus …“
+   wählen, den Angehörigen wählen, letzten Tag 31.12. dieses Jahres, „Ausführen“.
+   **Erwartet:** rote Meldung „… ist ab dem 01.06.… als Hauptmitglied vorgemerkt …“; nichts geändert.
