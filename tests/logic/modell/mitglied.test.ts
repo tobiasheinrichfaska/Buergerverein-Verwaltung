@@ -641,6 +641,21 @@ describe('correcting the field „Austritt“ of a family', () => {
     expect(aktive(b, '2027-07-01')).toBe(0);
   });
 
+  it('refuses a leaving day that changes only on a later day: nobody would follow then', () => {
+    const offen = austrittZuruecknehmen(erfasst, k, mid, wer);
+    for (const start of [erfasst, offen]) {
+      const feld = start.objekte.get(mid)?.felder.austritt ?? [];
+      const neu = neuerWertAb(feld, '2027-03-31', '2026-11-20', wer);
+      const b = aendern(start, `spaet-${++n}`, mid, 'austritt', neu, wer);
+      expect(() => austrittNachziehen(start, b, k, mid, wer)).toThrow(/späteren Tag/);
+    }
+    // the same through the end of the entry in force
+    const feld = erfasst.objekte.get(mid)?.felder.austritt ?? [];
+    const bis = eintragErsetzen(feld, feld.length - 1, { gueltigBis: '2026-11-30' }, wer);
+    const b = aendern(erfasst, 'endet', mid, 'austritt', bis, wer);
+    expect(() => austrittNachziehen(erfasst, b, k, mid, wer)).toThrow(/späteren Tag/);
+  });
+
   it('refuses a day before the entry, and leaves a single membership alone', () => {
     const [, weg] = wege[0] ?? ['', (b: Bestand) => b];
     expect(() => aendereAuf(weg, erfasst, '1900-01-01')).toThrow(/vor dem Eintritt/);

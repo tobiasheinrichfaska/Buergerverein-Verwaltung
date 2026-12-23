@@ -45,7 +45,8 @@ offen, die Teilnehmer sind wieder dabei; der alte Eintrag bleibt in „Ändern /
    und Hauptmitglied sind dieselbe Person.
 8. Bei einer Familie einen Austritt zum 31.12. erfassen, dann bei der Mitgliedschaft das Feld „Austritt“ mit „Ändern /
    Verlauf“ und „korrigieren“ auf den 31.03. des Folgejahres setzen. **Erwartet:** Alle Teilnehmer bleiben bis 31.03. in
-   der Liste der Aktiven. Wird das Feld geleert, sind alle wieder unbefristet dabei.
+   der Liste der Aktiven. Wird das Feld geleert, sind alle wieder unbefristet dabei. Wird statt dessen unter „Neuer Wert“ ein
+   „gilt ab“ ab morgen gewählt, lehnt die App ab („… nicht erst an einem späteren Tag ändern …“).
 9. Einen Angehörigen zum 30.06. aus einer Familie entfernen und zum 01.10. in eine Mitgliedschaft aufnehmen, die an
    diesem Tag beginnt. Deren „Eintritt“ auf den 01.04. korrigieren. **Erwartet:** Der Angehörige gehört dort weiter erst
    ab 01.10. dazu; er steht an keinem Tag in beiden Mitgliedschaften.

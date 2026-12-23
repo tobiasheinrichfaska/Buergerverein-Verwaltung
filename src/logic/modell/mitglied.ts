@@ -636,7 +636,8 @@ export function austrittZuruecknehmen(
 /**
  * After the field `austritt` of a membership was edited („Ändern / Verlauf“, `vorher` → `b`): when the
  * leaving day in force today changed, a family's participations follow, as when the leaving is recorded,
- * changed or taken back in its box. A day before the entry is refused, as there.
+ * changed or taken back in its box. A day before the entry is refused, as there, and so is a change that
+ * only comes into force on a later day.
  */
 export function austrittNachziehen(
   vorher: Bestand,
@@ -648,8 +649,21 @@ export function austrittNachziehen(
   const m = vorher.objekte.get(mitgliedschaftId);
   const jetzt = b.objekte.get(mitgliedschaftId);
   if (m?.art !== 'mitgliedschaft' || !jetzt) return b;
-  const tagIn = (o: Objekt) => String(wertAm(o.felder.austritt, tagVon(wer)) ?? '');
+  const heute = tagVon(wer);
+  const tagIn = (o: Objekt, am: Tag = heute) => String(wertAm(o.felder.austritt, am) ?? '');
   const [bisher, nun] = [tagIn(m), tagIn(jetzt)];
+  // the participations cannot follow a change that only comes into force on a later day
+  const spaeter = (jetzt.felder.austritt ?? [])
+    .flatMap((e) => [e.gueltigAb, e.gueltigBis && tagPlus(e.gueltigBis, 1)])
+    .filter((t): t is Tag => t !== undefined && t > heute);
+  if (
+    spaeter.some(
+      (t) => istFamilie(m, t) && tagIn(jetzt, t) !== nun && tagIn(jetzt, t) !== tagIn(m, t),
+    )
+  )
+    throw new BestandFehler(
+      'Bei einer Familie kann sich der Austrittstag nicht erst an einem späteren Tag ändern: Die Teilnehmer gingen dann nicht mit. Ändern Sie ihn ab heute (ohne späteres „gilt ab“ oder „gilt bis“) oder im Kasten „Austritt“.',
+    );
   if (bisher === nun || (nun !== '' && !istTag(nun))) return b;
   if (!istFamilie(m, nun || bisher)) return b;
   if (nun !== '' && nun < eintrittAm(jetzt, tagVon(wer)))
