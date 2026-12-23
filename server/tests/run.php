@@ -1093,12 +1093,17 @@ $tests['F′: ein unbekannter Name braucht so lange wie ein falsches Geheimnis']
     $w = new Welt();
     $b = new Buergerverein\Server\Benutzer($w->pdo, 10);
     $b->anlegen('anna', geheimnis('a'), true, false, '{}', 1);
+    // computing time of this process, not the clock: other programs on the machine must not decide the test
+    $rechenzeit = function (): int {
+        $r = getrusage();
+        return ($r['ru_utime.tv_sec'] + $r['ru_stime.tv_sec']) * 1000000 + $r['ru_utime.tv_usec'] + $r['ru_stime.tv_usec'];
+    };
     $dauer = ['anna' => PHP_INT_MAX, 'niemand' => PHP_INT_MAX];
-    for ($i = 0; $i < 5; $i++) {
+    for ($i = 0; $i < 9; $i++) {
         foreach (array_keys($dauer) as $name) {
-            $t = hrtime(true);
+            $t = $rechenzeit();
             gleich($b->pruefen($name, geheimnis('x')), null, "wrong: $name");
-            $dauer[$name] = min($dauer[$name], hrtime(true) - $t);
+            $dauer[$name] = min($dauer[$name], $rechenzeit() - $t);
         }
     }
     $verhaeltnis = $dauer['niemand'] / $dauer['anna'];
