@@ -15,9 +15,13 @@ und gibt `{ zeilen, fehler }` zurück. Eine Zeile (`CamtZeile`) erweitert `Auszu
   vordefinierten und numerischen Zeichenverweisen, mehrere Wurzelelemente, Tiefe über 64. Namensräume werden
   ignoriert (nur der lokale Name zählt). Größe höchstens 20 Mio. Zeichen (Text-Länge, nicht Bytes).
 - Wurzel muss `Document` mit `BkToCstmrStmt` sein; ein Auszug ohne `Ntry` ist ein Fehler.
-- Betrag: nur Ziffern, optional Punkt mit höchstens zwei Nachkommastellen, nur EUR. Vorzeichen aus `CdtDbtInd`
-  (CRDT +, DBIT −); `RvslInd` = true dreht es um. Datum aus `BookgDt/Dt` (oder `DtTm`), muss ein echter Tag sein.
-- Gegenseite: bei Eingang `Dbtr`/`DbtrAcct`, bei Ausgang `Cdtr`/`CdtrAcct` (in .08 auch unter `Pty/Nm`).
+- Betrag: nur Ziffern, optional Punkt mit höchstens zwei Nachkommastellen, nur EUR. Datum aus `BookgDt/Dt`
+  (oder `DtTm`), muss ein echter Tag sein.
+- Vorzeichen aus `CdtDbtInd` (CRDT +, DBIT −). Nach ISO 20022 nennt `CdtDbtInd` auch bei einer Stornobuchung
+  (`RvslInd` = true) die Richtung der Buchung selbst: DBIT bleibt ein Ausgang (z. B. Rücklastschrift).
+  Offen: CRDT mit `RvslInd` = true wird noch als Ausgang gelesen (nach der Norm ein Eingang).
+- Gegenseite: `Dbtr`/`DbtrAcct`, wenn die (bei `RvslInd`: ursprüngliche) Buchung ein Eingang war, sonst
+  `Cdtr`/`CdtrAcct` (in .08 auch unter `Pty/Nm`).
 - Mehrere `TxDtls` in einem `Ntry` ergeben je eine Zeile mit dem Einzelbetrag (`AmtDtls/TxAmt/Amt`); mit nur
   einem `TxDtls` zählt der Betrag des `Ntry`. Alle `Ustrd` einer Zeile werden mit Leerzeichen verbunden.
 - Rücklastschrift: sobald `RtrInf` vorhanden ist, ist `ruecklastschrift` true; `rueckgrund` = `Rsn/Cd` oder `Rsn/Prtry`.

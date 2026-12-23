@@ -279,6 +279,20 @@ describe('the bank statement', () => {
     expect(csv.zeilen.map((x) => x.endToEndId)).toEqual([e2eA, `${e2eA}-1`, undefined]);
   });
 
+  it('a return flagged as reversal (DBIT, RvslInd) is a return, not an incoming payment', () => {
+    const a = camtLesen(
+      `<?xml version="1.0"?><Document><BkToCstmrStmt><Stmt>${eintrag('DBIT', euro(cent), e2eA).replace(
+        '</CdtDbtInd>',
+        '</CdtDbtInd><RvslInd>true</RvslInd>',
+      )}</Stmt></BkToCstmrStmt></Document>`,
+    );
+    expect(a.zeilen[0]?.betragCent).toBe(-cent);
+    const bezahlt = zahlen(vermerkt.bestand, cent, '2026-11-28', e2eA).bestand;
+    expect(zahlungenZuordnen(bezahlt, a, '2026-11-30')[0]?.vorschlag).toBeUndefined();
+    const zeile = a.zeilen[0] as (typeof a.zeilen)[number];
+    expect(ruecklastschriftZeile(bezahlt, zeile)?.suche.ok).toBe(true);
+  });
+
   it('reads the charges of a return when the bank states them', () => {
     const a = camt(
       eintrag(

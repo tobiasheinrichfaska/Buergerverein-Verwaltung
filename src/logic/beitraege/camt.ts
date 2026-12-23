@@ -322,7 +322,11 @@ export function camtLesen(xmlText: string): CamtAuszug {
     }
     const storno = wert(kind(n, 'RvslInd')).toLowerCase();
     const gedreht = storno === 'true' || storno === '1';
-    const eingang = (dc === 'CRDT') !== gedreht;
+    // ISO 20022: CdtDbtInd is the direction of the entry itself, also of a reversal entry (RvslInd), so a
+    // DBIT never counts as money coming in. A CRDT reversal is still read as outgoing (docs/ergebnisse/camt.md).
+    const eingang = dc === 'CRDT' && !gedreht;
+    // RvslInd: the parties are those of the original entry, which went the other way
+    const urspruenglichEingang = (dc === 'CRDT') !== gedreht;
     const details = alle(n, 'TxDtls');
     const einzel = details.length > 1 ? details : [];
     const gruppen: (Knoten | undefined)[] = einzel.length > 0 ? einzel : [details[0]];
@@ -339,7 +343,7 @@ export function camtLesen(xmlText: string): CamtAuszug {
         betrag = c2;
       }
       const parteien = kind(d, 'RltdPties');
-      const g = gegenseite(parteien, eingang ? 'Dbtr' : 'Cdtr');
+      const g = gegenseite(parteien, urspruenglichEingang ? 'Dbtr' : 'Cdtr');
       const zweck = (d ? alle(d, 'Ustrd') : alle(n, 'Ustrd')).map(wert).filter(Boolean).join(' ');
       const refs = kind(d, 'Refs');
       const ruecklast = d ? alle(d, 'RtrInf') : [];
