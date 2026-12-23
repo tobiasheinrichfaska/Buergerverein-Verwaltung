@@ -91,6 +91,9 @@ dem Bildschirm.
    die Summe ist dieselbe wie mit einem Stichtag am Austrittstag.
 3. Dasselbe bei einer Familie, deren Hauptmitglied früher einmal aus der Familie entfernt und wieder aufgenommen wurde.
    **Erwartet:** Der Saldo steht nur in einer Zeile dieser Person, die Summe zählt ihn einmal.
+4. Nach dem Austritt einer Familie mit offenem Betrag das bisherige Hauptmitglied auf der Seite „Dubletten“ mit einem
+   Doppeleintrag zusammenführen. **Erwartet:** Der Saldo der Familie steht in der Zeile der behaltenen Person, die Summe
+   bleibt gleich.
 
 ## Recht auf die IBAN bei früherem Stichtag
 

@@ -182,20 +182,18 @@ function hauptDerZeilen(
       .filter((z) => z.austritt !== '' && z.austritt < tag && !mitHaupt.has(z.mitgliedschaftId))
       .map((z) => [z.mitgliedschaftId, z.austritt]),
   );
-  const frueher = new Map<string, string>();
+  // one row per membership: a person who was removed and taken in again has two, and the balance counts once
+  const koepfe = new Set(zeilen.filter((z) => z.rolle === 'haupt'));
+  const zeileVon = new Map(zeilen.map((z) => [`${z.personId}|${z.mitgliedschaftId}`, z]));
   for (const o of b.objekte.values()) {
     if (o.art !== 'teilnahme') continue;
     const mid = o.bezug.mitgliedschaftId ?? '';
     const austritt = ausgetreten.get(mid);
-    if (austritt !== undefined && !frueher.has(mid) && wert(o, 'rolle', austritt) === 'haupt')
-      frueher.set(mid, o.bezug.personId ?? '');
-  }
-  // one row per membership: a person who was removed and taken in again has two, and the balance counts once
-  const koepfe = new Set(zeilen.filter((z) => z.rolle === 'haupt'));
-  for (const z of zeilen) {
-    if (frueher.get(z.mitgliedschaftId) !== z.personId) continue;
-    koepfe.add(z);
-    frueher.delete(z.mitgliedschaftId);
+    if (austritt === undefined || wert(o, 'rolle', austritt) !== 'haupt') continue;
+    const zeile = zeileVon.get(`${o.bezug.personId}|${mid}`);
+    if (!zeile) continue;
+    koepfe.add(zeile);
+    ausgetreten.delete(mid);
   }
   return (z) => koepfe.has(z);
 }

@@ -9,6 +9,7 @@ import {
   hauptmitgliedWechseln,
 } from '../../../src/logic/modell/familie';
 import { austrittErfassen, mitgliedAnlegen } from '../../../src/logic/modell/mitglied';
+import { personenZusammenfuehren } from '../../../src/logic/modell/zusammenfuehren';
 import { LEERER_BESTAND, type Bestand } from '../../../src/logic/modell/typen';
 
 let n = 0;
@@ -91,5 +92,30 @@ describe('the balance of a family that has left', () => {
     expect(rueckstaende(b, '2026-12-23').summeCent).toBe(4500);
     for (const t of ['2026-11-30', '2026-12-23'])
       expect(saldo(b, t)).toEqual({ zeilen: [['B', 4500]], summe: 4500 });
+  });
+
+  it('stays when the head was merged with a duplicate after the leaving', () => {
+    const f = familie();
+    const b = austrittErfassen(f.b, k, f.mid, { austritt: '2026-11-30' }, am('2026-11-01'));
+    const doppelt = mitgliedAnlegen(
+      b,
+      k,
+      { nachname: 'A2', eintritt: '2026-12-01' },
+      am('2026-12-01'),
+    );
+    const m = personenZusammenfuehren(
+      doppelt.bestand,
+      k,
+      doppelt.personId,
+      f.personA,
+      am('2026-12-10'),
+    );
+    expect(rueckstaende(m.bestand, '2026-12-23').summeCent).toBe(4500);
+    expect(saldo(m.bestand, '2026-12-23').summe).toBe(4500);
+    // the family's balance and the kept person's own, empty account
+    expect(saldo(m.bestand, '2026-12-23').zeilen).toEqual([
+      ['A2', 4500],
+      ['A2', 0],
+    ]);
   });
 });
