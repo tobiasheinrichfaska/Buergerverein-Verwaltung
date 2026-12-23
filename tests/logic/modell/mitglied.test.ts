@@ -525,6 +525,71 @@ describe('a family leaving with a head change planned after it', () => {
   });
 });
 
+describe('a head change planned after a family leaving, and roles changed since the leaving', () => {
+  const k = zaehler();
+  // head A, partner B, child C since 2020; B is to take over on 01.01.2027, the family leaves on 31.12.
+  const a = mitgliedAnlegen(LEERER_BESTAND, k, { nachname: 'A', eintritt: '2020-01-01' }, wer);
+  const mid = a.mitgliedschaftId;
+  let familie = a.bestand;
+  for (const [person, rolle] of [
+    ['person:b', 'partner'],
+    ['person:c', 'kind'],
+  ] as const) {
+    familie = objektAnlegen(familie, person, 'person');
+    familie = angehoerigenAufnehmen(
+      familie,
+      k,
+      { mitgliedschaftId: mid, personId: person, rolle, ab: '2020-01-01' },
+      wer,
+    );
+  }
+  const geplant = hauptmitgliedWechseln(familie, k, mid, 'person:b', '2027-01-01', wer).bestand;
+  const weg = austrittErfassen(geplant, k, mid, { austritt: '2026-12-31' }, wer);
+  const haupt = (b: Bestand, t: string) =>
+    mitgliederliste(b, t)
+      .filter((z) => z.mitgliedschaftId === mid && z.rolle === 'haupt')
+      .map((z) => z.personId);
+  const zahler = (b: Bestand, t: string) => wertAm(b.objekte.get(mid)?.felder.zahlerPersonId, t);
+  const hauptUndZahler = (b: Bestand, person: string, ...tage: string[]) => {
+    for (const t of tage) expect([t, haupt(b, t), zahler(b, t)]).toEqual([t, [person], person]);
+  };
+  const zuC = hauptmitgliedWechseln(weg, k, mid, 'person:c', '2026-12-01', wer).bestand;
+
+  it('keeps the head chosen since: the planned change does not make a second one', () => {
+    const b = austrittZuruecknehmen(zuC, k, mid, wer);
+    hauptUndZahler(b, 'person:c', '2026-12-01', '2027-01-01', '2030-01-01');
+    const spaeter = austrittErfassen(zuC, k, mid, { austritt: '2027-06-30' }, wer);
+    hauptUndZahler(spaeter, 'person:c', '2027-01-01', '2027-06-30');
+    hauptUndZahler(austrittZuruecknehmen(spaeter, k, mid, wer), 'person:c', '2030-01-01');
+  });
+
+  it('keeps the planned change when the entry day was corrected since', () => {
+    const feld = weg.objekte.get(mid)?.felder.eintritt ?? [];
+    const frueh = eintragErsetzen(feld, 0, { wert: '2019-01-01', gueltigAb: '2019-01-01' }, wer);
+    const korrigiert = eintrittNachziehen(
+      weg,
+      aendern(weg, 'frueher', mid, 'eintritt', frueh, wer),
+      k,
+      mid,
+      wer,
+    );
+    const spaeter = austrittErfassen(korrigiert, k, mid, { austritt: '2027-06-30' }, wer);
+    for (const b of [austrittZuruecknehmen(korrigiert, k, mid, wer), spaeter]) {
+      hauptUndZahler(b, a.personId, '2019-01-01', '2026-12-31');
+      hauptUndZahler(b, 'person:b', '2027-01-01', '2027-06-30');
+    }
+  });
+
+  it('keeps the old head when the planned one was removed since', () => {
+    const tid = [...weg.objekte.values()].find(
+      (o) => o.art === 'teilnahme' && o.bezug.personId === 'person:b',
+    )?.id;
+    const ohne = angehoerigenEntfernen(weg, k, tid ?? '', '2026-11-30', wer);
+    const b = austrittZuruecknehmen(ohne, k, mid, wer);
+    hauptUndZahler(b, a.personId, '2027-01-01', '2030-01-01');
+  });
+});
+
 describe('correcting the field „Austritt“ of a family', () => {
   const partner = mitgliederliste(bestand, tag).find((z) => z.rolle === 'partner' && z.aktiv);
   if (!partner) throw new Error('no active partner');

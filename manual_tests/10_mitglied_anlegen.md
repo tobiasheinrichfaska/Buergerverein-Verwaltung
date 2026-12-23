@@ -49,6 +49,9 @@ offen, die Teilnehmer sind wieder dabei; der alte Eintrag bleibt in „Ändern /
 9. Einen Angehörigen zum 30.06. aus einer Familie entfernen und zum 01.10. in eine Mitgliedschaft aufnehmen, die an
    diesem Tag beginnt. Deren „Eintritt“ auf den 01.04. korrigieren. **Erwartet:** Der Angehörige gehört dort weiter erst
    ab 01.10. dazu; er steht an keinem Tag in beiden Mitgliedschaften.
+10. Wie in Schritt 7, aber nach dem Erfassen des Austritts mit „Hauptmitglied wechseln …“ eine dritte Person zum 01.12. zum
+   Hauptmitglied machen und den Austritt dann zurücknehmen. **Erwartet:** Nur diese Person ist Hauptmitglied und Zahler,
+   auch ab dem 01.01.; der früher vorgemerkte Wechsel kommt nicht zurück.
 
 ## MT-10-03: Leere Felder und fehlende Anschrift/Kontakte
 

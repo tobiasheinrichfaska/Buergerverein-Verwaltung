@@ -2,6 +2,7 @@
 // individual membership (number = next free one), and the leaving of a whole membership with its
 // participations. Everything runs through `aendern`, so every step is in the log with the field before
 // and after; nothing is ever removed — a withdrawn leaving is a correcting entry.
+import { FELD_ZUSAMMENGEFUEHRT } from '../ansichten/dubletten';
 import { endenAm, eintragErsetzen, neuerWertAb } from './bearbeiten';
 import { aendern, BestandFehler, objektAnlegen, type Wer } from './bestand';
 import { eintragAm, gleich, istTag, wertAm } from './eintraege';
@@ -425,13 +426,7 @@ function austrittsEnde(
  * entries included), cut at `neu`; else only the end moves. An end planned before the leaving was
  * recorded stays the latest one either way.
  */
-function ohneAustritt(
-  rolle: Feld,
-  ende: { readonly davor?: Feld; readonly seitherGeaendert?: boolean },
-  alt: Tag,
-  neu: Tag | undefined,
-  wer: Wer,
-): Feld {
+function ohneAustritt(rolle: Feld, ende: Ende, alt: Tag, neu: Tag | undefined, wer: Wer): Feld {
   if (ende.davor && !ende.seitherGeaendert)
     return neu !== undefined && offenNach(ende.davor, neu)
       ? endenAm(ende.davor, neu, wer)
@@ -444,6 +439,96 @@ function ohneAustritt(
       r = eintragErsetzen(r, i, { gueltigBis: bis ?? null }, wer);
   });
   return r;
+}
+
+type Ende = { readonly davor?: Feld; readonly seitherGeaendert?: boolean };
+
+/**
+ * `ohneAustritt`, and a participation changed since the leaving gets the entries back that were planned for
+ * after the leaving day (a head change), too.
+ */
+function mitGeplantem(rolle: Feld, ende: Ende, alt: Tag, neu: Tag | undefined, wer: Wer): Feld {
+  const geplant = ende.davor?.filter((e) => (e.gueltigAb ?? '') > alt) ?? [];
+  if (!ende.seitherGeaendert || geplant.length === 0)
+    return ohneAustritt(rolle, ende, alt, neu, wer);
+  const bisher = eintragAm(ende.davor ?? [], alt);
+  let r = rolle;
+  rolle.forEach((e, i) => {
+    if (e.gueltigBis === alt && e.wert !== null)
+      r = eintragErsetzen(r, i, { gueltigBis: bisher ? (bisher.gueltigBis ?? null) : alt }, wer);
+  });
+  r = [...r, ...geplant];
+  return neu !== undefined && offenNach(r, neu) ? endenAm(r, neu, wer) : r;
+}
+
+/**
+ * Opens the participations again that the leaving on `alt` ended, up to `neu`. A head change planned before
+ * the leaving comes back with them, unless the family would then not have exactly one head: who was made
+ * head since stays, as does the old head when the planned one is not in the family any more. The payer
+ * planned with that change goes, too.
+ */
+function wiederOeffnen(
+  r0: Bestand,
+  neu: Kennungen,
+  m: Objekt,
+  offene: ReadonlyMap<string, Ende>,
+  alt: Tag,
+  nun: Tag | undefined,
+  wer: Wer,
+): Bestand {
+  // participations of a person merged into another one are shown nowhere
+  const alle = teilnahmen(r0, m.id).filter(
+    (t) => !r0.objekte.get(t.bezug.personId ?? '')?.felder[FELD_ZUSAMMENGEFUEHRT]?.length,
+  );
+  const rolleVon = (t: Objekt) => t.felder.rolle ?? [];
+  // the days on which something planned or recorded before the leaving is missing now
+  const tage = new Set<Tag>();
+  for (const t of alle)
+    for (const e of offene.get(t.id)?.davor ?? [])
+      if (
+        e.gueltigAb !== undefined &&
+        !rolleVon(t).some((x) => x.gueltigAb === e.gueltigAb && x.wert === e.wert)
+      )
+        tage.add(e.gueltigAb);
+  const haeupter = (liste: (t: Objekt, ende: Ende) => Feld, tag: Tag) =>
+    alle.filter((t) => {
+      const ende = offene.get(t.id);
+      return wertAm(ende ? liste(t, ende) : rolleVon(t), tag) === 'haupt';
+    });
+  const zurueck = (t: Objekt, ende: Ende) => mitGeplantem(rolleVon(t), ende, alt, undefined, wer);
+  const widerspruch = [...tage].some((tag) => haeupter(zurueck, tag).length !== 1);
+  const nurEnde = (ende: Ende): Ende => ({ ...ende, seitherGeaendert: true });
+
+  let r = r0;
+  for (const t of alle) {
+    const ende = offene.get(t.id);
+    if (!ende) continue;
+    const rolle = widerspruch
+      ? ohneAustritt(rolleVon(t), nurEnde(ende), alt, nun, wer)
+      : mitGeplantem(rolleVon(t), ende, alt, nun, wer);
+    if (!gleich(rolle, rolleVon(t))) r = aendern(r, `mit-${neu()}`, t.id, 'rolle', rolle, wer);
+  }
+  if (!widerspruch) return r;
+
+  const bleibt = (t: Objekt, ende: Ende) =>
+    ohneAustritt(rolleVon(t), nurEnde(ende), alt, undefined, wer);
+  const personen = new Set<Wert>(teilnahmen(r0, m.id).map((t) => t.bezug.personId ?? ''));
+  const vorher = r.objekte.get(m.id)?.felder.zahlerPersonId ?? [];
+  let zahler = vorher;
+  for (const tag of [...tage].sort()) {
+    const haupt = haeupter(bleibt, tag)[0]?.bezug.personId;
+    const i = zahler.findIndex(
+      (e) => e.gueltigAb === tag && e.wert !== haupt && personen.has(e.wert),
+    );
+    const weg = zahler[i];
+    if (haupt === undefined || !weg) continue;
+    zahler.forEach((e, j) => {
+      if (e.gueltigBis === tagPlus(tag, -1))
+        zahler = eintragErsetzen(zahler, j, { gueltigBis: weg.gueltigBis ?? null }, wer);
+    });
+    zahler = zahler.filter((_, j) => j !== i);
+  }
+  return zahler === vorher ? r : aendern(r, `mit-${neu()}`, m.id, 'zahlerPersonId', zahler, wer);
 }
 
 /** Is the membership a family one on that day? */
@@ -465,20 +550,20 @@ function teilnahmenNachziehen(
   wer: Wer,
 ): Bestand {
   let r = r0;
+  const offene = new Map<string, Ende>();
   for (const t of teilnahmen(r0, m.id)) {
-    let rolle = t.felder.rolle ?? [];
+    const rolle = t.felder.rolle ?? [];
     if (nun !== undefined && offenNach(rolle, nun)) {
-      rolle = endenAm(rolle, nun, wer);
+      r = aendern(r, `mit-${neu()}`, t.id, 'rolle', endenAm(rolle, nun, wer), wer);
     } else if (alt !== undefined && (nun === undefined || alt < nun)) {
       if (gehtWeiter(r, t, tagPlus(alt, 1))) continue;
       const ende = austrittsEnde(vorher, m, t, alt);
-      if (!ende) continue;
-      rolle = ohneAustritt(rolle, ende, alt, nun, wer);
-    } else continue;
-    if (!gleich(rolle, t.felder.rolle ?? []))
-      r = aendern(r, `mit-${neu()}`, t.id, 'rolle', rolle, wer);
+      if (ende) offene.set(t.id, ende);
+    }
   }
-  return r;
+  return alt === undefined || offene.size === 0
+    ? r
+    : wiederOeffnen(r, neu, m, offene, alt, nun, wer);
 }
 
 /**
