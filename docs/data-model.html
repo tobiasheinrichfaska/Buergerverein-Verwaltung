@@ -93,6 +93,7 @@
 <tr><td><code>id</code>, <code>mitgliedschaftId</code></td><td>UUID</td><td>ja</td><td></td></tr>
 <tr><td><code>beitragsartId</code> ⏱, <code>zahlweise</code> ⏱, <code>zahlart</code> ⏱</td><td>Bezug / Schlüssel</td><td>ja</td><td></td></tr>
 <tr><td><code>status</code> ⏱</td><td>Schlüssel</td><td></td><td>aus SPG <code>StatusID</code> (Bedeutung offen)</td></tr>
+<tr><td><code>uebernommenVon</code></td><td>Bezug</td><td></td><td>Zuordnung, deren Kopie diese ist (Abtrennen, Umhängen, Personen zusammenführen). Der Beitragslauf rechnet an, was für sie schon gebucht ist</td></tr>
 <tr><td><code>erhebungAb</code> ⏱, <code>ermaessigungBis</code> ⏱</td><td>Datum</td><td></td><td></td></tr>
 </table>
 
@@ -250,7 +251,7 @@
 <tr><td><code>freigebbarePosten(bestand)</code></td><td>Posten, die eine Freigabe jetzt annimmt (<code>einzugId|mitgliedschaftId</code>, mit allen bekannten Zahlungen gerechnet wie <code>einzugFreigeben</code>); nur für sie zeigt die Seite den Knopf, auch bei einem Stichtag in der Vergangenheit</td></tr>
 <tr><td><code>mahnschreibenFuer(bestand, mahnungIds, tag)</code> → <code>{ briefe, uebersprungen }</code></td><td>Mahnschreiben eines Laufs; wer inzwischen bezahlt hat, bekommt keins und steht mit Grund in <code>uebersprungen</code></td></tr>
 <tr><td><code>auszugText(bytes)</code> · <code>auszugLesen(name, text)</code></td><td>Kontoauszug-Datei erst streng als UTF-8, sonst als Windows-1252 lesen; dann camt.053 oder CSV</td></tr>
-<tr><td><code>abtrennen</code> · <code>umhaengen</code> · <code>personenZusammenfuehren</code></td><td>Eigene Beitragszuordnungen einer Person ziehen mit (<code>zuordnungenMitnehmen</code>): Kopie ab dem Stichtag mit dem geplanten Ende des Originals, Original endet am Vortag; bei der Zusammenführung wechselt <code>bezug.personId</code> auf die behaltene Person</td></tr>
+<tr><td><code>abtrennen</code> · <code>umhaengen</code> · <code>personenZusammenfuehren</code></td><td>Eigene Beitragszuordnungen einer Person ziehen mit (<code>zuordnungenMitnehmen</code>): Kopie ab dem Stichtag mit dem geplanten Ende des Originals, Original endet am Vortag; bei der Zusammenführung wechselt <code>bezug.personId</code> auf die behaltene Person. Die Kopie nennt ihr Original (<code>uebernommenVon</code>): Monate, die für das Original (oder für eine in die Person zusammengeführte Person) gebucht sind, bucht der Beitragslauf nicht noch einmal</td></tr>
 <tr><td><code>stornoPaare(buchungen, tag)</code></td><td>stornierte Zahlung und ihr Storno sowie die Forderung eines zurückgenommenen Beitragslaufs und ihre Gegenbuchung (<code>stornoSoll</code>) fallen (bis zum Tag) beim Verrechnen gemeinsam weg (<code>aeltesteOffene</code>, <code>offenePosten</code>): die offene Forderung behält ihr Alter und ihre Mahnstufe</td></tr>
 <tr><td><code>artBeenden(bestand, neu, art, bis, wer)</code></td><td>Dokumentart nach <code>bis</code> nicht mehr anbieten; eine Art, die erst ab dem Folgetag gilt (heute angelegt), wird aus der Liste genommen (das Protokoll behält sie)</td></tr>
 <tr><td><code>beitragsartBeenden</code> · <code>beitragszuordnungBeenden</code> · <code>geplantesEnde(objekt, tag)</code></td><td>letzter Tag in Kraft; ein Ende vor dem Beginn wird als solches gemeldet; <code>geplantesEnde</code> liefert ein schon eingetragenes Ende (die Seiten zeigen es, <code>BeitragsartZeile.endetAm</code>)</td></tr>

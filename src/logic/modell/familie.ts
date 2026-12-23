@@ -141,8 +141,9 @@ function geplantesEnde(z: Objekt, tag: Tag): Tag | undefined {
 /**
  * Moves fee assignments (in force the day before `ab`) to another membership or person (`bezug` replaces
  * parts of the reference): a copy applies from `ab` on and keeps a planned end; the original ends the day
- * before, so nobody is charged twice (the history stays). An assignment that ends anyway before `ab` is
- * left as it is.
+ * before, so nobody is charged twice (the history stays). The copy names its original
+ * (`bezug.uebernommenVon`), so the fee run sees what was booked for it. An assignment that ends anyway
+ * before `ab` is left as it is.
  */
 export function zuordnungenMitnehmen(
   b: Bestand,
@@ -158,7 +159,7 @@ export function zuordnungenMitnehmen(
     const ende = geplantesEnde(z, davor);
     if (ende !== undefined && ende < ab) continue;
     const id = `beitragszuordnung:${neu()}`;
-    r = objektAnlegen(r, id, 'beitragszuordnung', { ...z.bezug, ...bezug });
+    r = objektAnlegen(r, id, 'beitragszuordnung', { ...z.bezug, ...bezug, uebernommenVon: z.id });
     r = kopieren(r, neu, z, id, wer, ['gueltig']);
     const gueltig: Eintrag = { ...eintrag(true, ab, wer), ...(ende ? { gueltigBis: ende } : {}) };
     r = aendern(r, `fam-${neu()}`, id, 'gueltig', [gueltig], wer);
