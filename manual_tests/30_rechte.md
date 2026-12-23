@@ -124,3 +124,6 @@ Voraussetzung: Rechte sind vergeben. Testbenutzer „carl“ hat Lesen und Schre
    wegnehmen.
    **Erwartet:** ab heute fehlt die zweite Seite, ab dem nächsten Monat fehlen beide; die vorgemerkte Einschränkung
    bleibt.
+5. „Bert“ nur „Mitglieder“ geben, mit „Gültig ab“ morgen zusätzlich „Einzug“. Danach ab heute alle Seiten wegnehmen
+   und gleich darauf ab heute „Mitglieder“ wiedergeben. Am nächsten Tag (oder mit vorgestelltem Gerätedatum) als „Bert“
+   anmelden. **Erwartet:** „Bert“ hat „Mitglieder“; „Einzug“ ist nicht zurückgekommen.

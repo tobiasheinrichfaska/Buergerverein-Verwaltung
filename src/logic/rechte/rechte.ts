@@ -10,9 +10,9 @@
 // encryption: whoever holds the device data can read everything (the UI says so).
 import { aendern, objektAnlegen, type Wer } from '../modell/bestand';
 import { eintragErsetzen, neuerWertAb } from '../modell/bearbeiten';
-import { wertAm } from '../modell/eintraege';
+import { eintragAm, wertAm } from '../modell/eintraege';
 import { tagPlus } from '../modell/tage';
-import type { Bestand, Tag } from '../modell/typen';
+import type { Bestand, Eintrag, Feld, Tag } from '../modell/typen';
 import { kennungNormal } from '../benutzer/regeln';
 import { RECHTE_SEITEN, istImmerOffen, istRechteSeite, type RechteSeitenId } from './seiten';
 import { benutzerGesperrt } from './vertrauen';
@@ -183,6 +183,37 @@ function schnittmenge(a: Rechte, b: Rechte): Rechte {
   return { seiten, rechteVerwalten: a.rechteVerwalten && b.rechteVerwalten };
 }
 
+/**
+ * The entries after a withdrawal from `ab` on that leaves `rest`: what starts later keeps only what the
+ * withdrawal leaves. A later day that only added to what the user had (`davor`) is left out when the days
+ * before it have just `rest` anyway, so that it does not end rights that are given back later.
+ */
+function nachEntzug(feld: Feld, ab: Tag, davor: Rechte, rest: Rechte, wer: Wer): Feld {
+  const istSpaeter = (e: Eintrag) => e.gueltigAb !== undefined && e.gueltigAb > ab;
+  const spaeter = feld
+    .filter(istSpaeter)
+    .sort((x, y) => (x.gueltigAb ?? '').localeCompare(y.gueltigAb ?? ''));
+  let r: Feld = feld.filter((e) => !istSpaeter(e));
+  let zuletzt = rechteAlsText(rest);
+  for (const e of spaeter) {
+    const rechte = rechteAusText(e.wert) ?? KEINE_RECHTE;
+    if (nurWeniger(rechte, davor) && zuletzt === rechteAlsText(rest)) {
+      // left out: the entry that ended for it lasts as long as it did
+      const vortag = tagPlus(e.gueltigAb ?? ab, -1);
+      const bisher = eintragAm(r, vortag);
+      if (bisher?.gueltigBis === vortag) {
+        const bis = { gueltigBis: e.gueltigBis ?? null };
+        r = r.map((x) => (x === bisher ? (eintragErsetzen([x], 0, bis, wer)[0] as Eintrag) : x));
+      }
+      continue;
+    }
+    const wert = rechteAlsText(schnittmenge(rechte, rest));
+    r = [...r, wert === e.wert ? e : (eintragErsetzen([e], 0, { wert }, wer)[0] as Eintrag)];
+    zuletzt = wert;
+  }
+  return r;
+}
+
 function schreibeRechte(
   b: Bestand,
   aenderungsId: string,
@@ -197,17 +228,10 @@ function schreibeRechte(
   // owner decision 4 (MIT-3): a withdrawal (nothing added) also cancels rights scheduled for later, which would
   // otherwise come back by themselves. The later changes stay, planned ones too (they may take rights away),
   // but keep only what the withdrawal leaves
+  const davor = rechteVon(mit, ziel, ab);
   const entzug =
-    vorher.length > 0 &&
-    nurWeniger(rechteVon(mit, ziel, ab), rechte) &&
-    !gleicheRechte(mit, ziel, ab, rechte);
-  const alt = entzug
-    ? vorher.map((e) => {
-        if (e.gueltigAb === undefined || e.gueltigAb <= ab) return e;
-        const wert = rechteAlsText(schnittmenge(rechteAusText(e.wert) ?? KEINE_RECHTE, rechte));
-        return wert === e.wert ? e : (eintragErsetzen([e], 0, { wert }, wer)[0] as typeof e);
-      })
-    : vorher;
+    vorher.length > 0 && nurWeniger(davor, rechte) && !gleicheRechte(mit, ziel, ab, rechte);
+  const alt = entzug ? nachEntzug(vorher, ab, davor, rechte, wer) : vorher;
   return aendern(
     mit,
     aenderungsId,

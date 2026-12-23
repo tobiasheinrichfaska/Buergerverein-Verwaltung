@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { aendern, objektAnlegen } from '../../../src/logic/modell/bestand';
+import { wertAm } from '../../../src/logic/modell/eintraege';
 import { LEERER_BESTAND, type Bestand } from '../../../src/logic/modell/typen';
 import {
   RechteFehler,
@@ -371,5 +372,43 @@ describe('a withdrawal keeps the restrictions planned for later', () => {
     expect(darfSeiteSchreiben(b, 'x', 'einzug', TAG)).toBe(true);
     expect(darfSeiteSchreiben(b, 'x', 'einzug', '2027-02-01')).toBe(false);
     expect(rechteVon(b, 'x', '2027-02-01')).toEqual(nurVerwalten);
+  });
+});
+
+describe('rights given back after a withdrawal stay', () => {
+  const JAHR = '2027-01-01';
+  const JUNI = '2027-06-01';
+  const darf = (b: Bestand, tag: string) => Object.keys(rechteVon(b, 'eva', tag).seiten);
+  const setzen = (b: Bestand, r: Rechte, ab: string) =>
+    rechteSetzen(b, id(), 'anna', 'eva', r, ab, wer, TAG);
+  const start = () => setzen(LEERER_BESTAND, nurLesen('mitglieder'), TAG);
+
+  it.each([TAG, '2026-11-22'])('also past a planned extension, given back on %s', (zurueck) => {
+    let b = setzen(start(), nurLesen('mitglieder', 'einzug'), JAHR);
+    b = setzen(b, nurLesen(), TAG);
+    expect(darf(b, '2027-02-01')).toEqual([]);
+    b = setzen(b, nurLesen('mitglieder'), zurueck);
+    expect(darf(b, zurueck)).toEqual(['mitglieder']);
+    expect(darf(b, '2027-02-01')).toEqual(['mitglieder']);
+  });
+
+  it('a planned restriction still applies from its day', () => {
+    let b = setzen(start(), nurLesen('mitglieder', 'einzug'), TAG);
+    b = setzen(b, nurLesen('mitglieder'), JAHR);
+    b = setzen(b, nurLesen('einzug'), TAG);
+    b = setzen(b, nurLesen('mitglieder', 'einzug'), '2026-11-22');
+    expect(darf(b, '2026-12-31')).toEqual(['mitglieder', 'einzug']);
+    expect(darf(b, '2027-02-01')).toEqual([]);
+  });
+
+  it('a planned extension after a planned restriction leaves no day without its rights', () => {
+    let b = setzen(start(), nurLesen('einzug'), JAHR);
+    b = setzen(b, nurLesen('mitglieder', 'einzug'), JUNI);
+    b = setzen(b, nurLesen(), TAG);
+    const feld = b.objekte.get('rechte:eva')?.felder.seiten;
+    for (const tag of [TAG, JAHR, JUNI, '2030-01-01']) {
+      expect(darf(b, tag)).toEqual([]);
+      expect(wertAm(feld, tag)).not.toBeNull();
+    }
   });
 });
