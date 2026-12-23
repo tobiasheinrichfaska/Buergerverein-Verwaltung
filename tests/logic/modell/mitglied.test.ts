@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { anwendStandNeu, vorgangAnwenden } from '../../../src/logic/abgleich/anwenden';
 import { gruendungsTeile } from '../../../src/logic/abgleich/gruendung';
+import { gruendungBauen } from '../../../src/logic/abgleich/rechnen';
 import { vorgangErzeugen } from '../../../src/logic/abgleich/vorgang';
 import { dublettenFinden } from '../../../src/logic/ansichten/dubletten';
 import { mitgliedDetail } from '../../../src/logic/ansichten/mitgliedDetail';
@@ -29,6 +30,7 @@ import {
 import { kanonisch } from '../../../src/logic/modell/kanonisch';
 import { LEERER_BESTAND, type Bestand } from '../../../src/logic/modell/typen';
 import { personenZusammenfuehren } from '../../../src/logic/modell/zusammenfuehren';
+import { zlibPacker } from '../abgleich/vollstandHilfen';
 import { beispielAbbildung } from '../speicher/beispielstand';
 
 const { bestand } = beispielAbbildung();
@@ -820,6 +822,43 @@ describe('taking back or moving the leaving of a family', () => {
       if (start === familie) expect(stand(zurueck())).toEqual(stand(familie));
       else expect(zurueck).toThrow(/vorgemerkt: Teilnahme von A \(ab 01\.02\.2027\)/);
     }
+  });
+
+  it('takes a leaving that came without any history as such after the founding, too', async () => {
+    const danach = { ...wer, am: '2026-11-20T09:00:00' };
+    const b = { ...weg, protokoll: [] };
+    const vorgaenge = await gruendungBauen(
+      {
+        bestand: b,
+        verein: 'verein-x',
+        geraet: 'A',
+        benutzer: { kennung: 'anna', name: 'Anna' },
+        geraetDaten: { kennung: 'A', name: 'A', signaturSchluessel: 'x' },
+        am: '2026-11-18T09:00:00',
+        // the founding in several transactions
+        teileJeVorgang: 12,
+      },
+      {
+        packer: zlibPacker,
+        signieren: () => Promise.resolve('x'),
+        block: () => Promise.resolve(undefined),
+        fortschritt: () => undefined,
+      },
+    );
+    expect(vorgaenge.length).toBeGreaterThan(1);
+    let s = anwendStandNeu(LEERER_BESTAND);
+    for (const [i, v] of vorgaenge.entries())
+      s = vorgangAnwenden(s, v, i + 1, { tag: '2026-11-18' }).stand;
+    expect(stand(s.bestand)).toEqual(stand(b));
+    const offen = austrittZuruecknehmen(s.bestand, k, mid, danach);
+    // as before the founding
+    expect(stand(offen)).toEqual(stand(austrittZuruecknehmen(b, k, mid, danach)));
+    expect(namenAm(offen, '2030-01-01')).toEqual(alle);
+    const spaeter = austrittErfassen(s.bestand, k, mid, { austritt: '2027-06-30' }, danach);
+    expect(namenAm(spaeter, '2027-06-30')).toEqual(alle);
+    // what was changed in the app since still counts
+    const zuB = hauptmitgliedWechseln(s.bestand, k, mid, 'person:b', '2026-12-01', danach).bestand;
+    expect(() => austrittZuruecknehmen(zuB, k, mid, danach)).toThrow(/Seit dem Erfassen geändert/);
   });
 
   it('the way out by hand of the help topic leads to a running family', () => {

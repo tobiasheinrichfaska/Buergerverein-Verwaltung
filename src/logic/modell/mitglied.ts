@@ -2,6 +2,7 @@
 // individual membership (number = next free one), and the leaving of a whole membership with its
 // participations. Everything runs through `aendern`, so every step is in the log with the field before
 // and after; nothing is ever removed — a withdrawn leaving is a correcting entry.
+import { KENNUNG_FELD, VEREIN_OBJEKT } from '../rechte/vertrauen';
 import { endenAm, eintragErsetzen, neuerWertAb } from './bearbeiten';
 import { aendern, BestandFehler, objektAnlegen, type Wer } from './bestand';
 import { eintragAm, gleich, istTag, wertAm } from './eintraege';
@@ -378,7 +379,7 @@ const vorgemerktNach = (feld: Feld, tag: Tag) =>
 /**
  * The changes made in the app, oldest first. When a club moves to its server, its older lines are handed
  * over grouped by object, after the stock itself: they are put back in the order of their time, a leaving
- * before the roles it ended.
+ * before the roles it ended. The lines that wrote the stock then are no changes, also without any history.
  */
 function aenderungenDerApp(b: Bestand): Aenderung[] {
   const istUebergeben = (a: Aenderung) =>
@@ -387,7 +388,11 @@ function aenderungenDerApp(b: Bestand): Aenderung[] {
   const uebergeben = b.protokoll
     .filter(istUebergeben)
     .sort((x, y) => x.erfasstAm.localeCompare(y.erfasstAm) || rang(x) - rang(y));
-  const danach = b.protokoll.map(istUebergeben).lastIndexOf(true) + 1;
+  // the founding writes every field from nothing, at the time and device of the club's id
+  const id = b.protokoll.find((a) => a.objektId === VEREIN_OBJEKT && a.feld === KENNUNG_FELD);
+  const istGruendung = (a: Aenderung) =>
+    a.vorher.length === 0 && a.erfasstAm === id?.erfasstAm && a.geraet === id.geraet;
+  const danach = b.protokoll.map((a) => istUebergeben(a) || istGruendung(a)).lastIndexOf(true) + 1;
   return [...uebergeben, ...b.protokoll.slice(danach)].filter(
     (a) => a.status === 'angewendet' && a.quelle === 'app',
   );
