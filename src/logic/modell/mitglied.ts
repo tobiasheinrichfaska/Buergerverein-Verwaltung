@@ -8,7 +8,7 @@ import { aendern, BestandFehler, objektAnlegen, type Wer } from './bestand';
 import { eintragAm, gleich, istTag, wertAm } from './eintraege';
 import type { Kennungen } from './familie';
 import { tagPlus } from './tage';
-import type { Bestand, Eintrag, Feld, Objekt, Tag, Wert } from './typen';
+import type { Aenderung, Bestand, Eintrag, Feld, Objekt, Tag, Wert } from './typen';
 
 export const KONTAKTARTEN = [
   'telefon',
@@ -373,6 +373,45 @@ const letzterTag = (rolle: Feld): Tag | undefined =>
         .at(-1)
     : undefined;
 
+/** What the log tells about a participation up to a point; see `austrittsEnde`. */
+interface Verlauf {
+  readonly durch: boolean;
+  readonly davor?: Feld | undefined;
+  /** `davor` was renewed after a change: it counts also for a participation that came already ended. */
+  readonly erneuert?: boolean;
+  readonly seitherGeaendert?: boolean;
+  readonly seitdem?: Ende['seitdem'];
+}
+
+/** `v` after a change of the role list, made while the membership's leaving day was `dann`. */
+function weiter(v: Verlauf, a: Aenderung, dann: string, mitgebracht: boolean, wer: Wer): Verlauf {
+  const { durch } = v;
+  // not ended by the leaving day of that moment: whatever was before no longer matters
+  if (!endetAm(a.nachher, dann)) return { durch };
+  if (endetAm(a.vorher, dann)) return { ...v, seitherGeaendert: true, seitdem: undefined };
+  if (!offenNach(a.vorher, dann)) return v;
+  const bisher = letzterTag(a.vorher);
+  // only an end the leaving made (or one that came with the data) may be opened again
+  if (v.seitherGeaendert && bisher !== undefined && (v.davor || mitgebracht)) {
+    const vorEnde = v.davor && (!mitgebracht || v.erneuert) ? { davor: v.davor } : {};
+    const ende = { ...vorEnde, seitherGeaendert: true };
+    const davor = mitGeplantem(a.vorher, ende, bisher, undefined, wer);
+    return { durch, davor, erneuert: true, seitdem: { rolle: a.vorher, alt: bisher } };
+  }
+  return v.davor ? v : { durch, davor: a.vorher };
+}
+
+/** The participation and, for a copy made by a merge, what it was copied from, back to the first one. */
+function kopiertAus(b: Bestand, t: Objekt): Map<string, Objekt> {
+  const kette = new Map([[t.id, t]]);
+  let q = b.objekte.get(t.bezug.kopiertVon ?? '');
+  while (q && !kette.has(q.id)) {
+    kette.set(q.id, q);
+    q = b.objekte.get(q.bezug.kopiertVon ?? '');
+  }
+  return kette;
+}
+
 /**
  * Did the leaving on `tag` end the participation, and not a removal of its own noted for the same day?
  * `undefined` when not. Told by the log: when the participation came to end that day, the membership's
@@ -380,7 +419,8 @@ const letzterTag = (rolle: Feld): Tag | undefined =>
  * leaving counts. `davor` is the role list as it was before the leaving shortened it, when the log has it;
  * `seitherGeaendert` says that the role was changed after that (a head change, an earlier entry day). A
  * list changed since and shortened again gives a new `davor` with those changes (and the planned entries
- * from before); `seitdem` then keeps the list without the latter, ending on the leaving day `alt`.
+ * from before); `seitdem` then keeps the list without the latter, ending on the leaving day `alt`. A copy
+ * made by a merge goes on from what is known of its source.
  */
 function austrittsEnde(b: Bestand, m: Objekt, t: Objekt, tag: Tag, wer: Wer): Ende | undefined {
   if (!endetAm(t.felder.rolle ?? [], tag)) return undefined;
@@ -392,39 +432,33 @@ function austrittsEnde(b: Bestand, m: Objekt, t: Objekt, tag: Tag, wer: Wer): En
   let feld = erste.vorher;
   let am = erste.erfasstAm;
   const austritt = () => wertAm(feld, tagVon({ am }));
-  let durch = austritt() === tag;
+  const kette = kopiertAus(b, t);
   // a participation that came with the data already ended by its leaving: nothing is known of before
+  const erster = [...kette.values()].at(-1) ?? t;
   const erstRolle = b.protokoll.find(
-    (a) => a.status === 'angewendet' && a.objektId === t.id && a.feld === 'rolle',
+    (a) => a.status === 'angewendet' && a.objektId === erster.id && a.feld === 'rolle',
   );
-  const mitgebracht = endetAm(erstRolle?.vorher ?? t.felder.rolle ?? [], String(austritt()));
-  let davor: Feld | undefined;
-  let seitherGeaendert = false;
-  let seitdem: Ende['seitdem'];
+  const mitgebracht = endetAm(erstRolle?.vorher ?? erster.felder.rolle ?? [], String(austritt()));
+  const anfang: Verlauf = { durch: austritt() === tag };
+  const verlauf = new Map<string, Verlauf>();
   for (const a of b.protokoll) {
     if (a.status !== 'angewendet') continue;
     if (a.objektId === m.id && a.feld === 'austritt') [feld, am] = [a.nachher, a.erfasstAm];
-    else if (a.objektId === t.id && a.feld === 'rolle') {
-      if (!endetAm(a.vorher, tag) && endetAm(a.nachher, tag)) durch = austritt() === tag;
-      const dann = String(austritt() ?? '');
-      // not ended by the leaving day of that moment: whatever was before no longer matters
-      if (!endetAm(a.nachher, dann))
-        [davor, seitherGeaendert, seitdem] = [undefined, false, undefined];
-      else if (endetAm(a.vorher, dann)) [seitherGeaendert, seitdem] = [true, undefined];
-      else if (offenNach(a.vorher, dann)) {
-        const bisher = letzterTag(a.vorher);
-        // only an end the leaving made (or one that came with the data) may be opened again
-        if (seitherGeaendert && bisher !== undefined && (davor || mitgebracht)) {
-          const vorEnde = davor && !mitgebracht ? { davor } : {};
-          const ende = { ...vorEnde, seitherGeaendert: true };
-          davor = mitGeplantem(a.vorher, ende, bisher, undefined, wer);
-          [seitherGeaendert, seitdem] = [false, { rolle: a.vorher, alt: bisher }];
-        } else if (!davor) [davor, seitherGeaendert] = [a.vorher, false];
-      }
+    const o = a.feld === 'rolle' ? kette.get(a.objektId) : undefined;
+    if (!o) continue;
+    // the first entry of a copy takes over its source as it is at that moment
+    const quelle = a.vorher.length === 0 ? o.bezug.kopiertVon : undefined;
+    if (quelle !== undefined) {
+      verlauf.set(o.id, verlauf.get(quelle) ?? anfang);
+      continue;
     }
+    let v = verlauf.get(o.id) ?? anfang;
+    if (!endetAm(a.vorher, tag) && endetAm(a.nachher, tag)) v = { ...v, durch: austritt() === tag };
+    verlauf.set(o.id, weiter(v, a, String(austritt() ?? ''), mitgebracht, wer));
   }
+  const { durch, davor, erneuert, seitherGeaendert = false, seitdem } = verlauf.get(t.id) ?? anfang;
   if (!durch) return undefined;
-  if (!davor || (mitgebracht && !seitdem)) return {};
+  if (!davor || (mitgebracht && !erneuert)) return {};
   return { davor, seitherGeaendert, ...(seitdem ? { seitdem } : {}) };
 }
 

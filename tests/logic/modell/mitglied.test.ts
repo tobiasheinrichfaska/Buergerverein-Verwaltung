@@ -23,6 +23,7 @@ import {
   naechsteMitgliedsnummer,
 } from '../../../src/logic/modell/mitglied';
 import { LEERER_BESTAND, type Bestand } from '../../../src/logic/modell/typen';
+import { personenZusammenfuehren } from '../../../src/logic/modell/zusammenfuehren';
 import { beispielAbbildung } from '../speicher/beispielstand';
 
 const { bestand } = beispielAbbildung();
@@ -623,6 +624,51 @@ describe('a head change planned after a family leaving, and roles changed since 
       (z) => z.aktiv && z.mitgliedschaftId === mid,
     );
     expect(namen.map((z) => z.personId).sort()).toEqual(['person:b', 'person:c']);
+  });
+
+  // „x“ is a second entry of the same person; the one in the family is merged into it
+  const zusammen = (b: Bestand, entfallend: string) =>
+    personenZusammenfuehren(objektAnlegen(b, 'person:x', 'person'), k, 'person:x', entfallend, wer)
+      .bestand;
+  const namenAm = (b: Bestand, t: string) =>
+    mitgliederliste(b, t)
+      .filter((z) => z.aktiv && z.mitgliedschaftId === mid)
+      .map((z) => z.personId)
+      .sort();
+
+  it('opens the copy of a merged head or dependant again like its source', () => {
+    const erfasst = austrittErfassen(familie, k, mid, { austritt: '2026-12-31' }, wer);
+    for (const entfallend of [a.personId, 'person:c']) {
+      const b = austrittErfassen(
+        zusammen(erfasst, entfallend),
+        k,
+        mid,
+        { austritt: '2026-11-30' },
+        wer,
+      );
+      const offen = austrittZuruecknehmen(b, k, mid, wer);
+      expect(namenAm(offen, '2030-01-01')).toEqual(
+        [a.personId, 'person:b', 'person:c'].map((p) => (p === entfallend ? 'person:x' : p)).sort(),
+      );
+      expect(haupt(offen, '2030-01-01')).toEqual([
+        entfallend === a.personId ? 'person:x' : a.personId,
+      ]);
+    }
+  });
+
+  it('keeps an end of its own of a merged dependant', () => {
+    const tid =
+      [...familie.objekte.values()].find(
+        (o) => o.art === 'teilnahme' && o.bezug.personId === 'person:c',
+      )?.id ?? '';
+    // removed for the leaving day itself, or for a day after it
+    for (const bis of ['2026-12-31', '2027-03-31']) {
+      const ohneC = angehoerigenEntfernen(familie, k, tid, bis, wer);
+      const erfasst = austrittErfassen(ohneC, k, mid, { austritt: '2026-12-31' }, wer);
+      const offen = austrittZuruecknehmen(zusammen(erfasst, 'person:c'), k, mid, wer);
+      expect(namenAm(offen, bis)).toContain('person:x');
+      expect(namenAm(offen, '2030-01-01')).not.toContain('person:x');
+    }
   });
 
   it('keeps the planned change when the entry day was corrected since', () => {
