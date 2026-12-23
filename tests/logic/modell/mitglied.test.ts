@@ -735,6 +735,21 @@ describe('taking back or moving the leaving of a family', () => {
     expect(wertAm(r.objekte.get(mid)?.felder.kuendigungsgrund, tag)).toBe('Umzug');
   });
 
+  it('saving the same day again keeps a person taken in since, and stays refused', () => {
+    const mitD = angehoerigenAufnehmen(
+      objektAnlegen(weg, 'person:d', 'person'),
+      k,
+      { mitgliedschaftId: mid, personId: 'person:d', rolle: 'kind', ab: '2027-01-01' },
+      wer,
+    );
+    const p = { austritt: '2026-12-31', kuendigungAm: '2026-10-01', grund: 'Umzug' };
+    const r = austrittErfassen(mitD, k, mid, p, wer);
+    expect(wertAm(r.objekte.get(teilnahme(r, 'person:d'))?.felder.rolle, '2027-02-01')).toBe(
+      'kind',
+    );
+    abgelehnt(r, mid, /Aufnahme von person:d \(.*gilt ab 01\.01\.2027\)/);
+  });
+
   it('knows what was before also after the club moved to its server', async () => {
     // the founding hands the older log over grouped by object, after the stock itself
     const am = (t: string) => ({ ...wer, am: `${t}T09:00:00` });

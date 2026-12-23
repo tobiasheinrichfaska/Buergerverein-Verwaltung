@@ -64,6 +64,9 @@ offen, die Teilnehmer sind wieder dabei; der alte Eintrag bleibt in „Ändern /
    Schritte aus der Hilfe („Wenn die App das Zurücknehmen oder Verschieben ablehnt“) ausführen. **Erwartet:** Das
    Hauptmitglied und die Aufgenommenen stehen ab dem Tag nach dem Austritt in der Liste der Aktiven, in einer neuen
    Mitgliedschaft mit neuer Nummer; Zahler ist das Hauptmitglied.
+13. Bei einer Familie einen Austritt zum 31.12. erfassen, eine Person ab 01.01. des Folgejahres aufnehmen, dann mit
+   „Austritt ändern …“ denselben Tag speichern und dabei „Kündigung am (optional)“ und „Grund (optional)“ nachtragen.
+   **Erwartet:** Die Aufnahme bleibt. „Austritt zurücknehmen“ wird danach mit „Aufnahme von …“ abgelehnt.
 
 ## MT-10-03: Leere Felder und fehlende Anschrift/Kontakte
 

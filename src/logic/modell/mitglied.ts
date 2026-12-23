@@ -524,7 +524,8 @@ const istFamilie = (m: Objekt, tag: Tag) => wertAm(m.felder.art, tag) === 'famil
  * The participations of a family once its leaving day changed from `alt` (none: no leaving before) to
  * `nun` (none: taken back). `vorher` is the stock before the change, `r0` the one with the new leaving
  * day. What the leaving had ended is as before it again, and ends on the new day; see `standVorAustritt`
- * for when that is refused.
+ * for when that is refused. Saving the same day again (to add the cancellation date, say) leaves them
+ * alone: cutting them then would hide what was changed since.
  */
 function teilnahmenNachziehen(
   vorher: Bestand,
@@ -535,8 +536,9 @@ function teilnahmenNachziehen(
   nun: Tag | undefined,
   wer: Wer,
 ): Bestand {
+  if (alt !== undefined && alt === nun) return r0;
   const davor =
-    alt !== undefined && alt !== nun && istFamilie(m, alt)
+    alt !== undefined && istFamilie(m, alt)
       ? standVorAustritt(vorher, m, alt, nun, wer)
       : new Map<string, Feld>();
   let r = r0;
