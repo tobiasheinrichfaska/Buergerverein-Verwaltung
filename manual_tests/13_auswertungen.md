@@ -94,6 +94,8 @@ dem Bildschirm.
 4. Nach dem Austritt einer Familie mit offenem Betrag das bisherige Hauptmitglied auf der Seite „Dubletten“ mit einem
    Doppeleintrag zusammenführen. **Erwartet:** Der Saldo der Familie steht in der Zeile der behaltenen Person, die Summe
    bleibt gleich.
+5. Dieselbe Auswertung mit einem Stichtag vor dem Tag der Zusammenführung ausführen. **Erwartet:** Beide Einträge
+   stehen in der Liste, der Saldo der Familie nur in der Zeile der behaltenen Person; die Summe zählt ihn einmal.
 
 ## Recht auf die IBAN bei früherem Stichtag
 

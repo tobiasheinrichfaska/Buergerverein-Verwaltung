@@ -118,4 +118,36 @@ describe('the balance of a family that has left', () => {
       ['A2', 0],
     ]);
   });
+
+  it.each([
+    ['running', undefined, ['2026-11-01', '2026-12-09']],
+    ['left', '2026-11-30', ['2026-11-15', '2026-11-30', '2026-12-05']],
+  ])(
+    'counts once for a day before the merge of a duplicate head (%s family)',
+    (_, austritt, tage) => {
+      const f = familie();
+      const b = austritt ? austrittErfassen(f.b, k, f.mid, { austritt }, am('2026-11-01')) : f.b;
+      const doppelt = mitgliedAnlegen(
+        b,
+        k,
+        { nachname: 'A2', eintritt: '2026-10-01' },
+        am('2026-10-01'),
+      );
+      const m = personenZusammenfuehren(
+        doppelt.bestand,
+        k,
+        doppelt.personId,
+        f.personA,
+        am('2026-12-10'),
+      );
+      for (const t of tage)
+        expect(saldo(m.bestand, t)).toEqual({
+          zeilen: [
+            ['A2', 4500],
+            ['A2', 0],
+          ],
+          summe: 4500,
+        });
+    },
+  );
 });

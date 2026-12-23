@@ -174,16 +174,22 @@ function hauptDerZeilen(
   tag: Tag,
   zeilen: readonly Mitgliedszeile[],
 ): (z: Mitgliedszeile) => boolean {
-  const mitHaupt = new Set(
-    zeilen.filter((z) => z.rolle === 'haupt').map((z) => z.mitgliedschaftId),
-  );
+  // one row per membership, so that the balance counts once: a person who was removed and taken in again
+  // has two, and before the day of a merge both entries of a duplicate are listed (the kept one counts)
+  const zusammengefuehrt = (z: Mitgliedszeile) =>
+    (b.objekte.get(z.personId)?.felder[FELD_ZUSAMMENGEFUEHRT]?.length ?? 0) > 0;
+  const kopf = new Map<string, Mitgliedszeile>();
+  const nehmen = (z: Mitgliedszeile) => {
+    const bisher = kopf.get(z.mitgliedschaftId);
+    if (!bisher || (zusammengefuehrt(bisher) && !zusammengefuehrt(z)))
+      kopf.set(z.mitgliedschaftId, z);
+  };
+  for (const z of zeilen) if (z.rolle === 'haupt') nehmen(z);
   const ausgetreten = new Map(
     zeilen
-      .filter((z) => z.austritt !== '' && z.austritt < tag && !mitHaupt.has(z.mitgliedschaftId))
+      .filter((z) => z.austritt !== '' && z.austritt < tag && !kopf.has(z.mitgliedschaftId))
       .map((z) => [z.mitgliedschaftId, z.austritt]),
   );
-  // one row per membership: a person who was removed and taken in again has two, and the balance counts once
-  const koepfe = new Set(zeilen.filter((z) => z.rolle === 'haupt'));
   const zeileVon = new Map(zeilen.map((z) => [`${z.personId}|${z.mitgliedschaftId}`, z]));
   for (const o of b.objekte.values()) {
     if (o.art !== 'teilnahme') continue;
@@ -191,10 +197,9 @@ function hauptDerZeilen(
     const austritt = ausgetreten.get(mid);
     if (austritt === undefined || wert(o, 'rolle', austritt) !== 'haupt') continue;
     const zeile = zeileVon.get(`${o.bezug.personId}|${mid}`);
-    if (!zeile) continue;
-    koepfe.add(zeile);
-    ausgetreten.delete(mid);
+    if (zeile) nehmen(zeile);
   }
+  const koepfe = new Set(kopf.values());
   return (z) => koepfe.has(z);
 }
 

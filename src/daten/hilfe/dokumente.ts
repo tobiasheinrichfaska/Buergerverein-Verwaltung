@@ -173,7 +173,7 @@ export const AUSWERTUNG: readonly Hilfethema[] = [
     ],
     gutZuWissen: [
       'Die Vorschau zeigt nur die ersten Zeilen; Text und CSV enthalten alle.',
-      'Bei der Quelle „Mitglieder“ steht der Saldo einer Familie nur in der Zeile des Hauptmitglieds. Nach dem Austritt ist das, wer am Austrittstag Hauptmitglied war.',
+      'Bei der Quelle „Mitglieder“ steht der Saldo einer Familie nur in der Zeile des Hauptmitglieds. Nach dem Austritt ist das, wer am Austrittstag Hauptmitglied war. Stehen an einem Stichtag vor einer Zusammenführung noch beide Einträge in der Liste, steht er in der Zeile des behaltenen.',
       'Listen mit IBAN oder Anschrift sind Mitgliederdaten: nur verschlüsselt weitergeben.',
       'Die Spalte „IBAN“ gibt es nur mit dem Leserecht auf „Mitglieder“. Es zählt das heutige Recht, auch bei einem früheren Stichtag.',
     ],
