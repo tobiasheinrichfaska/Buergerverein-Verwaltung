@@ -90,7 +90,8 @@ final class Benutzer
     public function pruefen(string $name, string $geheimnis): ?array
     {
         $z = $this->finden($name);
-        $hash = $z === null ? password_hash('dummy', PASSWORD_BCRYPT, ['cost' => $this->bcryptKosten]) : (string) $z['auth_hash'];
+        // a fixed stand-in of the same cost: making one here would double the time of an unknown name
+        $hash = $z === null ? sprintf('$2y$%02d$%s', $this->bcryptKosten, str_repeat('.', 53)) : (string) $z['auth_hash'];
         $ok = password_verify($geheimnis, $hash);
         return $ok && $z !== null ? $z : null;
     }

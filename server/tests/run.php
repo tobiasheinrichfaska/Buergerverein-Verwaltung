@@ -1065,6 +1065,23 @@ $tests['F′: ein Name in anderer Schreibweise ist ein anderer Name (MariaDB ver
     $w->aufraeumen();
 };
 
+$tests['F′: ein unbekannter Name braucht so lange wie ein falsches Geheimnis'] = function (): void {
+    $w = new Welt();
+    $b = new Buergerverein\Server\Benutzer($w->pdo, 10);
+    $b->anlegen('anna', geheimnis('a'), true, false, '{}', 1);
+    $dauer = ['anna' => PHP_INT_MAX, 'niemand' => PHP_INT_MAX];
+    for ($i = 0; $i < 5; $i++) {
+        foreach (array_keys($dauer) as $name) {
+            $t = hrtime(true);
+            gleich($b->pruefen($name, geheimnis('x')), null, "wrong: $name");
+            $dauer[$name] = min($dauer[$name], hrtime(true) - $t);
+        }
+    }
+    $verhaeltnis = $dauer['niemand'] / $dauer['anna'];
+    pruefe($verhaeltnis > 0.6 && $verhaeltnis < 1.5, sprintf('unknown/known time %.2f', $verhaeltnis));
+    $w->aufraeumen();
+};
+
 $tests['F′: Benutzer, Anmeldung, Schlüssel nur nach richtigem Login'] = function (): void {
     [$w, $v] = fWelt();
     $anna = $w->geraet($v);
