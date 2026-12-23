@@ -55,4 +55,29 @@ describe('the rights a restored backup leaves the logged-in user', () => {
     );
     expect(einspielenRechte(ohne, 'zweite', tag)?.gesperrt).toBe(false);
   });
+
+  it('says nothing to who loses nothing, although they do not manage rights today either', () => {
+    for (const k of ['kasse', 'pruefer'])
+      expect(einspielenRechte(sicherung, k, tag, sicherung)).toBeUndefined();
+  });
+
+  it('warns about what the user has today and the backup does not give', () => {
+    const mehr = rechteSetzen(
+      sicherung,
+      'r4',
+      'vorstand',
+      'kasse',
+      nur('mitglieder', 'sicherung'),
+      tag,
+      wer,
+    );
+    const r = einspielenRechte(sicherung, 'kasse', tag, mehr);
+    expect(r?.gesperrt).toBe(false);
+    expect(r?.meldung).toContain('Die Seite „Sicherung“');
+    expect(r?.meldung).not.toContain('verwalten geht danach nicht');
+  });
+
+  it('still refuses who would have no right at all, whatever they have today', () => {
+    expect(einspielenRechte(sicherung, 'gast', tag, sicherung)?.gesperrt).toBe(true);
+  });
 });

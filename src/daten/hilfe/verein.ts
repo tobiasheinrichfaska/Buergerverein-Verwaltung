@@ -233,7 +233,7 @@ export const ICH: readonly Hilfethema[] = [
           'Die „Passphrase der Sicherung“ eintragen, „Datei öffnen und prüfen“.',
           'Die Eckdaten unter „Inhalt der Sicherung“ prüfen (Stand, Personen, Dokumente).',
           '„Ja, Bestand ersetzen“ wählen. Der ganze Bestand auf diesem Gerät wird ersetzt.',
-          'Die Sicherung bringt ihre eigenen Rechte mit. Hätte die angemeldete Kennung darin keine, wird nicht eingespielt; dürfte sie weniger, steht vorher eine Warnung. Beide nennen die Kennungen, die die Rechte verwalten: Richten Sie das Gerät mit einer davon ein.',
+          'Die Sicherung bringt ihre eigenen Rechte mit. Hätte die angemeldete Kennung darin keine, wird nicht eingespielt; dürfte sie weniger als heute auf diesem Gerät, steht vorher eine Warnung. Beide nennen die Kennungen, die die Rechte verwalten: Richten Sie das Gerät mit einer davon ein.',
         ],
       },
     ],

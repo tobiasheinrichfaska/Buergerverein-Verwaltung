@@ -61,3 +61,5 @@ Voraussetzung: Eine Sicherungsdatei mit Dokumentdateien liegt bereit (MT-08-04).
 2. Dasselbe mit einer Kennung, die darin nur einzelne Seiten hat. Rot steht „Achtung: … darf die Kennung … weniger“;
    „Ja, Bestand ersetzen“ ist möglich.
 3. Mit einer Kennung, die die Rechte verwaltet: keine Meldung.
+4. Auf dem Gerät, auf dem die Sicherung gespeichert wurde, mit einer Kennung ohne Verwaltungsrecht, die „Sicherung“
+   öffnen darf, dieselbe Sicherung öffnen (die Rechte sind seither unverändert): keine Meldung.

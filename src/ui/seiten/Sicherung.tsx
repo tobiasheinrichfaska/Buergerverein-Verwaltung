@@ -286,7 +286,13 @@ function EinspielenInnen() {
 
   // the backup brings its own rights: judged before anything is replaced
   const rechteFolge =
-    gelesen && einspielenRechte(gelesen.inhalt.stand.abbildung.bestand, benutzerName(), heute());
+    gelesen &&
+    einspielenRechte(
+      gelesen.inhalt.stand.abbildung.bestand,
+      benutzerName(),
+      heute(),
+      b.stand?.abbildung.bestand,
+    );
 
   return (
     <div style={kasten}>

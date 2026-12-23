@@ -17,7 +17,7 @@ describe('restoring a backup on the page „Sicherung“', () => {
   it('judges the rights of the backup first and locks the button when the user would have none', () => {
     const seite = lesen('src/ui/seiten/Sicherung.tsx');
     expect(seite).toContain(
-      'einspielenRechte(gelesen.inhalt.stand.abbildung.bestand, benutzerName(), heute())',
+      'einspielenRechte( gelesen.inhalt.stand.abbildung.bestand, benutzerName(), heute(), b.stand?.abbildung.bestand, )',
     );
     expect(seite).toContain('disabled={rechteFolge?.gesperrt === true}');
   });
