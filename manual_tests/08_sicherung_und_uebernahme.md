@@ -51,3 +51,13 @@ Voraussetzung: Eine Sicherungsdatei mit Dokumentdateien liegt bereit (MT-08-04).
    Sagt der Browser die dauerhafte Speicherung nicht zu, steht oben gelb „Hinweis: Der Browser hat nicht zugesagt, die Vereinsdaten auf diesem Gerät dauerhaft aufzubewahren …“. Im Beispielverein erscheint der Hinweis nie.
 2. Auf „Verstanden“ klicken.
    Der Hinweis verschwindet bis zum nächsten Laden.
+
+## MT-08-07: Sicherung mit fremden Rechten
+
+1. In einem Stand mit Rechten eine Sicherung speichern. Auf einem zweiten Gerät (oder in einem zweiten Browserprofil)
+   mit einer Kennung anmelden, die in der Sicherung keine Rechte hat, und die Sicherung öffnen.
+   Rot steht „… hat die Kennung „…“ keine Rechte …“ mit den Kennungen, die die Rechte verwalten; „Ja, Bestand
+   ersetzen“ ist gesperrt.
+2. Dasselbe mit einer Kennung, die darin nur einzelne Seiten hat. Rot steht „Achtung: … darf die Kennung … weniger“;
+   „Ja, Bestand ersetzen“ ist möglich.
+3. Mit einer Kennung, die die Rechte verwaltet: keine Meldung.
