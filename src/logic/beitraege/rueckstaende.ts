@@ -69,7 +69,8 @@ export function aeltesteOffene(buchungen: readonly Objekt[], tag: Tag): Tag | nu
     // a negative debit is a credit: it covers claims like a payment (as `offenePosten` reads it)
     if (SOLL.has(art)) {
       if (cent < 0) zahlung -= cent;
-      else soll.push({ tag: d, cent });
+      // nothing is open on a claim of 0 cent, also when the payments add up to less than nothing
+      else if (cent > 0) soll.push({ tag: d, cent });
     } else if (ZAHLUNG.has(art)) zahlung += cent;
   }
   soll.sort((a, b) => a.tag.localeCompare(b.tag));

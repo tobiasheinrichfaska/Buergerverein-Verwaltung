@@ -339,6 +339,19 @@ describe('arrears', () => {
     expect(offenePosten(b, 'm1', heute).map((p) => p.faellig)).toEqual(['2026-12-01']);
     expect(rueckstaende(b, heute).zeilen[0]?.alterTage).toBe(22);
   });
+  it('a claim of 0 cent is never the oldest open one, also after money back', () => {
+    let b = soll(klein(), 's1', '2024-01-01', 0);
+    b = objektAnlegen(b, 's2', 'kontobuchung', { mitgliedschaftId: 'm1', personId: 'p1' });
+    b = feld(b, 's2', 'datum', '2026-01-01');
+    b = feld(b, 's2', 'art', 'zahlung');
+    b = feld(b, 's2', 'betragCent', -1000);
+    b = soll(b, 's3', '2026-12-01', 6000);
+    const bu = [...b.objekte.values()].filter((o) => o.art === 'kontobuchung');
+    const heute = '2026-12-23';
+    expect(aeltesteOffene(bu, heute)).toBe('2026-12-01');
+    expect(offenePosten(b, 'm1', heute).map((p) => p.faellig)).toEqual(['2026-12-01']);
+    expect(rueckstaende(b, heute).zeilen[0]?.alterTage).toBe(22);
+  });
   it('aeltesteOffene is null when everything is paid', () => {
     const b = soll(klein(), 's1', '2026-01-01', 100);
     const bu = [...b.objekte.values()].filter((o) => o.art === 'kontobuchung');
