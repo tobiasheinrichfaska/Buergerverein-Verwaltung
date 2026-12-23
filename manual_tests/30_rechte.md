@@ -50,6 +50,9 @@ Voraussetzung: Test-Instanz oder lokale App, frisch eingerichtet (erfundene Date
 1. Als „anna“ bei „bert“ das Recht „Benutzer und Rechte verwalten“ abhaken und speichern (sie bleibt allein Verwalterin).
 2. Bei „anna“ selbst das Recht „Benutzer und Rechte verwalten“ abhaken und speichern: Meldung „Mindestens ein Benutzer muss Benutzer und Rechte verwalten dürfen.“
 
+3. „bert“ das Recht wieder geben und „anna“ es mit „Gültig ab“ im nächsten Monat nehmen. Dann „bert“ sperren.
+   **Erwartet:** rote Meldung „Mindestens ein Benutzer … Am … gäbe es keinen.“; „bert“ bleibt nicht gesperrt.
+
 ## MT-30-08: Gültig ab
 
 1. Für „bert“ unter „Rechte“ das Lesen von „Auswertungen“ anhaken, „Gültig ab“ auf morgen stellen, speichern.

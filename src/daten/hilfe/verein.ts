@@ -49,6 +49,7 @@ export const VEREIN: readonly Hilfethema[] = [
       'War der Server beim Anlegen oder beim Ändern der Passphrase nicht erreichbar, holen Sie es mit „Am Vereinsserver nachholen“ beziehungsweise „Neue Passphrase am Vereinsserver nachholen“ nach.',
       'In der Liste „Benutzer des Vereins“ sperrt „Sperren“ einen Benutzer auf allen Geräten des Vereins; „Entsperren“ hebt das auf.',
       'Benutzer anlegen und sperren darf nur, wer „Benutzer und Rechte verwalten“ darf.',
+      'Sperren wird auch dann abgelehnt, wenn erst ab einem vorgemerkten späteren Tag niemand mehr die Rechte verwalten dürfte; die Meldung nennt den Tag.',
     ],
     verwandt: ['rechte', 'anmeldung', 'geraet-koppeln'],
     stichwoerter: ['benutzer', 'passphrase', 'passwort', 'abmelden', 'sperren', 'neuer benutzer'],

@@ -287,14 +287,24 @@ export function rechteSetzen(
     throw new RechteFehler('Du kannst dir selbst keine Rechte geben, nur nehmen.');
   const ohne = 'Mindestens ein Benutzer muss Benutzer und Rechte verwalten dürfen.';
   if (aktiveVerwalter(danach, ab).length === 0) throw new RechteFehler(ohne);
-  // nor on a later day on which rights change (days that had nobody before stay as they are)
-  const tag = wechselTage(danach)
-    .filter((t) => t > ab)
-    .find((t) => aktiveVerwalter(danach, t).length === 0 && aktiveVerwalter(stand, t).length > 0);
-  if (tag !== undefined)
-    throw new RechteFehler(`${ohne} Am ${tag.split('-').reverse().join('.')} gäbe es keinen.`);
+  const tag = tagOhneVerwalter(stand, danach, ab);
+  if (tag !== undefined) throw new RechteFehler(`${ohne} ${keinenAm(tag)}`);
   return danach;
 }
+
+/**
+ * The first day after `ab` on which `nachher` has nobody who may manage users and rights although `vorher`
+ * had somebody (rights are planned ahead; days that had nobody before stay as they are).
+ */
+export function tagOhneVerwalter(vorher: Bestand, nachher: Bestand, ab: Tag): Tag | undefined {
+  return wechselTage(nachher)
+    .filter((t) => t > ab)
+    .find((t) => aktiveVerwalter(nachher, t).length === 0 && aktiveVerwalter(vorher, t).length > 0);
+}
+
+/** The sentence that names such a day. */
+export const keinenAm = (tag: Tag): string =>
+  `Am ${tag.split('-').reverse().join('.')} gäbe es keinen.`;
 
 /** The days on which some user's rights begin or have just ended, in order. */
 function wechselTage(b: Bestand): Tag[] {

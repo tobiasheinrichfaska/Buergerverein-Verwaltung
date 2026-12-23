@@ -10,7 +10,7 @@ import { kennungNormal, kennungPruefen } from '../benutzer/regeln';
 import { aendern, objektAnlegen, type Wer } from '../modell/bestand';
 import type { Bestand, Eintrag, Tag, Wert } from '../modell/typen';
 import { darfAktion } from './aktionen';
-import { aktiveVerwalter, rechteAktiv } from './rechte';
+import { aktiveVerwalter, keinenAm, rechteAktiv, tagOhneVerwalter } from './rechte';
 import {
   STATUS_AKTIV,
   STATUS_GESPERRT,
@@ -147,7 +147,11 @@ function benutzerStatusSetzen(
     throw new VertrauenFehler('Du kannst dich nicht selbst sperren.');
   if (neu === STATUS_GESPERRT && letzterVerwalter(b, kennung, tag))
     throw new VertrauenFehler(LETZTER_VERWALTER);
-  return setzen(b, aenderungsId, benutzerObjektId(kennung), 'status', neu, wer);
+  const danach = setzen(b, aenderungsId, benutzerObjektId(kennung), 'status', neu, wer);
+  // blocking holds for planned days, too: somebody has to manage the rights then
+  const ohne = neu === STATUS_GESPERRT ? tagOhneVerwalter(b, danach, tag) : undefined;
+  if (ohne !== undefined) throw new VertrauenFehler(`${LETZTER_VERWALTER} ${keinenAm(ohne)}`);
+  return danach;
 }
 
 export function benutzerSperren(

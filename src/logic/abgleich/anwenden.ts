@@ -36,6 +36,8 @@ import {
   rechteAusText,
   rechteObjektId,
   rechteVon,
+  keinenAm,
+  tagOhneVerwalter,
 } from '../rechte/rechte';
 import { GERAET_KENNUNG, LETZTER_VERWALTER, letzterVerwalter } from '../rechte/geraeteVerwalten';
 import {
@@ -338,7 +340,36 @@ function vertrauenFehlt(
         return 'eigene Rechte können nicht erhöht werden';
     }
   }
-  return undefined;
+  return spaeterOhneVerwalter(b, teile, tag);
+}
+
+/**
+ * The checks above look at the day of applying; a block or a withdrawal must not leave a planned later day
+ * without somebody who manages users and rights, either. The whole transaction is judged at once.
+ */
+function spaeterOhneVerwalter(
+  b: Bestand,
+  teile: readonly TeilInhalt[],
+  tag: Tag,
+): string | undefined {
+  if (!rechteAktiv(b)) return undefined;
+  const objekte = new Map(b.objekte);
+  let betroffen = false;
+  for (const t of teile) {
+    if (t.typ !== 'feld') continue;
+    const o = objekte.get(t.objektId);
+    const zaehlt =
+      (o?.art === 'benutzer' && t.feld === 'status') ||
+      (o?.art === 'rechte' && t.feld === 'seiten');
+    if (!o || !zaehlt) continue;
+    objekte.set(o.id, { ...o, felder: { ...o.felder, [t.feld]: t.nachher } });
+    betroffen = true;
+  }
+  if (!betroffen) return undefined;
+  const ohne = tagOhneVerwalter(b, { ...b, objekte }, tag);
+  return ohne === undefined
+    ? undefined
+    : `Mindestens ein Benutzer muss Benutzer und Rechte verwalten dürfen. ${keinenAm(ohne)}`;
 }
 
 const KENNUNG_IST_FEST = 'die Vereinskennung steht fest und wird nicht geändert';

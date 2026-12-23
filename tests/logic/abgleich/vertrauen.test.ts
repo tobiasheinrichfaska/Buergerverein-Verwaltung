@@ -734,6 +734,39 @@ describe('Rechte beim Anwenden', () => {
     expect(weiter.ausgang.art).toBe('uebernommen');
   });
 
+  it('keeps a manager on later days: blocking and withdrawing are refused then, too', async () => {
+    const { s: s0, a } = await mitBerta();
+    const verwalter = { ...nurSeite('mitglieder'), rechteVerwalten: true };
+    const r1 = await alsVorgang(s0, a, 'anna', (x) =>
+      rechteSetzen(x, 'r3', 'anna', 'berta', verwalter, TAG, wer),
+    );
+    // anna plans to hand over: from December on only berta manages the rights
+    const r2 = await alsVorgang(r1.stand, a, 'anna', (x) =>
+      rechteSetzen(x, 'r4', 'anna', 'anna', nurSeite('mitglieder'), '2026-12-01', wer),
+    );
+    expect(r2.ausgang.art).toBe('uebernommen');
+    const b = r2.stand.bestand;
+    expect(() => benutzerSperren(b, 's1', 'anna', 'berta', TAG, wer)).toThrow(
+      'Am 01.12.2026 gäbe es keinen',
+    );
+    const feldTeil = (objektId: string, feld: string, wert: string): TeilInhalt => ({
+      typ: 'feld',
+      objektId,
+      feld,
+      vorher: b.objekte.get(objektId)?.felder[feld] ?? [],
+      nachher: [e(wert)],
+    });
+    for (const teil of [
+      feldTeil('benutzer:berta', 'status', 'gesperrt'),
+      feldTeil('rechte:berta', 'seiten', rechteAlsText(nurSeite('mitglieder'))),
+    ]) {
+      a.nr = r2.stand.geraete.get('A')?.letzteNr ?? 0;
+      const r = await annehmen(r2.stand, await vorgang(a, 'anna', [teil]));
+      expect(grundVon(r.ausgang)).toContain('01.12.2026');
+      expect(r.stand.bestand.objekte.get(teil.objektId)).toEqual(b.objekte.get(teil.objektId));
+    }
+  });
+
   it('forms of ids and keys: a device with a broken key or id is not created', async () => {
     const { s, a } = await mitBerta();
     const senden = async (teil: TeilInhalt) => {
