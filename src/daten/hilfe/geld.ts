@@ -329,7 +329,7 @@ export const SEPA: readonly Hilfethema[] = [
       'Zahlungen werden dem ältesten offenen Posten zuerst zugeordnet.',
       'Ausgetretene werden nicht automatisch gemahnt; sie stehen mit einem Hinweis in der Liste, bitte persönlich klären.',
       'Bei „Je Mitglied eine Datei“ fragt der Browser vielleicht, ob mehrere Downloads erlaubt sind.',
-      'Wer ein einziehbares SEPA-Mandat hat, wird nicht gemahnt, sondern nur mit dem Hinweis „Wird per SEPA-Lastschrift eingezogen: bitte den Einzug abwarten.“ gezeigt. Ein Mandat mit Rücklastschrift-Markierung, ein beendetes oder verfallenes Mandat zählt dabei nicht: Das Mitglied wird dann gemahnt.',
+      'Wer ein einziehbares SEPA-Mandat hat, wird nicht gemahnt, sondern nur mit dem Hinweis „Wird per SEPA-Lastschrift eingezogen: bitte den Einzug abwarten.“ gezeigt. Ein Mandat mit Rücklastschrift-Markierung, ein beendetes oder verfallenes Mandat zählt dabei nicht, ebenso keines, bei dem der Name des Kontoinhabers fehlt: Das Mitglied wird dann gemahnt.',
     ],
     verwandt: ['mahnvorlagen', 'rueckstaende'],
     stichwoerter: ['mahnung', 'erinnerung', 'mahnstufe', 'schreiben', 'brief'],

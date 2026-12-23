@@ -304,11 +304,20 @@ const mandateVon = (b: Bestand, mitgliedschaftId: string, tag: Tag): Objekt[] =>
     .filter((o) => o.art === 'mandat' && o.bezug.mitgliedschaftId === mitgliedschaftId)
     .sort((x, y) => text(y, 'datum', tag).localeCompare(text(x, 'datum', tag)));
 
+/** Who the account of a collection belongs to, and the debtor name the file would carry ('' = unusable). */
+function schuldner(b: Bestand, m: Objekt, bank: Objekt, tag: Tag) {
+  const halterId = bank.bezug.personId ?? text(m, 'zahlerPersonId', tag);
+  const zahlerId = m.felder.zahlerPersonId ? text(m, 'zahlerPersonId', tag) : halterId;
+  const halter = b.objekte.get(halterId) ?? b.objekte.get(zahlerId);
+  const name = schuldnerName(bank, halter, tag);
+  return { halter, name: sepaText(name, 70).text === '' ? '' : name };
+}
+
 /**
  * GLD-5 (owner decision 8): can the membership be collected by direct debit on the day — active, Zahlart
- * `s`, no mandate marked by a returned debit and one mandate that passes every check (not ended, not
- * expired, IBAN, reference)? Dunning asks this instead of „has any mandate“: whoever cannot be collected is
- * dunned.
+ * `s`, no mandate marked by a returned debit, one mandate that passes every check (not ended, not
+ * expired, IBAN, reference) and a debtor name for the youngest such one (the run takes it and no older one)?
+ * Dunning asks this instead of „has any mandate“: whoever cannot be collected is dunned.
  */
 export function einziehbarAm(b: Bestand, mitgliedschaftId: string, tag: Tag): boolean {
   const m = b.objekte.get(mitgliedschaftId);
@@ -325,7 +334,8 @@ export function einziehbarAm(b: Bestand, mitgliedschaftId: string, tag: Tag): bo
   const mandate = mandateVon(b, mitgliedschaftId, tag);
   if (mandate.some((x) => sperrt(x, tag))) return false;
   const k: MandatKontext = { b, tag, ausfuehrung: tag, bisher: bisherEingezogenMit(b) };
-  return mandate.some((x) => mandatPruefen(k, x).ok);
+  const gueltig = mandate.map((x) => mandatPruefen(k, x)).find((r): r is Gueltig => r.ok);
+  return gueltig !== undefined && schuldner(b, m, gueltig.bank, tag).name !== '';
 }
 
 /** The end-to-end id of an item: `BV-<number>-<YYYYMMDD>`, from the n-th note on `-<n>` (n ≥ 1). */
@@ -464,11 +474,8 @@ export function einzugAusBestand(b: Bestand, tag: Tag, opt: EinzugOptionen = {})
     }
     const mb = { ...basis, mandatId: mandat.id };
 
-    const halterId = bank.bezug.personId ?? text(m, 'zahlerPersonId', tag);
-    const zahlerId = m.felder.zahlerPersonId ? text(m, 'zahlerPersonId', tag) : halterId;
-    const halter = b.objekte.get(halterId) ?? b.objekte.get(zahlerId);
-    const name = schuldnerName(bank, halter, tag);
-    if (sepaText(name, 70).text === '') {
+    const { halter, name } = schuldner(b, m, bank, tag);
+    if (name === '') {
       const lautet = text(bank, 'lautetAuf', tag);
       aus({
         ...mb,
