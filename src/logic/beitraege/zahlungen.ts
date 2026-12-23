@@ -13,6 +13,7 @@ import {
 } from './auszugsschluessel';
 import { ZAHLUNG } from '../ansichten/mitgliedDetail';
 import { einzugsverlauf, gebuchteRuecklastschriften } from '../lastschrift/verlauf';
+import { referenzWert } from './referenz';
 import { betragParsen } from '../modell/betrag';
 import { aendern, BestandFehler, objektAnlegen, type Wer } from '../modell/bestand';
 import { istTag, wertAm } from '../modell/eintraege';
@@ -105,7 +106,7 @@ export function zahlungErfassen(
   if (!istTag(z.datum)) throw new BestandFehler('Das Datum ist kein echter Tag');
   if (!Number.isSafeInteger(z.betragCent) || z.betragCent <= 0)
     throw new BestandFehler('Der Betrag muss größer als 0 sein');
-  const e2e = z.endeZuEndeId?.trim() ?? '';
+  const e2e = referenzWert(z.endeZuEndeId ?? '');
   if (e2e.length > E2E_MAX) throw new BestandFehler('Die End-to-End-Referenz ist zu lang');
   if (z.auszug !== undefined) {
     if (!istAuszugsschluessel(z.auszug))
@@ -410,8 +411,8 @@ function betragLesen(
 /** `EREF+<id>` (or `EREF: <id>`) in a purpose text, as many banks write the end-to-end id; else ''. */
 export function erefAus(zweck: string): string {
   const m = /(?:^|[\s/])EREF\s*[+:]\s*([^\s/]+)/i.exec(zweck);
-  const id = m?.[1] ?? '';
-  return id.length <= E2E_MAX && !/^notprovided$/i.test(id) ? id : '';
+  const id = referenzWert(m?.[1] ?? '');
+  return id.length <= E2E_MAX ? id : '';
 }
 
 /**
@@ -495,7 +496,7 @@ export function kontoauszugLesen(csv: string): Kontoauszug {
       iban: zelle(r.zellen, sp.iban).replace(/\s+/g, '').toUpperCase(),
     });
     const jetzt = werte(spalten);
-    const e2e = zelle(r.zellen, spalten.e2e) || erefAus(jetzt.verwendungszweck);
+    const e2e = referenzWert(zelle(r.zellen, spalten.e2e)) || erefAus(jetzt.verwendungszweck);
     const alt = werte(frueher);
     const anders =
       alt.verwendungszweck !== jetzt.verwendungszweck ||

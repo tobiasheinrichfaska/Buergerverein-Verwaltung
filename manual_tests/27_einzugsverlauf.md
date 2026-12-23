@@ -179,6 +179,8 @@ Voraussetzung: MT-27-11 Schritt 2 (Zahlung mit Referenz gebucht) und ein erfunde
    Auch die Gutschrift aus MT-27-11 noch einmal einlesen: „Achtung: Zu dieser Lastschrift ist schon eine
    Rücklastschrift gebucht: das Geld ging zurück.“; „Als Zahlung buchen“ ist gesperrt, bis „Trotzdem noch einmal
    buchen“ angehakt ist. Dasselbe, wenn die Rücklastschrift vor der Gutschrift gebucht wurde.
-7. Ein Auszug ohne `Chrgs` (Gebühr nicht genannt).
+7. Eine Überweisung und eine Belastung, deren `<EndToEndId>` nur `NOTPROVIDED` lautet: die Überweisung buchen,
+   dann den Auszug noch einmal lesen. Die Belastung bietet keine Rücklastschrift an.
+8. Ein Auszug ohne `Chrgs` (Gebühr nicht genannt).
    Das Feld ist leer, darunter „Der Auszug nennt keine Gebühr: bitte den Betrag von der Bank eintragen.“ Es wird nie
    ein Betrag vorbelegt, den die Bank nicht genannt hat.

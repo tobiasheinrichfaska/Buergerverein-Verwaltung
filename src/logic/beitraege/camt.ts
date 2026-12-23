@@ -3,6 +3,7 @@
 // booking entry (Ntry) to the same row type the CSV reader produces, so `zahlungenZuordnen` takes the
 // rows unchanged. Names of elements are read without their namespace prefix.
 import { istTag } from '../modell/eintraege';
+import { referenzWert } from './referenz';
 import type { Auszugsfehler, Auszugszeile } from './zahlungen';
 
 /** Upper limit of the file text (characters). */
@@ -261,10 +262,6 @@ function gebuehrenLesen(k: Knoten | undefined): number | undefined {
   return summe > 0 ? summe : undefined;
 }
 
-const PLATZHALTER = new Set(['notprovided', 'nonref', 'not provided', 'n/a', 'na']);
-const referenzWert = (s: string): string =>
-  PLATZHALTER.has(s.trim().toLowerCase()) ? '' : s.trim();
-
 /** Reads a camt.053 statement into rows for `zahlungenZuordnen`. Never throws. */
 export function camtLesen(xmlText: string): CamtAuszug {
   if (xmlText.length > CAMT_MAX_ZEICHEN)
@@ -358,7 +355,7 @@ export function camtLesen(xmlText: string): CamtAuszug {
         verwendungszweck: zweck,
         name: g.name,
         iban: g.iban,
-        endToEndId: wert(kind(refs, 'EndToEndId')),
+        endToEndId: referenzWert(wert(kind(refs, 'EndToEndId'))),
         mandatsreferenz: wert(kind(refs, 'MndtId')) || (d ? wert(alle(d, 'MndtId')[0]) : ''),
         ruecklastschrift: ruecklast.length > 0,
         rueckgrund: grund ?? '',

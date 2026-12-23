@@ -421,6 +421,36 @@ describe('a returned debit', () => {
   });
 });
 
+describe('a placeholder is no end-to-end id', () => {
+  it('camt and CSV rows carry none', () => {
+    const camt = camtLesen(
+      `<?xml version="1.0"?><Document><BkToCstmrStmt><Stmt><Ntry><Amt Ccy="EUR">30.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>2026-11-28</Dt></BookgDt><NtryDtls><TxDtls><Refs><EndToEndId>NOTPROVIDED</EndToEndId></Refs></TxDtls></NtryDtls></Ntry></Stmt></BkToCstmrStmt></Document>`,
+    );
+    expect(camt.zeilen[0]?.endToEndId).toBe('');
+    const csv = kontoauszugLesen(
+      'Buchungstag;Betrag;Verwendungszweck;Kundenreferenz (End-to-End)\n28.11.2026;30,00;Beitrag;NOTPROVIDED\n28.11.2026;30,00;EREF+BV-1;NONREF\n28.11.2026;30,00;EREF+NONREF;\n',
+    );
+    expect(csv.zeilen.map((x) => x.endToEndId)).toEqual([undefined, 'BV-1', undefined]);
+  });
+
+  it('offers no return for it, even when an old payment stores it', () => {
+    const alt = zahlen(vermerkt.bestand, cent, '2026-11-28');
+    const b = aendern(
+      alt.bestand,
+      neu(),
+      alt.id,
+      'endeZuEndeId',
+      [{ wert: 'NOTPROVIDED', erfasstAm: wer.am, quelle: 'app' }],
+      wer,
+    );
+    expect(ruecklastschriftFinden(b, 'NOTPROVIDED').ok).toBe(false);
+    const zeile = { datum: '2026-12-02', betragCent: -8810, endToEndId: 'NOTPROVIDED' };
+    expect(ruecklastschriftZeile(b, zeile)).toBeUndefined();
+    const neue = zahlen(vermerkt.bestand, cent, '2026-11-28', 'NOTPROVIDED');
+    expect(neue.bestand.objekte.get(neue.id)?.felder.endeZuEndeId).toBeUndefined();
+  });
+});
+
 describe('with the sync and the exchange file', () => {
   const ctx = (geraet: string, nr: number): VorgangKontext => ({
     verein: 'v-1',

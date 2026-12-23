@@ -11,6 +11,7 @@
 //   dunned instead (`einziehbarAm`); the page „Mandate“ lifts the mark or ends the mandate.
 // Every booking it writes carries `ruecklastschriftVon` = the id, so the same return is booked once.
 import { ZAHLUNG } from '../ansichten/mitgliedDetail';
+import { referenzWert } from '../beitraege/referenz';
 import { istStorniert, zahlerVon, zahlungStornieren } from '../beitraege/zahlungen';
 import { aendern, BestandFehler, objektAnlegen, type Wer } from '../modell/bestand';
 import { istTag, wertAm } from '../modell/eintraege';
@@ -45,7 +46,8 @@ const text = (o: Objekt, feld: string): string => {
 
 /** What a return with this end-to-end id would book, or why nothing can be matched surely. */
 export function ruecklastschriftFinden(b: Bestand, endeZuEndeId: string): RuecklastschriftSuche {
-  const e2e = endeZuEndeId.trim();
+  // a placeholder is no id, also when an older payment stores it
+  const e2e = referenzWert(endeZuEndeId);
   const nein = (grund: string): RuecklastschriftSuche => ({ ok: false, grund });
   if (e2e === '')
     return nein('Die Zeile trägt keine End-to-End-Referenz: bitte von Hand prüfen und buchen.');

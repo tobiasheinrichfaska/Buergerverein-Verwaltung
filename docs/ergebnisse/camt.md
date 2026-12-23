@@ -24,6 +24,8 @@ und gibt `{ zeilen, fehler }` zurück. Eine Zeile (`CamtZeile`) erweitert `Auszu
   `Cdtr`/`CdtrAcct` (in .08 auch unter `Pty/Nm`).
 - Mehrere `TxDtls` in einem `Ntry` ergeben je eine Zeile mit dem Einzelbetrag (`AmtDtls/TxAmt/Amt`); mit nur
   einem `TxDtls` zählt der Betrag des `Ntry`. Alle `Ustrd` einer Zeile werden mit Leerzeichen verbunden.
+- Platzhalter (`NOTPROVIDED`, `NONREF` …) zählen als leer, bei der Bankreferenz wie bei der End-to-End-Referenz
+  (`beitraege/referenz.ts`, auch für die CSV-Spalte und `EREF+`).
 - Rücklastschrift: sobald `RtrInf` vorhanden ist, ist `ruecklastschrift` true; `rueckgrund` = `Rsn/Cd` oder `Rsn/Prtry`.
   Der Leser bucht und zuordnet nichts; die Zuordnung behandelt Rückläufer noch nicht gesondert (offen).
 - Fehler haben die Zeile des `Ntry` (bzw. der XML-Stelle); fehlerhafte Einträge werden übersprungen, die übrigen gelesen.
