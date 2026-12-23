@@ -61,6 +61,16 @@ export function inKraftAm(o: Objekt, tag: Tag): boolean {
   return f === undefined || wertAm(f, tag) === true;
 }
 
+/** Has the fee type / assignment been ended before the day (last day in force passed)? */
+export function beendetAm(o: Objekt, tag: Tag): boolean {
+  return (
+    !inKraftAm(o, tag) &&
+    (o.felder.gueltig ?? []).some(
+      (e) => e.wert === true && e.gueltigBis !== undefined && e.gueltigBis < tag,
+    )
+  );
+}
+
 /** The day after (a real day `JJJJ-MM-TT`). */
 function folgetag(t: Tag): Tag {
   const d = new Date(`${t}T00:00:00Z`);

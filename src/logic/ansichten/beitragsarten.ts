@@ -2,7 +2,7 @@
 // assignments in force and the yearly sum (Soll) of those assignments. Amounts are euro (see
 // `modell/beitraege.ts`); sums are exact (cents).
 import { eintrittAm } from '../modell/mitglied';
-import { geplantesEnde, inCent, inKraftAm, SATZ_FELD } from '../modell/beitraege';
+import { beendetAm, geplantesEnde, inCent, inKraftAm, SATZ_FELD } from '../modell/beitraege';
 import { wertAm } from '../modell/eintraege';
 import type { Bestand, Objekt, Quelle, Tag } from '../modell/typen';
 
@@ -93,7 +93,10 @@ export function beitragsarten(b: Bestand, tag: Tag): Beitragsarten {
   const zuordnungen = zaehlendeZuordnungen(b, tag);
   const zeilen = arten.map((a): BeitragsartZeile => {
     const satz = zahl(wertAm(a.felder[SATZ_FELD], tag));
-    const eigene = zuordnungen.filter((z) => z.bezug.beitragsartId === a.id);
+    // an ended fee type is not charged any more, so its assignments add nothing
+    const eigene = beendetAm(a, tag)
+      ? []
+      : zuordnungen.filter((z) => z.bezug.beitragsartId === a.id);
     const verlauf = [...(a.felder[SATZ_FELD] ?? [])]
       .map((e): Satzzeile => ({
         betrag: zahl(e.wert),

@@ -18,7 +18,7 @@
 // a reversal has art `stornoSoll`, the same marker plus `storniertId` (the booking it cancels) and the
 // date of the original, so the balance of any day stays right.
 import { mitgliedschaftAktivAm, satzAm, zaehlendeZuordnungen } from '../ansichten/beitragsarten';
-import { inCent } from '../modell/beitraege';
+import { beendetAm, inCent } from '../modell/beitraege';
 import { aendern, BestandFehler, objektAnlegen, type Wer } from '../modell/bestand';
 import { istTag, wertAm } from '../modell/eintraege';
 import type { Kennungen } from '../modell/familie';
@@ -300,6 +300,14 @@ export function laufVorschau(b: Bestand, e: LaufEinstellung): LaufVorschau {
       const kennung = text(z, 'zahlweise', faellig).trim().toLowerCase();
       const zw = ZAHLWEISEN[kennung];
       const code = String(art?.bezug.code ?? '');
+      // an ended fee type is not charged, whatever the assignment says
+      if (art && satz !== null && beendetAm(art, faellig)) {
+        if (inCent(satz) > 0 && (!zw || zw.monate.includes(monat)))
+          meldung(
+            `Beitragsart ${code} ist am Fälligkeitstag beendet: nicht berechnet, bitte Zuordnung prüfen`,
+          );
+        continue;
+      }
       // the assignment counts this month: some instalment must cover it (checked after the loop)
       if (zw && satz !== null && inCent(satz) > 0) {
         const k = deckungsSchluessel(
