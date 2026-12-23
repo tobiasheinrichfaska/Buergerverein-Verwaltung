@@ -15,6 +15,10 @@ vorhandene Nummer + 1; hat der Verein Nummern mit führenden Nullen, dasselbe Fo
 vergeben“. 4. Das Mitglied zeigt Anschrift und E-Mail; „Verlauf“ nennt jede Eintragung; bis zum Eintrittstag
 ist es in der Liste nur mit „Ehemalige“ sichtbar.
 
+5. Mit einem Eintritt im März des Folgejahres anlegen, „Beitrag zuordnen“ (jährlich), dann die Vorschau des
+   Beitragslaufs für dieses Folgejahr und die Seite „Einzug“. **Erwartet:** Vor dem Eintrittstag wird nichts berechnet
+   (der Januar liegt vor dem Eintritt), und die fehlende Zahlart dieses Mitglieds sperrt den Einzug nicht.
+
 ## MT-10-02: Austritt erfassen und zurücknehmen
 
 1. Ein Einzelmitglied öffnen, im Abschnitt „Austritt“ „Austritt erfassen …“: Kündigung, Austrittsdatum, Grund,

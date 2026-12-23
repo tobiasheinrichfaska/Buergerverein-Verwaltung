@@ -4,7 +4,7 @@
 // and after; nothing is ever removed — a withdrawn leaving is a correcting entry.
 import { endenAm, eintragErsetzen, neuerWertAb } from './bearbeiten';
 import { aendern, BestandFehler, objektAnlegen, type Wer } from './bestand';
-import { istTag, wertAm } from './eintraege';
+import { eintragAm, istTag, wertAm } from './eintraege';
 import type { Kennungen } from './familie';
 import { tagPlus } from './tage';
 import type { Bestand, Eintrag, Objekt, Tag, Wert } from './typen';
@@ -279,6 +279,18 @@ const teilnahmen = (b: Bestand, mitgliedschaftId: string) =>
   [...b.objekte.values()].filter(
     (o) => o.art === 'teilnahme' && o.bezug.mitgliedschaftId === mitgliedschaftId,
   );
+
+/**
+ * The entry day of a membership as seen on `tag`, '' when unknown. The app stores it as valid from the
+ * entry day itself, so before that day no entry applies: the earliest one then tells the (future) day.
+ */
+export function eintrittAm(m: Objekt, tag: Tag): string {
+  const feld = m.felder.eintritt ?? [];
+  const fruehester = [...feld].sort((x, y) =>
+    (x.gueltigAb ?? '').localeCompare(y.gueltigAb ?? ''),
+  )[0];
+  return String((eintragAm(feld, tag) ?? fruehester)?.wert ?? '');
+}
 
 /** Does the person's participation continue in another membership from that day (split off, moved)? */
 const gehtWeiter = (b: Bestand, t: Objekt, ab: Tag) =>

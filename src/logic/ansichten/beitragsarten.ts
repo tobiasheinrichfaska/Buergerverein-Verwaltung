@@ -1,6 +1,7 @@
 // View for „Beiträge › Beitragsarten“: per fee type code, name, rate on a day, rate history, number of
 // assignments in force and the yearly sum (Soll) of those assignments. Amounts are euro (see
 // `modell/beitraege.ts`); sums are exact (cents).
+import { eintrittAm } from '../modell/mitglied';
 import { geplantesEnde, inCent, inKraftAm, SATZ_FELD } from '../modell/beitraege';
 import { wertAm } from '../modell/eintraege';
 import type { Bestand, Objekt, Quelle, Tag } from '../modell/typen';
@@ -48,11 +49,11 @@ export function mitgliedschaftAktivAm(b: Bestand, id: string, tag: Tag): boolean
     const w = m ? wertAm(m.felder[feld], tag) : null;
     return w === null ? '' : String(w);
   };
+  if (m === undefined || m.art !== 'mitgliedschaft') return false;
+  const eintritt = eintrittAm(m, tag);
   return (
-    m !== undefined &&
-    m.art === 'mitgliedschaft' &&
     text('geloescht') === '' &&
-    (text('eintritt') === '' || text('eintritt') <= tag) &&
+    (eintritt === '' || eintritt <= tag) &&
     (text('austritt') === '' || text('austritt') >= tag)
   );
 }

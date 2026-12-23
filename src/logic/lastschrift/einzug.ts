@@ -29,6 +29,7 @@
 //   that carries it is matched to exactly this item (`verlauf.ts`, `ruecklastschrift.ts`).
 // - Debtor name (GLD-12, decision 10): an account in the name of someone else or of the partner carries
 //   the holder entered at the bank account (required); a joint account the entered holder, else the person.
+import { eintrittAm } from '../modell/mitglied';
 import { saldoCent } from '../ansichten/mitgliedDetail';
 import { istTag, wertAm } from '../modell/eintraege';
 import type { Bestand, Objekt, Tag } from '../modell/typen';
@@ -312,7 +313,7 @@ const mandateVon = (b: Bestand, mitgliedschaftId: string, tag: Tag): Objekt[] =>
 export function einziehbarAm(b: Bestand, mitgliedschaftId: string, tag: Tag): boolean {
   const m = b.objekte.get(mitgliedschaftId);
   if (!m || m.art !== 'mitgliedschaft') return false;
-  const eintritt = text(m, 'eintritt', tag);
+  const eintritt = eintrittAm(m, tag);
   const austritt = text(m, 'austritt', tag);
   if (
     text(m, 'geloescht', tag) !== '' ||
@@ -375,7 +376,7 @@ export function einzugAusBestand(b: Bestand, tag: Tag, opt: EinzugOptionen = {})
     const nummer = text(m, 'mitgliedsnummer', tag);
     const mandate = mandateVon(b, m.id, tag);
     const zahlart = text(m, 'zahlart', tag).trim();
-    const eintritt = text(m, 'eintritt', tag);
+    const eintritt = eintrittAm(m, tag);
     const austritt = text(m, 'austritt', tag);
     const aktiv = !(
       text(m, 'geloescht', tag) !== '' ||
