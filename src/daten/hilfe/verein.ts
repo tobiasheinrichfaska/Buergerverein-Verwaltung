@@ -163,7 +163,7 @@ export const VEREIN: readonly Hilfethema[] = [
       {
         titel: 'Nach Ablauf der Frist anonymisieren',
         schritte: [
-          'Unter „Löschkandidaten“ stehen alle, deren Austritt länger zurückliegt als die Frist.',
+          'Unter „Löschkandidaten“ stehen alle, deren Austritt länger zurückliegt als die Frist. Wer noch für eine laufende Mitgliedschaft bezahlt, fehlt dort: erst muss dort ein neuer Zahler eingetragen sein.',
           '„Anonymisieren …“ wählen und mit „Ja, anonymisieren“ bestätigen. Name, Anschrift, Kontakte und Bankdaten werden geleert.',
         ],
       },

@@ -96,8 +96,30 @@ function endeDerTeilnahme(b: Bestand, teilnahme: Objekt, tag: Tag): Tag | undefi
 const istAnonymisiert = (p: Objekt) => (p.felder[FELD_ANONYMISIERT] ?? []).length > 0;
 
 /**
+ * The running memberships (not left, not deleted on `tag`) a person pays for, today or from a later day,
+ * with their numbers. Such a person is still needed for collections and letters.
+ */
+function zahltNoch(b: Bestand, personId: string, tag: Tag): string[] {
+  const aus: string[] = [];
+  for (const m of b.objekte.values()) {
+    if (m.art !== 'mitgliedschaft') continue;
+    const zahler = m.felder.zahlerPersonId ?? [];
+    const zahlt =
+      t(wertAm(zahler, tag)) === personId ||
+      zahler.some((e) => (e.gueltigAb ?? '') > tag && e.wert === personId);
+    if (!zahlt) continue;
+    const austritt = t(wertAm(m.felder.austritt ?? [], tag));
+    if (istTag(austritt) && austritt < tag) continue;
+    if (geloeschtUebernommenAm(m, tag) !== undefined) continue;
+    aus.push(t(wertAm(m.felder.mitgliedsnummer, tag)) || '(ohne Nummer)');
+  }
+  return aus;
+}
+
+/**
  * People who left more than `fristJahre` years before `tag` (every membership of theirs has ended and the
- * latest end + the period lies before `tag`). Not already anonymised. Sorted by name.
+ * latest end + the period lies before `tag`). Not already anonymised, and not the payer of a running
+ * membership. Sorted by name.
  */
 export function loeschkandidaten(
   b: Bestand,
@@ -120,6 +142,7 @@ export function loeschkandidaten(
     const p = b.objekte.get(personId);
     if (p?.art !== 'person' || istAnonymisiert(p)) continue;
     if (liste.some((x) => x === undefined)) continue;
+    if (zahltNoch(b, personId, tag).length > 0) continue;
     const letzter = (liste as Tag[]).sort().at(-1) as Tag;
     if (tagPlusJahre(letzter, fristJahre) >= tag) continue;
     const name = [t(wertAm(p.felder.vorname, tag)), t(wertAm(p.felder.nachname, tag))]
@@ -213,6 +236,11 @@ export function personAnonymisieren(
   if (istAnonymisiert(p)) throw new BestandFehler('Die Person ist schon anonymisiert');
   if (mitgliederliste(b, tag).some((z) => z.personId === personId && z.aktiv))
     throw new BestandFehler('Die Person ist noch Mitglied');
+  const zahltFuer = zahltNoch(b, personId, tag);
+  if (zahltFuer.length > 0)
+    throw new BestandFehler(
+      `Die Person ist noch Zahler der Mitgliedschaft Nr. ${zahltFuer.join(', ')}; erst einen neuen Zahler eintragen.`,
+    );
 
   let r = b;
   let n = 0;
