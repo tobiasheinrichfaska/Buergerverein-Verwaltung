@@ -479,6 +479,50 @@ describe('a family leaving before an end that was planned already', () => {
   });
 });
 
+describe('a family leaving with a head change planned after it', () => {
+  const partner = mitgliederliste(bestand, tag).find((z) => z.rolle === 'partner' && z.aktiv);
+  if (!partner) throw new Error('no active partner');
+  const mid = partner.mitgliedschaftId;
+  const k = zaehler();
+  const geplant = hauptmitgliedWechseln(
+    bestand,
+    k,
+    mid,
+    partner.personId,
+    '2027-01-01',
+    wer,
+  ).bestand;
+  const haupt = (b: Bestand, t: string) =>
+    mitgliederliste(b, t)
+      .filter((z) => z.mitgliedschaftId === mid && z.rolle === 'haupt')
+      .map((z) => z.personId);
+  const zahler = (b: Bestand, t: string) => wertAm(b.objekte.get(mid)?.felder.zahlerPersonId, t);
+  const passt = (b: Bestand, t: string) => {
+    expect(haupt(b, t)).toEqual(haupt(geplant, t));
+    expect(haupt(b, t)).toEqual([zahler(b, t)]);
+  };
+
+  it('has that head change again after the leaving was taken back', () => {
+    const a = austrittErfassen(geplant, k, mid, { austritt: '2026-12-31' }, wer);
+    const b = austrittZuruecknehmen(a, k, mid, wer);
+    for (const t of ['2026-12-31', '2027-01-01', '2030-01-01']) passt(b, t);
+    expect(haupt(b, '2027-01-01')).toEqual([partner.personId]);
+  });
+
+  it('has that head change again up to a later leaving day, also over several changes', () => {
+    let b = austrittErfassen(geplant, k, mid, { austritt: '2026-12-31' }, wer);
+    b = austrittErfassen(b, k, mid, { austritt: '2027-06-30' }, wer);
+    for (const t of ['2026-12-31', '2027-01-01', '2027-06-30']) passt(b, t);
+    expect(haupt(b, '2027-07-01')).toEqual([]);
+    // to an earlier day, before the change, and back again
+    b = austrittErfassen(b, k, mid, { austritt: '2026-11-30' }, wer);
+    b = austrittErfassen(b, k, mid, { austritt: '2027-09-30' }, wer);
+    for (const t of ['2026-12-31', '2027-01-01', '2027-09-30']) passt(b, t);
+    b = austrittZuruecknehmen(b, k, mid, wer);
+    for (const t of ['2026-12-31', '2027-01-01', '2030-01-01']) passt(b, t);
+  });
+});
+
 describe('a role that starts after the day something ends', () => {
   const partner = mitgliederliste(bestand, tag).find((z) => z.rolle === 'partner' && z.aktiv);
   if (!partner) throw new Error('no active partner');

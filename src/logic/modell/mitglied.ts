@@ -4,7 +4,7 @@
 // and after; nothing is ever removed — a withdrawn leaving is a correcting entry.
 import { endenAm, eintragErsetzen, neuerWertAb } from './bearbeiten';
 import { aendern, BestandFehler, objektAnlegen, type Wer } from './bestand';
-import { eintragAm, istTag, wertAm } from './eintraege';
+import { eintragAm, gleich, istTag, wertAm } from './eintraege';
 import type { Kennungen } from './familie';
 import { tagPlus } from './tage';
 import type { Bestand, Eintrag, Feld, Objekt, Tag, Wert } from './typen';
@@ -369,14 +369,15 @@ const letzterTag = (rolle: Feld): Tag | undefined =>
  * Did the leaving on `tag` end the participation, and not a removal of its own noted for the same day?
  * `undefined` when not. Told by the log: when the participation came to end that day, the membership's
  * leaving day was `tag` already. Without a recorded change of the leaving day (it came with the data) the
- * leaving counts. `davor` is the role list as it was before the leaving shortened it, when the log has it.
+ * leaving counts. `davor` is the role list as it was before the leaving shortened it, when the log has it;
+ * `seitherGeaendert` says that the role was changed after that (a head change, an earlier entry day).
  */
 function austrittsEnde(
   b: Bestand,
   m: Objekt,
   t: Objekt,
   tag: Tag,
-): { readonly davor?: Feld } | undefined {
+): { readonly davor?: Feld; readonly seitherGeaendert?: boolean } | undefined {
   if (!endetAm(t.felder.rolle ?? [], tag)) return undefined;
   // the leaving day field as the log goes along, starting with what it was before its first change
   const erste = b.protokoll.find(
@@ -393,6 +394,7 @@ function austrittsEnde(
   );
   const mitgebracht = endetAm(erstRolle?.vorher ?? t.felder.rolle ?? [], String(austritt()));
   let davor: Feld | undefined;
+  let seitherGeaendert = false;
   for (const a of b.protokoll) {
     if (a.status !== 'angewendet') continue;
     if (a.objektId === m.id && a.feld === 'austritt') [feld, am] = [a.nachher, a.erfasstAm];
@@ -401,24 +403,32 @@ function austrittsEnde(
       const dann = String(austritt() ?? '');
       // not ended by the leaving day of that moment: whatever was before no longer matters
       if (!endetAm(a.nachher, dann)) davor = undefined;
-      else if (offenNach(a.vorher, dann)) davor ??= a.vorher;
+      else if (endetAm(a.vorher, dann)) seitherGeaendert = true;
+      else if (davor === undefined && offenNach(a.vorher, dann))
+        [davor, seitherGeaendert] = [a.vorher, false];
     }
   }
   if (!durch) return undefined;
-  return davor && !mitgebracht ? { davor } : {};
+  return davor && !mitgebracht ? { davor, seitherGeaendert } : {};
 }
 
 /**
  * The role list of a participation the leaving on `alt` ended, once it ends with `neu` instead (no `neu`:
- * the leaving is taken back). An end planned before the leaving was recorded stays the latest one.
+ * the leaving is taken back). Unchanged since the leaving, it is the list from before again (planned
+ * entries included), cut at `neu`; else only the end moves. An end planned before the leaving was
+ * recorded stays the latest one either way.
  */
 function ohneAustritt(
   rolle: Feld,
-  ende: { readonly davor?: Feld },
+  ende: { readonly davor?: Feld; readonly seitherGeaendert?: boolean },
   alt: Tag,
   neu: Tag | undefined,
   wer: Wer,
 ): Feld {
+  if (ende.davor && !ende.seitherGeaendert)
+    return neu !== undefined && offenNach(ende.davor, neu)
+      ? endenAm(ende.davor, neu, wer)
+      : ende.davor;
   const geplant = ende.davor ? letzterTag(ende.davor) : undefined;
   const bis = geplant !== undefined && (neu === undefined || geplant < neu) ? geplant : neu;
   let r = rolle;
@@ -476,7 +486,8 @@ export function austrittErfassen(
         if (!ende) continue;
         rolle = ohneAustritt(rolle, ende, alt, p.austritt, wer);
       } else continue;
-      r = aendern(r, `mit-${neu()}`, t.id, 'rolle', rolle, wer);
+      if (!gleich(rolle, t.felder.rolle ?? []))
+        r = aendern(r, `mit-${neu()}`, t.id, 'rolle', rolle, wer);
     }
   }
   return r;

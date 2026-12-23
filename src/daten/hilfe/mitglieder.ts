@@ -152,7 +152,7 @@ export const MITGLIEDER: readonly Hilfethema[] = [
         titel: 'Ändern oder zurücknehmen',
         schritte: [
           '„Austritt ändern …“ ändert den Tag; bei einer Familie gehen die Teilnehmer auf den neuen Tag mit.',
-          '„Austritt zurücknehmen“ macht den Austritt ungeschehen.',
+          '„Austritt zurücknehmen“ macht den Austritt ungeschehen. Auch ein vorher für später vorgemerkter Wechsel des Hauptmitglieds gilt dann wieder, ebenso beim Ändern auf einen späteren Tag.',
           'Wer für sich aus der Familie entfernt wurde, auch zum selben Tag, bleibt bei beidem entfernt.',
           'War jemand schon vor dem Austritt zu einem späteren Tag entfernt oder abgetrennt, gilt dieser Tag danach wieder: Die Person bleibt höchstens bis dahin in der Familie.',
         ],

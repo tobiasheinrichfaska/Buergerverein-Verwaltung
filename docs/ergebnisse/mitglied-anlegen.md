@@ -24,7 +24,8 @@ entfällt.
   beendet den alten Eintrag am Vortag des Erfassungstags. Die Rücknahme schreibt einen leeren Wert ab heute;
   Kündigungsdatum und -grund bleiben stehen (über „Ändern / Verlauf“ änderbar).
 - Familien-Rücknahme öffnet die Teilnahmen wieder, die der Austritt beendet hat (laut Protokoll), höchstens bis zu
-  einem Ende, das schon vorher vorgemerkt war. Wer für sich entfernt wurde, auch zum selben Tag, bleibt entfernt.
+  einem Ende, das schon vorher vorgemerkt war. Wurde die Rolle seit dem Austritt nicht geändert, gilt wieder die
+  Liste von vorher, mit vorgemerkten Einträgen (Wechsel des Hauptmitglieds). Wer für sich entfernt wurde, auch zum selben Tag, bleibt entfernt.
   Kam der Austritt ohne Protokoll mit den Daten, werden alle am Austrittstag beendeten Teilnahmen wieder geöffnet.
 - Der Austritt gilt nur für die ganze Mitgliedschaft; der Austritt einzelner Angehöriger läuft über „Familie“.
 - Neue Mitglieder haben keine `spgMitgliedId`; die Mitgliederliste findet die Anschrift jetzt auch über die

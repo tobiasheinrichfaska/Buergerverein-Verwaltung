@@ -40,6 +40,9 @@ offen, die Teilnehmer sind wieder dabei; der alte Eintrag bleibt in „Ändern /
    danach den Austritt der Familie zum 30.11. erfassen und zurücknehmen. **Erwartet:** Der Angehörige gehört bis 31.12.
    zur Familie und ab 01.01. nur zur eigenen Mitgliedschaft, er steht nirgends doppelt. Dasselbe, wenn der Austritt
    statt dessen auf den 31.03. des Folgejahres geändert wird.
+7. Bei einer Familie „Hauptmitglied wechseln …“ zum 01.01. des Folgejahres ausführen, danach den Austritt der Familie
+   zum 31.12. erfassen und zurücknehmen. **Erwartet:** Ab 01.01. ist wieder das neue Hauptmitglied eingetragen, Zahler
+   und Hauptmitglied sind dieselbe Person.
 
 ## MT-10-03: Leere Felder und fehlende Anschrift/Kontakte
 
