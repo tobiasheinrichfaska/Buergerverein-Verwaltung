@@ -12,7 +12,8 @@ Daten). Die vier Seiten müssen dafür im Rad eingehängt sein (siehe `docs/erge
 
 **Erwartet:** Die Felder Name, Straße, PLZ, Ort, E-Mail, Gläubiger-ID, IBAN, BIC und Kennung der
 Mandatsreferenz sind mit den Werten des Beispielvereins gefüllt; USt-IdNr., Steuernummer und
-Registernummer sind leer. Zu `DE12345` erscheint der Hinweis „Die USt-IdNr. hat in Deutschland die Form
+Registernummer sind leer; eine „vereinskennung“ oder „dokumentarten“ wird nicht gezeigt (auch nach der
+Server-Gründung nicht). Zu `DE12345` erscheint der Hinweis „Die USt-IdNr. hat in Deutschland die Form
 DE und neun Ziffern …“, der das Speichern nicht sperrt. Nach dem Speichern zeigt das Feld `DE123456789`;
 „Ändern / Verlauf“ zeigt den Eintrag mit „gilt ab“ heute, Erfasser und „App“.
 

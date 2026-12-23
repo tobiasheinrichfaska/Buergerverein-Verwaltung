@@ -43,6 +43,23 @@ describe('club data', () => {
     );
   });
 
+  it('internal fields of the club object are not offered for editing', () => {
+    const { bestand: b, id } = vereinSicherstellen(bestand);
+    const wert = [{ wert: 'x', erfasstAm: wer.am, quelle: 'app' as const }];
+    const mit = aendern(
+      aendern(b, 'i1', id, 'vereinskennung', wert, wer),
+      'i2',
+      id,
+      'dokumentarten',
+      wert,
+      wer,
+    );
+    const felder = vereinsfelderZeigen(vereinObjekt(mit)).map((f) => f.feld);
+    expect(felder).not.toContain('vereinskennung');
+    expect(felder).not.toContain('dokumentarten');
+    expect(felder).toContain('name');
+  });
+
   it('a stock without a club object gets one, once', () => {
     expect(vereinObjekt(LEERER_BESTAND)).toBeUndefined();
     const a = vereinSicherstellen(LEERER_BESTAND);

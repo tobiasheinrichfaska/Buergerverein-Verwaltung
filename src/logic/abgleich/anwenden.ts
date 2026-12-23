@@ -285,6 +285,8 @@ function vertrauenFehlt(
   if (schluessel !== undefined) return schluessel;
   for (const t of teile) {
     if (t.typ === 'verlauf' || t.typ === 'schwaerzen') continue;
+    // every transaction names the club by this field: a change would get all later ones rejected
+    if (istKennungsFeld(t)) return KENNUNG_IST_FEST;
     if (t.typ === 'anlegen') {
       if (t.objektart === 'geraet') {
         const kennung = t.objektId.slice('geraet:'.length);
@@ -338,6 +340,11 @@ function vertrauenFehlt(
   }
   return undefined;
 }
+
+const KENNUNG_IST_FEST = 'die Vereinskennung steht fest und wird nicht geändert';
+
+const istKennungsFeld = (t: { readonly objektId?: string; readonly feld?: string }): boolean =>
+  t.objektId === VEREIN_OBJEKT && t.feld === KENNUNG_FELD;
 
 /** The genesis (§ 3.4): once, by the first device; defines the club's id, the first user and the first device. */
 /** Why a genesis cannot apply to this stock at all (the club exists); `undefined` = the stock is empty enough. */
@@ -828,6 +835,7 @@ function entscheiden(
   }
 
   const t = teile[0];
+  if (istKennungsFeld(vorschlag)) return nein(s, KENNUNG_IST_FEST);
   if (
     teile.length !== 1 ||
     t?.typ !== 'feld' ||

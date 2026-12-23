@@ -22,7 +22,12 @@ import {
 import { seiteVon } from '../../../src/logic/abgleich/seiten';
 import { base64url } from '../../../src/logic/echtheit/base64url';
 import { SIGNATUR_ALGO } from '../../../src/logic/echtheit/geraetecode';
-import { aendern, objektAnlegen, type Wer } from '../../../src/logic/modell/bestand';
+import {
+  aendern,
+  objektAnlegen,
+  vorschlagEinreichen,
+  type Wer,
+} from '../../../src/logic/modell/bestand';
 import { OBJEKTARTEN, istObjektart } from '../../../src/logic/modell/objektarten';
 import { wertAm } from '../../../src/logic/modell/eintraege';
 import { LEERER_BESTAND, type Bestand, type Eintrag } from '../../../src/logic/modell/typen';
@@ -100,6 +105,7 @@ async function vorgang(
   teile: readonly TeilInhalt[],
   art: VorgangArt = 'aendern',
   verein = VEREIN,
+  bezugVorschlag?: string,
 ): Promise<Vorgang> {
   g.nr++;
   const v = await vorgangErzeugen(
@@ -115,6 +121,7 @@ async function vorgang(
       atomar: true,
       geraetezeit: AM,
       teile,
+      ...(bezugVorschlag !== undefined ? { bezugVorschlag } : {}),
     },
     fest,
   );
@@ -685,6 +692,46 @@ describe('Rechte beim Anwenden', () => {
     const r = await annehmen(aufgebaut.stand, await vorgang(eigene, 'berta', [teil]));
     expect(grundVon(r.ausgang)).toContain('eigene Rechte');
     expect(wertAm(r.stand.bestand.objekte.get('rechte:berta')?.felder.seiten, TAG)).not.toBe(mehr);
+  });
+
+  it('the club id is fixed: neither changed nor confirmed as a proposal, later changes go through', async () => {
+    const { s, a } = await mitBerta();
+    const andere = await alsVorgang(s, a, 'anna', (x) =>
+      aendern(x, 'k1', 'verein', 'vereinskennung', [e('andere')], wer),
+    );
+    expect(grundVon(andere.ausgang)).toContain('Vereinskennung');
+    expect(vereinskennung(andere.stand.bestand)).toBe(VEREIN);
+    // a proposal on the field (left over in a stock) cannot be confirmed either
+    const vorher = s.bestand.objekte.get('verein')?.felder.vereinskennung ?? [];
+    const mitVorschlag = {
+      ...andere.stand,
+      bestand: vorschlagEinreichen(
+        andere.stand.bestand,
+        'vs1',
+        'verein',
+        'vereinskennung',
+        vorher,
+        [e('andere')],
+        wer,
+      ),
+    };
+    const teil: TeilInhalt = {
+      typ: 'feld',
+      objektId: 'verein',
+      feld: 'vereinskennung',
+      vorher,
+      nachher: [e('andere')],
+    };
+    const bestaetigt = await annehmen(
+      mitVorschlag,
+      await vorgang(a, 'anna', [teil], 'entscheidung', VEREIN, 'vs1'),
+    );
+    expect(grundVon(bestaetigt.ausgang)).toContain('Vereinskennung');
+    expect(vereinskennung(bestaetigt.stand.bestand)).toBe(VEREIN);
+    const weiter = await alsVorgang(bestaetigt.stand, a, 'anna', (x) =>
+      aendern(x, 'n1', 'p1', 'nachname', [e('Y')], wer),
+    );
+    expect(weiter.ausgang.art).toBe('uebernommen');
   });
 
   it('forms of ids and keys: a device with a broken key or id is not created', async () => {
