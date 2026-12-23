@@ -673,7 +673,9 @@ function KontoauszugEinlesen({ b, tag }: { b: Bestand; tag: string }) {
                   )}
                   {!z.bereitsGebucht && z.schonGebucht && (
                     <div style={{ fontSize: 13, color: '#9a6700' }}>
-                      Achtung: eine gleiche Zahlung (Mitgliedschaft, Tag, Betrag) ist schon gebucht.
+                      Achtung:{' '}
+                      {z.schonText ??
+                        'eine gleiche Zahlung (Mitgliedschaft, Tag, Betrag) ist schon gebucht.'}
                       <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                         <input
                           type="checkbox"

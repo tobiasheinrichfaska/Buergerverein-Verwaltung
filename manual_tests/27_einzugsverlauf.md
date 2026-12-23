@@ -176,6 +176,9 @@ Voraussetzung: MT-27-11 Schritt 2 (Zahlung mit Referenz gebucht) und ein erfunde
    Das Mitglied wird gemahnt (Kästchen), nicht mit „bitte den Einzug abwarten“ übergangen.
 6. Den Auszug noch einmal einlesen.
    Die Zeile sagt „Diese Rücklastschrift ist schon gebucht.“ und bietet keinen Knopf.
+   Auch die Gutschrift aus MT-27-11 noch einmal einlesen: „Achtung: Zu dieser Lastschrift ist schon eine
+   Rücklastschrift gebucht: das Geld ging zurück.“; „Als Zahlung buchen“ ist gesperrt, bis „Trotzdem noch einmal
+   buchen“ angehakt ist. Dasselbe, wenn die Rücklastschrift vor der Gutschrift gebucht wurde.
 7. Ein Auszug ohne `Chrgs` (Gebühr nicht genannt).
    Das Feld ist leer, darunter „Der Auszug nennt keine Gebühr: bitte den Betrag von der Bank eintragen.“ Es wird nie
    ein Betrag vorbelegt, den die Bank nicht genannt hat.

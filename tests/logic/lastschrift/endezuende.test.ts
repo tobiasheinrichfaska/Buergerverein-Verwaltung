@@ -281,7 +281,11 @@ describe('the bank statement', () => {
 
   it('a return flagged as reversal (DBIT, RvslInd) is a return, not an incoming payment', () => {
     const a = camtLesen(
-      `<?xml version="1.0"?><Document><BkToCstmrStmt><Stmt>${eintrag('DBIT', euro(cent), e2eA).replace(
+      `<?xml version="1.0"?><Document><BkToCstmrStmt><Stmt>${eintrag(
+        'DBIT',
+        euro(cent),
+        e2eA,
+      ).replace(
         '</CdtDbtInd>',
         '</CdtDbtInd><RvslInd>true</RvslInd>',
       )}</Stmt></BkToCstmrStmt></Document>`,
@@ -345,6 +349,32 @@ describe('a returned debit', () => {
     const r = ruecklastschriftBuchen(bezahlt.bestand, neu, rueck, wer);
     expect(() => ruecklastschriftBuchen(r.bestand, neu, rueck, wer)).toThrow(BestandFehler);
     expect(ruecklastschriftFinden(r.bestand, e2eA).ok).toBe(false);
+  });
+
+  it('afterwards the credit row of the same collection needs „trotzdem“, in both orders', () => {
+    const gutschrift = {
+      zeilen: [
+        {
+          zeile: 2,
+          datum: '2026-11-28',
+          betragCent: cent,
+          verwendungszweck: 'Beitrag',
+          name: '',
+          iban: '',
+          endToEndId: e2eA,
+        },
+      ],
+      fehler: [],
+    };
+    const zu = (b: Bestand) => zahlungenZuordnen(b, gutschrift, '2026-12-15')[0];
+    expect(zu(vermerkt.bestand)?.schonGebucht).toBe(false);
+    // return booked first (statement read newest first), and payment then return
+    for (const b of [vermerkt.bestand, bezahlt.bestand]) {
+      const r = ruecklastschriftBuchen(b, neu, rueck, wer);
+      expect(zu(r.bestand)?.schonGebucht).toBe(true);
+      expect(zu(r.bestand)?.schonText).toMatch(/Rücklastschrift gebucht/);
+      expect(zu(r.bestand)?.bereitsGebucht).toBeUndefined();
+    }
   });
 
   it('without the payment booked yet it ends the item and marks the mandate, nothing to reverse', () => {

@@ -12,7 +12,7 @@ import {
   istAuszugsschluessel,
 } from './auszugsschluessel';
 import { ZAHLUNG } from '../ansichten/mitgliedDetail';
-import { einzugsverlauf } from '../lastschrift/verlauf';
+import { einzugsverlauf, gebuchteRuecklastschriften } from '../lastschrift/verlauf';
 import { betragParsen } from '../modell/betrag';
 import { aendern, BestandFehler, objektAnlegen, type Wer } from '../modell/bestand';
 import { istTag, wertAm } from '../modell/eintraege';
@@ -538,8 +538,13 @@ export interface Zuordnung {
   readonly sicherheit: Sicherheit;
   /** Why there is no proposal (money going out), or a warning. */
   readonly hinweis?: string;
-  /** A payment of the same membership, day and amount is booked already (a warning, may be overridden). */
+  /**
+   * The money looks booked already (same membership, day and amount, or a booked return of the row's
+   * end-to-end id): a warning, may be overridden.
+   */
   readonly schonGebucht: boolean;
+  /** Why `schonGebucht`, when it is not the same payment being booked. */
+  readonly schonText?: string;
   /** The key of the row (`zahlung:kontoauszug:<hash>:<n>`); every row has one, outgoing ones too. */
   readonly schluessel: string;
   /** This very row is booked already (and not reversed): it cannot be booked again. */
@@ -785,6 +790,8 @@ export function zahlungenZuordnen(b: Bestand, auszug: Kontoauszug, tag: Tag): Zu
     auszug.zeilen.map((z) => (z.frueher ? { ...z, ...z.frueher } : z)),
   );
   const idx = auszugIndex(b);
+  // a returned collection: its money went back, so the credit row must not settle the claim again
+  const zurueckgekommen = gebuchteRuecklastschriften(b);
   const jeKlasse = new Map<string, number>();
   for (const k of schluessel)
     jeKlasse.set(auszugsklasse(k), (jeKlasse.get(auszugsklasse(k)) ?? 0) + 1);
@@ -805,10 +812,18 @@ export function zahlungenZuordnen(b: Bestand, auszug: Kontoauszug, tag: Tag): Zu
       hier > 1
         ? `Diese Zeile kommt im Auszug ${hier}-mal gleich vor (Nr. ${auszugsnummer(key)}); gebucht wird je Zeile einmal.`
         : undefined;
+    const zurueck =
+      z.zeile.betragCent > 0 && zurueckgekommen.has((z.zeile.endToEndId ?? '').trim());
     return {
       ...z,
       schluessel: key,
-      schonGebucht: z.schonGebucht || andererAusschnitt,
+      schonGebucht: z.schonGebucht || andererAusschnitt || zurueck,
+      ...(zurueck
+        ? {
+            schonText:
+              'Zu dieser Lastschrift ist schon eine Rücklastschrift gebucht: das Geld ging zurück.',
+          }
+        : {}),
       ...(gebucht !== undefined ? { bereitsGebucht: gebucht } : {}),
       ...(andererAusschnitt
         ? {
