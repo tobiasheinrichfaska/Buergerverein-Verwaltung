@@ -638,8 +638,10 @@ function wiederOeffnen(
     const weg = zahler[i];
     const haupt = haeupter(listen, tag)[0]?.bezug.personId;
     if (haupt === undefined || !weg) continue;
-    const verworfen = widerspruch && tage.has(tag) && weg.wert !== haupt;
-    const fremd = tag > alt && !dabei(behaltenePerson(r0, weg.wert), tag);
+    // a merge leaves the payer entry as it is: it means the person kept
+    const zahlt = behaltenePerson(r0, weg.wert);
+    const verworfen = widerspruch && tage.has(tag) && zahlt !== haupt;
+    const fremd = tag > alt && !dabei(zahlt, tag);
     if (!verworfen && !fremd) continue;
     zahler.forEach((e, j) => {
       if (e.gueltigBis === tagPlus(tag, -1))

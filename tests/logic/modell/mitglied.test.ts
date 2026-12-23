@@ -813,6 +813,22 @@ describe('a head change planned after a family leaving, and roles changed since 
     hauptUndZahler(danach, a.personId, '2027-01-01', '2027-12-31');
   });
 
+  it('keeps the payer entry of a merged head when head changes contradict', () => {
+    // B planned for 01.04.; after the leaving was recorded, C takes over on 31.12. and is merged
+    const zuB = hauptmitgliedWechseln(familie, k, mid, 'person:b', '2027-04-01', wer).bestand;
+    const erfasst = austrittErfassen(zuB, k, mid, { austritt: '2027-03-31' }, wer);
+    const geht = hauptmitgliedAustreten(erfasst, k, mid, 'person:c', '2026-12-31', wer).bestand;
+    let r = zusammen(geht, 'person:c');
+    r = austrittErfassen(r, k, mid, { austritt: '2026-12-01' }, wer);
+    r = austrittErfassen(r, k, mid, { austritt: '2027-01-01' }, wer);
+    for (const b of [r, austrittZuruecknehmen(r, k, mid, wer)]) {
+      expect(haupt(b, '2027-01-01')).toEqual(['person:x']);
+      expect(zahler(b, '2026-12-30')).toBe(a.personId);
+      // the payer entry still names the merged entry, as before the changes of the leaving day
+      expect(zahler(b, '2027-01-01')).toBe('person:c');
+    }
+  });
+
   it('keeps no payer of a dropped head change who is not in the family then', () => {
     const entfernt = (b: Bestand) => {
       const tid = [...b.objekte.values()].find(

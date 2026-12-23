@@ -71,6 +71,11 @@ offen, die Teilnehmer sind wieder dabei; der alte Eintrag bleibt in „Ändern /
    erfassen, mit „Hauptmitglied wechseln …“ eine dritte Person zum 01.11. zum Hauptmitglied machen, die zuerst vorgemerkte
    zum 31.08. aus der Familie entfernen und den Austritt zurücknehmen. **Erwartet:** Die dritte Person ist Hauptmitglied
    und Zahler, auch ab dem 01.01.; die entfernte Person ist nirgends mehr Zahler.
+15. Bei einer Familie „Hauptmitglied wechseln …“ zum 01.04. des Folgejahres ausführen, den Austritt der Familie zum 31.03.
+   erfassen, „Hauptmitglied tritt aus …“ zum 31.12. mit einer dritten Person ausführen, diese auf der Seite „Dubletten“ mit
+   einem zweiten Eintrag zusammenführen (der zweite bleibt) und den Austritt auf den 01.12., dann auf den 01.01. ändern.
+   **Erwartet:** Ab 31.12. ist die behaltene Person Hauptmitglied; der Zahler fällt nicht auf das bisherige Hauptmitglied
+   zurück.
 
 ## MT-10-03: Leere Felder und fehlende Anschrift/Kontakte
 
