@@ -4,9 +4,9 @@ import {
   mahnkonfiguration,
   mahnkonfigurationSetzen,
   PLATZHALTER,
-  vorlageFuer,
   type Mahnstufe,
 } from '../../logic/mahnwesen/konfiguration';
+import { mahnFormular, type Mahneingaben } from '../../logic/mahnwesen/formular';
 import { betragEingabeLesen } from '../../logic/modell/betrag';
 import { istTag } from '../../logic/modell/eintraege';
 import { heute, jetzt } from '../../logic/zeit';
@@ -40,20 +40,12 @@ interface Meldung {
   fehler: boolean;
 }
 
-const eurosText = (cent: number) => (cent / 100).toFixed(2).replace('.', ',');
-
-interface Entwurf {
-  stufen: { bezeichnung: string; nachTagen: string; fristTage: string; gebuehr: string }[];
-  mindest: string;
-  vorlagen: { betreff: string; text: string }[];
-}
-
 function MahnvorlagenInnen() {
   const { stand, bestandSchreiben, fehler } = useBestand();
   const b = stand?.abbildung.bestand;
   const [ab, setAb] = useState(heute());
   const [meldung, setMeldung] = useState<Meldung>();
-  const [entwurf, setEntwurf] = useState<Entwurf>();
+  const [eingaben, setEingaben] = useState<Mahneingaben>({});
   if (fehler)
     return (
       <p role="alert" style={fehlerStil}>
@@ -62,21 +54,12 @@ function MahnvorlagenInnen() {
     );
   if (!b) return <p>Lade …</p>;
 
-  const aktuell = mahnkonfiguration(b, heute());
-  const e: Entwurf = entwurf ?? {
-    stufen: aktuell.stufen.map((s) => ({
-      bezeichnung: s.bezeichnung,
-      nachTagen: String(s.nachTagen),
-      fristTage: String(s.fristTage),
-      gebuehr: eurosText(s.gebuehrCent),
-    })),
-    mindest: eurosText(aktuell.mindestbetragCent),
-    vorlagen: aktuell.stufen.map((s) => ({ ...vorlageFuer(aktuell, s.stufe) })),
-  };
+  // the settings of the chosen day, with what was typed on top
+  const e = mahnFormular(mahnkonfiguration(b, istTag(ab) ? ab : heute()), eingaben);
   // an input clears the message: an error stays visible until the next change
-  const aendern = (f: (x: Entwurf) => Entwurf) => {
+  const eingeben = (name: string, wert: string) => {
     setMeldung(undefined);
-    setEntwurf(f(structuredClone(e)));
+    setEingaben((alt) => ({ ...alt, [name]: wert }));
   };
   const abAendern = (wert: string) => {
     setMeldung(undefined);
@@ -109,7 +92,7 @@ function MahnvorlagenInnen() {
         { am: jetzt(), von: benutzerName(), geraet: GERAET },
       );
       await bestandSchreiben(neu);
-      setEntwurf(undefined);
+      setEingaben({});
       setMeldung({ text: `Gespeichert, gültig ab ${ab}.`, fehler: false });
     } catch (x) {
       fehlerMelden(x instanceof Error ? x.message : String(x));
@@ -136,7 +119,7 @@ function MahnvorlagenInnen() {
           <input
             style={{ ...eingabe, width: 90 }}
             value={e.mindest}
-            onChange={(x) => aendern((d) => ({ ...d, mindest: x.target.value }))}
+            onChange={(x) => eingeben('mindest', x.target.value)}
           />
         </label>
         {e.stufen.map((s, i) => (
@@ -148,13 +131,7 @@ function MahnvorlagenInnen() {
                 <input
                   style={eingabe}
                   value={s.bezeichnung}
-                  onChange={(x) =>
-                    aendern((d) => {
-                      const z = d.stufen[i];
-                      if (z) z.bezeichnung = x.target.value;
-                      return d;
-                    })
-                  }
+                  onChange={(x) => eingeben(`stufen.${i}.bezeichnung`, x.target.value)}
                 />
               </label>
               <label>
@@ -163,13 +140,7 @@ function MahnvorlagenInnen() {
                   style={{ ...eingabe, width: 70 }}
                   inputMode="numeric"
                   value={s.nachTagen}
-                  onChange={(x) =>
-                    aendern((d) => {
-                      const z = d.stufen[i];
-                      if (z) z.nachTagen = x.target.value;
-                      return d;
-                    })
-                  }
+                  onChange={(x) => eingeben(`stufen.${i}.nachTagen`, x.target.value)}
                 />
               </label>
               <label>
@@ -178,13 +149,7 @@ function MahnvorlagenInnen() {
                   style={{ ...eingabe, width: 70 }}
                   inputMode="numeric"
                   value={s.fristTage}
-                  onChange={(x) =>
-                    aendern((d) => {
-                      const z = d.stufen[i];
-                      if (z) z.fristTage = x.target.value;
-                      return d;
-                    })
-                  }
+                  onChange={(x) => eingeben(`stufen.${i}.fristTage`, x.target.value)}
                 />
               </label>
               <label>
@@ -192,13 +157,7 @@ function MahnvorlagenInnen() {
                 <input
                   style={{ ...eingabe, width: 80 }}
                   value={s.gebuehr}
-                  onChange={(x) =>
-                    aendern((d) => {
-                      const z = d.stufen[i];
-                      if (z) z.gebuehr = x.target.value;
-                      return d;
-                    })
-                  }
+                  onChange={(x) => eingeben(`stufen.${i}.gebuehr`, x.target.value)}
                 />
               </label>
             </div>
@@ -207,13 +166,7 @@ function MahnvorlagenInnen() {
               <input
                 style={eingabe}
                 value={e.vorlagen[i]?.betreff ?? ''}
-                onChange={(x) =>
-                  aendern((d) => {
-                    const z = d.vorlagen[i];
-                    if (z) z.betreff = x.target.value;
-                    return d;
-                  })
-                }
+                onChange={(x) => eingeben(`vorlagen.${i}.betreff`, x.target.value)}
               />
             </label>
             <label style={{ display: 'grid', gap: 4, marginTop: 8 }}>
@@ -222,13 +175,7 @@ function MahnvorlagenInnen() {
                 rows={12}
                 style={eingabe}
                 value={e.vorlagen[i]?.text ?? ''}
-                onChange={(x) =>
-                  aendern((d) => {
-                    const z = d.vorlagen[i];
-                    if (z) z.text = x.target.value;
-                    return d;
-                  })
-                }
+                onChange={(x) => eingeben(`vorlagen.${i}.text`, x.target.value)}
               />
             </label>
           </fieldset>
@@ -242,6 +189,10 @@ function MahnvorlagenInnen() {
             onChange={(x) => abAendern(x.target.value)}
           />
         </label>
+        <p style={{ margin: 0, fontSize: 13, color: '#57606a' }}>
+          Die Felder zeigen den Stand, der am Tag „Gültig ab“ gilt; was Sie geändert haben, bleibt
+          beim Wechsel des Tags stehen.
+        </p>
         <div style={{ display: 'flex', gap: 8 }}>
           <button type="button" style={knopf} onClick={speichern}>
             Speichern
@@ -251,7 +202,7 @@ function MahnvorlagenInnen() {
             style={knopf}
             onClick={() => {
               setMeldung(undefined);
-              setEntwurf(undefined);
+              setEingaben({});
             }}
           >
             Änderungen verwerfen

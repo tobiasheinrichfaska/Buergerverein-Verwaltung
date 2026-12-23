@@ -346,7 +346,8 @@ export const SEPA: readonly Hilfethema[] = [
         schritte: [
           '„Mindestbetrag (€), darüber wird gemahnt“ setzen.',
           'Je „Stufe“: „Bezeichnung“, „nach Tagen“, „Frist (Tage)“, „Mahngebühr (€)“, „Betreff“ und „Text“.',
-          'Bei „Gültig ab“ den Tag wählen und „Speichern“. „Änderungen verwerfen“ holt den gespeicherten Stand zurück.',
+          'Bei „Gültig ab“ den Tag wählen. Die Felder zeigen dann den Stand, der an diesem Tag gilt, auch einen vorgemerkten; was Sie selbst geändert haben, bleibt stehen.',
+          '„Speichern“. „Änderungen verwerfen“ holt den gespeicherten Stand zurück.',
         ],
       },
     ],
