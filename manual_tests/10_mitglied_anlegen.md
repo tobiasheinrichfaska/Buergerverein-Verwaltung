@@ -36,6 +36,10 @@ offen, die Teilnehmer sind wieder dabei; der alte Eintrag bleibt in „Ändern /
 5. Bei einer Familie einen Angehörigen mit „Aus der Familie entfernen …“ zum 31.12. entfernen, danach den Austritt der
    Familie zum 31.12. erfassen und auf den 31.12. des Folgejahres ändern. **Erwartet:** Der entfernte Angehörige bleibt
    zum 31.12. entfernt, auch nach „Austritt zurücknehmen“.
+6. Bei einer Familie einen Angehörigen mit „Eigene Mitgliedschaft abtrennen …“ zum 01.01. des Folgejahres abtrennen,
+   danach den Austritt der Familie zum 30.11. erfassen und zurücknehmen. **Erwartet:** Der Angehörige gehört bis 31.12.
+   zur Familie und ab 01.01. nur zur eigenen Mitgliedschaft, er steht nirgends doppelt. Dasselbe, wenn der Austritt
+   statt dessen auf den 31.03. des Folgejahres geändert wird.
 
 ## MT-10-03: Leere Felder und fehlende Anschrift/Kontakte
 

@@ -154,6 +154,7 @@ export const MITGLIEDER: readonly Hilfethema[] = [
           '„Austritt ändern …“ ändert den Tag; bei einer Familie gehen die Teilnehmer auf den neuen Tag mit.',
           '„Austritt zurücknehmen“ macht den Austritt ungeschehen.',
           'Wer für sich aus der Familie entfernt wurde, auch zum selben Tag, bleibt bei beidem entfernt.',
+          'War jemand schon vor dem Austritt zu einem späteren Tag entfernt oder abgetrennt, gilt dieser Tag danach wieder: Die Person bleibt höchstens bis dahin in der Familie.',
         ],
       },
     ],

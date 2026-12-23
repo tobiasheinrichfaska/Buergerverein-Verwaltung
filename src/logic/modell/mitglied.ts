@@ -352,29 +352,81 @@ const endetAm = (rolle: Feld, tag: Tag) =>
   rolle.every((e) => e.gueltigBis !== undefined && e.gueltigBis <= tag) &&
   rolle.some((e) => e.wert !== null && e.gueltigBis === tag);
 
+/** Is some entry still open after that day? */
+const offenNach = (rolle: Feld, tag: Tag) =>
+  rolle.some((e) => e.gueltigBis === undefined || e.gueltigBis > tag);
+
+/** The last day of a role list, `undefined` when it is open. */
+const letzterTag = (rolle: Feld): Tag | undefined =>
+  rolle.every((e) => e.gueltigBis !== undefined)
+    ? rolle
+        .map((e) => e.gueltigBis ?? '')
+        .sort()
+        .at(-1)
+    : undefined;
+
 /**
  * Did the leaving on `tag` end the participation, and not a removal of its own noted for the same day?
- * Told by the log: when the participation came to end that day, the membership's leaving day was `tag`
- * already. Without a recorded change of the leaving day (it came with the data) the leaving counts.
+ * `undefined` when not. Told by the log: when the participation came to end that day, the membership's
+ * leaving day was `tag` already. Without a recorded change of the leaving day (it came with the data) the
+ * leaving counts. `davor` is the role list as it was before the leaving shortened it, when the log has it.
  */
-function durchAustrittBeendet(b: Bestand, m: Objekt, t: Objekt, tag: Tag): boolean {
-  if (!endetAm(t.felder.rolle ?? [], tag)) return false;
+function austrittsEnde(
+  b: Bestand,
+  m: Objekt,
+  t: Objekt,
+  tag: Tag,
+): { readonly davor?: Feld } | undefined {
+  if (!endetAm(t.felder.rolle ?? [], tag)) return undefined;
   // the leaving day field as the log goes along, starting with what it was before its first change
   const erste = b.protokoll.find(
     (a) => a.status === 'angewendet' && a.objektId === m.id && a.feld === 'austritt',
   );
-  if (!erste) return true;
+  if (!erste) return {};
   let feld = erste.vorher;
   let am = erste.erfasstAm;
-  let durch = wertAm(feld, tagVon({ am })) === tag;
+  const austritt = () => wertAm(feld, tagVon({ am }));
+  let durch = austritt() === tag;
+  // a participation that came with the data already ended by its leaving: nothing is known of before
+  const erstRolle = b.protokoll.find(
+    (a) => a.status === 'angewendet' && a.objektId === t.id && a.feld === 'rolle',
+  );
+  const mitgebracht = endetAm(erstRolle?.vorher ?? t.felder.rolle ?? [], String(austritt()));
+  let davor: Feld | undefined;
   for (const a of b.protokoll) {
     if (a.status !== 'angewendet') continue;
     if (a.objektId === m.id && a.feld === 'austritt') [feld, am] = [a.nachher, a.erfasstAm];
-    else if (a.objektId === t.id && a.feld === 'rolle' && !endetAm(a.vorher, tag)) {
-      if (endetAm(a.nachher, tag)) durch = wertAm(feld, tagVon({ am })) === tag;
+    else if (a.objektId === t.id && a.feld === 'rolle') {
+      if (!endetAm(a.vorher, tag) && endetAm(a.nachher, tag)) durch = austritt() === tag;
+      const dann = String(austritt() ?? '');
+      // not ended by the leaving day of that moment: whatever was before no longer matters
+      if (!endetAm(a.nachher, dann)) davor = undefined;
+      else if (offenNach(a.vorher, dann)) davor ??= a.vorher;
     }
   }
-  return durch;
+  if (!durch) return undefined;
+  return davor && !mitgebracht ? { davor } : {};
+}
+
+/**
+ * The role list of a participation the leaving on `alt` ended, once it ends with `neu` instead (no `neu`:
+ * the leaving is taken back). An end planned before the leaving was recorded stays the latest one.
+ */
+function ohneAustritt(
+  rolle: Feld,
+  ende: { readonly davor?: Feld },
+  alt: Tag,
+  neu: Tag | undefined,
+  wer: Wer,
+): Feld {
+  const geplant = ende.davor ? letzterTag(ende.davor) : undefined;
+  const bis = geplant !== undefined && (neu === undefined || geplant < neu) ? geplant : neu;
+  let r = rolle;
+  rolle.forEach((e, i) => {
+    if (e.gueltigBis === alt && e.wert !== null)
+      r = eintragErsetzen(r, i, { gueltigBis: bis ?? null }, wer);
+  });
+  return r;
 }
 
 /** Is the membership a family one on that day? */
@@ -417,18 +469,12 @@ export function austrittErfassen(
   if (istFamilie(m, p.austritt)) {
     for (const t of teilnahmen(r, mitgliedschaftId)) {
       let rolle = t.felder.rolle ?? [];
-      if (rolle.some((e) => e.gueltigBis === undefined || e.gueltigBis > p.austritt)) {
+      if (offenNach(rolle, p.austritt)) {
         rolle = endenAm(rolle, p.austritt, wer);
-      } else if (
-        alt !== null &&
-        !gehtWeiter(r, t, tagPlus(alt, 1)) &&
-        durchAustrittBeendet(b, m, t, alt)
-      ) {
-        const treffer = rolle
-          .map((e, i) => (e.gueltigBis === alt && e.wert !== null ? i : -1))
-          .filter((i) => i >= 0);
-        if (treffer.length === 0) continue;
-        for (const i of treffer) rolle = eintragErsetzen(rolle, i, { gueltigBis: p.austritt }, wer);
+      } else if (alt !== null && !gehtWeiter(r, t, tagPlus(alt, 1))) {
+        const ende = austrittsEnde(b, m, t, alt);
+        if (!ende) continue;
+        rolle = ohneAustritt(rolle, ende, alt, p.austritt, wer);
       } else continue;
       r = aendern(r, `mit-${neu()}`, t.id, 'rolle', rolle, wer);
     }
@@ -439,7 +485,8 @@ export function austrittErfassen(
 /**
  * Makes a recorded leaving open again with a correcting entry (the value becomes empty from today; the
  * old entry stays, ended the day before). For a family the participations that the leaving ended are
- * open again. The cancellation date and reason are left as they are.
+ * open again, up to an end that was planned before it. The cancellation date and reason are left as they
+ * are.
  */
 export function austrittZuruecknehmen(
   b: Bestand,
@@ -462,12 +509,9 @@ export function austrittZuruecknehmen(
   );
   if (istFamilie(m, String(alt))) {
     for (const t of teilnahmen(r, mitgliedschaftId)) {
-      if (!durchAustrittBeendet(b, m, t, String(alt))) continue;
-      let rolle = t.felder.rolle ?? [];
-      const treffer = rolle
-        .map((e, i) => (e.gueltigBis === alt && e.wert !== null ? i : -1))
-        .filter((i) => i >= 0);
-      for (const i of treffer) rolle = eintragErsetzen(rolle, i, { gueltigBis: null }, wer);
+      const ende = austrittsEnde(b, m, t, String(alt));
+      if (!ende || gehtWeiter(r, t, tagPlus(String(alt), 1))) continue;
+      const rolle = ohneAustritt(t.felder.rolle ?? [], ende, String(alt), undefined, wer);
       r = aendern(r, `mit-${neu()}`, t.id, 'rolle', rolle, wer);
     }
   }

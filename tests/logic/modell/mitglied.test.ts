@@ -407,6 +407,78 @@ describe('changing a recorded family leaving to a later day', () => {
   });
 });
 
+describe('a family leaving before an end that was planned already', () => {
+  const partner = mitgliederliste(bestand, tag).find((z) => z.rolle === 'partner' && z.aktiv);
+  if (!partner) throw new Error('no active partner');
+  const mid = partner.mitgliedschaftId;
+  const teilnahme =
+    [...bestand.objekte.values()].find(
+      (o) => o.art === 'teilnahme' && o.bezug.personId === partner.personId,
+    )?.id ?? '';
+  const k = zaehler();
+  // removed, or split off, for 31.12.2026: the leaving is recorded for an earlier day afterwards
+  const faelle = [
+    angehoerigenEntfernen(bestand, k, teilnahme, '2026-12-31', wer),
+    abtrennen(bestand, k, teilnahme, '2027-01-01', wer).bestand,
+  ];
+  const rolleAm = (b: Bestand, t: string) => wertAm(b.objekte.get(teilnahme)?.felder.rolle, t);
+  const aktivAm = (b: Bestand, t: string) =>
+    mitgliederliste(b, t).filter((z) => z.personId === partner.personId && z.aktiv).length;
+
+  it('gets that end back when the leaving is taken back: nobody counts twice', () => {
+    for (const start of faelle) {
+      const a = austrittErfassen(start, k, mid, { austritt: '2026-11-30' }, wer);
+      const b = austrittZuruecknehmen(a, k, mid, wer);
+      expect(rolleAm(b, '2026-12-31')).toBe('partner');
+      expect(rolleAm(b, '2027-01-01')).toBeNull();
+      expect(aktivAm(b, '2027-02-01')).toBe(aktivAm(start, '2027-02-01'));
+    }
+  });
+
+  it('keeps that end when the leaving moves past it', () => {
+    for (const start of faelle) {
+      const a = austrittErfassen(start, k, mid, { austritt: '2026-11-30' }, wer);
+      const b = austrittErfassen(a, k, mid, { austritt: '2027-03-31' }, wer);
+      for (const x of [b, austrittZuruecknehmen(b, k, mid, wer)]) {
+        expect(rolleAm(x, '2026-12-31')).toBe('partner');
+        expect(rolleAm(x, '2027-01-01')).toBeNull();
+        expect(aktivAm(x, '2027-02-01')).toBe(aktivAm(start, '2027-02-01'));
+      }
+    }
+  });
+
+  it('moves with the leaving up to that end, also over several changes', () => {
+    for (const start of faelle) {
+      let b = austrittErfassen(start, k, mid, { austritt: '2026-09-30' }, wer);
+      b = austrittErfassen(b, k, mid, { austritt: '2026-11-30' }, wer);
+      expect(rolleAm(b, '2026-11-30')).toBe('partner');
+      expect(rolleAm(b, '2026-12-01')).toBeNull();
+      b = austrittZuruecknehmen(b, k, mid, wer);
+      expect(rolleAm(b, '2026-12-31')).toBe('partner');
+      expect(rolleAm(b, '2027-01-01')).toBeNull();
+    }
+  });
+
+  it('is not reopened for who joined another membership from the day after the leaving', () => {
+    const a = austrittErfassen(bestand, k, mid, { austritt: '2026-12-31' }, wer);
+    const z = mitgliedAnlegen(a, k, { nachname: 'Danach', eintritt: '2027-01-01' }, wer);
+    const dort = angehoerigenAufnehmen(
+      z.bestand,
+      k,
+      {
+        mitgliedschaftId: z.mitgliedschaftId,
+        personId: partner.personId,
+        rolle: 'partner',
+        ab: '2027-01-01',
+      },
+      wer,
+    );
+    const b = austrittZuruecknehmen(dort, k, mid, wer);
+    expect(rolleAm(b, '2027-01-01')).toBeNull();
+    expect(aktivAm(b, '2027-02-01')).toBe(1);
+  });
+});
+
 describe('a role that starts after the day something ends', () => {
   const partner = mitgliederliste(bestand, tag).find((z) => z.rolle === 'partner' && z.aktiv);
   if (!partner) throw new Error('no active partner');
