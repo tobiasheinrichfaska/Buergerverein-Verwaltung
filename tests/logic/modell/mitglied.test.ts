@@ -556,6 +556,11 @@ describe('a head change planned after a family leaving, and roles changed since 
     for (const t of tage) expect([t, haupt(b, t), zahler(b, t)]).toEqual([t, [person], person]);
   };
   const zuC = hauptmitgliedWechseln(weg, k, mid, 'person:c', '2026-12-01', wer).bestand;
+  const namenAm = (b: Bestand, t: string) =>
+    mitgliederliste(b, t)
+      .filter((z) => z.aktiv && z.mitgliedschaftId === mid)
+      .map((z) => z.personId)
+      .sort();
 
   it('keeps the head chosen since: the planned change does not make a second one', () => {
     const b = austrittZuruecknehmen(zuC, k, mid, wer);
@@ -630,11 +635,6 @@ describe('a head change planned after a family leaving, and roles changed since 
   const zusammen = (b: Bestand, entfallend: string) =>
     personenZusammenfuehren(objektAnlegen(b, 'person:x', 'person'), k, 'person:x', entfallend, wer)
       .bestand;
-  const namenAm = (b: Bestand, t: string) =>
-    mitgliederliste(b, t)
-      .filter((z) => z.aktiv && z.mitgliedschaftId === mid)
-      .map((z) => z.personId)
-      .sort();
 
   it('opens the copy of a merged head or dependant again like its source', () => {
     const erfasst = austrittErfassen(familie, k, mid, { austritt: '2026-12-31' }, wer);
@@ -669,6 +669,30 @@ describe('a head change planned after a family leaving, and roles changed since 
       expect(namenAm(offen, bis)).toContain('person:x');
       expect(namenAm(offen, '2030-01-01')).not.toContain('person:x');
     }
+  });
+
+  it('keeps the old head’s leaving when the head who took over with it stays', () => {
+    // after the leaving was recorded, A leaves on 01.12. and B takes over: instead of the planned C
+    const zuerstC = hauptmitgliedWechseln(familie, k, mid, 'person:c', '2027-01-01', wer).bestand;
+    const erfasst = austrittErfassen(zuerstC, k, mid, { austritt: '2026-12-31' }, wer);
+    const geht = hauptmitgliedAustreten(erfasst, k, mid, 'person:b', '2026-12-01', wer).bestand;
+    const offen = austrittZuruecknehmen(vorgezogen(geht), k, mid, wer);
+    hauptUndZahler(offen, a.personId, '2026-11-30');
+    hauptUndZahler(offen, 'person:b', '2026-12-01', '2027-01-01', '2030-01-01');
+    expect(namenAm(offen, '2026-12-02')).toEqual(['person:b', 'person:c']);
+  });
+
+  it('keeps the head chosen last when several changes since the leaving contradict', () => {
+    const erfasst = austrittErfassen(familie, k, mid, { austritt: '2026-12-31' }, wer);
+    const geht = hauptmitgliedAustreten(erfasst, k, mid, 'person:b', '2026-12-01', wer).bestand;
+    const vorher = austrittErfassen(geht, k, mid, { austritt: '2026-11-01' }, wer);
+    const zuletzt = hauptmitgliedWechseln(vorher, k, mid, 'person:c', '2026-10-31', wer).bestand;
+    hauptUndZahler(
+      austrittZuruecknehmen(zuletzt, k, mid, wer),
+      'person:c',
+      '2026-12-01',
+      '2030-01-01',
+    );
   });
 
   it('keeps the planned change when the entry day was corrected since', () => {

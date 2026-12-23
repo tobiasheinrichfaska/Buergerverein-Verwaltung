@@ -377,6 +377,8 @@ const letzterTag = (rolle: Feld): Tag | undefined =>
 interface Verlauf {
   readonly durch: boolean;
   readonly davor?: Feld | undefined;
+  /** The list was changed while a leaving was noted, into one that leaving does not end. */
+  readonly seitAustritt?: boolean;
   /** `davor` was renewed after a change: it counts also for a participation that came already ended. */
   readonly erneuert?: boolean;
   readonly seitherGeaendert?: boolean;
@@ -387,7 +389,7 @@ interface Verlauf {
 function weiter(v: Verlauf, a: Aenderung, dann: string, mitgebracht: boolean, wer: Wer): Verlauf {
   const { durch } = v;
   // not ended by the leaving day of that moment: whatever was before no longer matters
-  if (!endetAm(a.nachher, dann)) return { durch };
+  if (!endetAm(a.nachher, dann)) return { durch, seitAustritt: dann !== '' };
   if (endetAm(a.vorher, dann)) return { ...v, seitherGeaendert: true, seitdem: undefined };
   if (!offenNach(a.vorher, dann)) return v;
   const bisher = letzterTag(a.vorher);
@@ -398,7 +400,16 @@ function weiter(v: Verlauf, a: Aenderung, dann: string, mitgebracht: boolean, we
     const davor = mitGeplantem(a.vorher, ende, bisher, undefined, wer);
     return { durch, davor, erneuert: true, seitdem: { rolle: a.vorher, alt: bisher } };
   }
-  return v.davor ? v : { durch, davor: a.vorher };
+  if (v.davor) return v;
+  // changed since a leaving was recorded: nothing of it was planned before, so all of it stays
+  if (v.seitAustritt || v.seitherGeaendert)
+    return {
+      durch,
+      davor: a.vorher,
+      erneuert: true,
+      seitdem: { rolle: a.vorher, alt: bisher ?? '' },
+    };
+  return { durch, davor: a.vorher };
 }
 
 /** The participation and, for a copy made by a merge, what it was copied from, back to the first one. */
@@ -419,8 +430,8 @@ function kopiertAus(b: Bestand, t: Objekt): Map<string, Objekt> {
  * leaving counts. `davor` is the role list as it was before the leaving shortened it, when the log has it;
  * `seitherGeaendert` says that the role was changed after that (a head change, an earlier entry day). A
  * list changed since and shortened again gives a new `davor` with those changes (and the planned entries
- * from before); `seitdem` then keeps the list without the latter, ending on the leaving day `alt`. A copy
- * made by a merge goes on from what is known of its source.
+ * from before); `seitdem` then keeps that list without the planned ones, with its last day `alt` ('' when
+ * it is open). A copy made by a merge goes on from what is known of its source.
  */
 function austrittsEnde(b: Bestand, m: Objekt, t: Objekt, tag: Tag, wer: Wer): Ende | undefined {
   if (!endetAm(t.felder.rolle ?? [], tag)) return undefined;
@@ -543,20 +554,41 @@ function wiederOeffnen(
     });
   const zurueck = (t: Objekt, ende: Ende) => mitGeplantem(rolleVon(t), ende, alt, undefined, wer);
   const widerspruch = [...tage].some((tag) => haeupter(zurueck, tag).length !== 1);
-  // Without the planned entries: only the end moves, in the present list or in the one `seitdem` keeps. An
-  // end the old head got with a dropped head change (planned to be something else than head when leaving)
-  // is dropped with it: nobody else would be head after it.
+  // Without the planned entries only the end moves, in the present list or in the one `seitdem` keeps.
+  let mitSeitdem = true;
+  const standVon = (t: Objekt, ende: Ende) =>
+    (mitSeitdem && ende.seitdem) || { rolle: rolleVon(t), alt };
+  const nurEnde = (t: Objekt, ende: Ende) => {
+    const stand = standVon(t, ende);
+    return ohneAustritt(
+      stand.rolle,
+      { ...ende, seitherGeaendert: true },
+      stand.alt,
+      undefined,
+      wer,
+    );
+  };
+  // An end the old head got with a head change (planned to be something else than head when leaving) is
+  // dropped with that change: when nobody else is head by then, nobody would be after it.
   const bleibt = (t: Objekt, ende: Ende) => {
-    const stand = ende.seitdem ?? { rolle: rolleVon(t), alt };
+    const stand = standVon(t, ende);
     const davor = ende.davor ?? [];
     const bis = letzterTag(davor);
-    const mitWechsel =
+    const abgegeben =
       wertAm(stand.rolle, stand.alt) === 'haupt' &&
       bis !== undefined &&
-      wertAm(davor, bis) !== 'haupt';
-    const nurEnde = { ...(mitWechsel ? {} : ende), seitherGeaendert: true };
-    return ohneAustritt(stand.rolle, nurEnde, stand.alt, undefined, wer);
+      wertAm(davor, bis) !== 'haupt' &&
+      !alle.some((u) => {
+        const andere = offene.get(u.id);
+        return u !== t && wertAm(andere ? nurEnde(u, andere) : rolleVon(u), bis) === 'haupt';
+      });
+    return abgegeben
+      ? ohneAustritt(stand.rolle, { seitherGeaendert: true }, stand.alt, undefined, wer)
+      : nurEnde(t, ende);
   };
+
+  // a head chosen later still supersedes what `seitdem` keeps: then only the present lists count
+  if (widerspruch && [...tage].some((tag) => haeupter(bleibt, tag).length > 1)) mitSeitdem = false;
 
   let r = r0;
   for (const t of alle) {
