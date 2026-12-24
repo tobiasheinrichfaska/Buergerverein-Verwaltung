@@ -33,8 +33,3 @@ export function hauptanschriftenAm(b: Bestand, tag: Tag): Map<string, Objekt> {
   }
   return ergebnis;
 }
-
-/** The main address of one person on the day, if any is valid then. */
-export function hauptanschriftAm(b: Bestand, personId: string, tag: Tag): Objekt | undefined {
-  return hauptanschriftenAm(b, tag).get(personId);
-}

@@ -489,8 +489,6 @@ export function leseGeraeteListe(v: unknown): readonly GeraeteKontakt[] {
 export const BUND_BYTES = 4096;
 export const istSperrmarke = (s: unknown): s is string =>
   typeof s === 'string' && /^[0-9a-f]{32}$/.test(s);
-/** Longest planned offline lock the server takes (App `offline_hoechstens_sekunden`). */
-export const OFFLINE_HOECHSTENS_S = 691200;
 
 export interface BenutzerAnmeldung {
   /** The session token for the calls that follow (this device only; ends after a day). */

@@ -318,8 +318,3 @@ function wechselTage(b: Bestand): Tag[] {
   }
   return [...tage].sort();
 }
-
-/** The rights of every user that has a rights object, on a day (for the page). */
-export function rechteTabelle(b: Bestand, tag: Tag): Map<string, Rechte> {
-  return new Map(benutzerMitRechten(b).map((k) => [k, rechteVon(b, k, tag)]));
-}

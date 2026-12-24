@@ -11,7 +11,6 @@
 //    rows); the order of the rows does not matter, identical rows are interchangeable.
 // The hash is SHA-256 cut to 128 bits: the key holds no IBAN, no name and no purpose in plain text.
 import { sha256Hex } from '../abgleich/sha256';
-import { wertAm } from '../modell/eintraege';
 import type { Bestand, Objekt, Tag } from '../modell/typen';
 
 /** What the key reads of a row; the camt extras are optional (CSV rows have none). */
@@ -127,7 +126,3 @@ export function auszugEindeutig(b: Bestand, schluessel: string): string {
   const frueher = auszugIndex(b).nachSchluessel.get(schluessel)?.length ?? 0;
   return frueher === 0 ? schluessel : `${schluessel}#${frueher}`;
 }
-
-/** Day of the booking's first entry; used by tests and the page to name a booking. */
-export const buchungsTag = (o: Objekt, tag: Tag): string =>
-  String(wertAm(o.felder.datum, tag) ?? '');

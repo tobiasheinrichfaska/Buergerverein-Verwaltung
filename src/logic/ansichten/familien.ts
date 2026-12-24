@@ -35,7 +35,6 @@ const tagPlus = (t: Tag, tage: number): Tag => {
 };
 
 export const VORSCHAU_TAGE = 90;
-export const VOLLJAEHRIG = 18;
 
 export type HinweisArt =
   | 'ohne-haupt'

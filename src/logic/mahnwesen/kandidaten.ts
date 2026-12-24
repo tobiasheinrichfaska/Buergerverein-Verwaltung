@@ -4,7 +4,6 @@
 // item still open gives the age and so the level. Dunning already done (objects `mahnung`) is never done twice.
 import { SOLL, stornoPaare, ZAHLUNG } from '../ansichten/mitgliedDetail';
 import { csvZahl, csvZeilen, csvZelle } from '../ansichten/csv';
-import { vereinObjekt } from '../ansichten/vereinsdaten';
 import { wertAm } from '../modell/eintraege';
 import { tagPlus, tageZwischen } from '../modell/tage';
 import type { Bestand, Objekt, Tag } from '../modell/typen';
@@ -314,6 +313,3 @@ export function kandidatenAlsCsv(liste: readonly Mahnkandidat[]): string {
     ]),
   ]);
 }
-
-/** The club's object name, for letters. */
-export const vereinsname = (b: Bestand, tag: Tag): string => text(vereinObjekt(b), 'name', tag);
