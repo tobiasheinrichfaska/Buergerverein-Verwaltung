@@ -31,19 +31,18 @@ import {
   VORGANG_GRENZEN,
   vorgangBlockEinsetzen,
   vorgangBlockLesen,
-  vorgangBlockSchwaerzen,
   vorgangBlockText,
   vorgangEindeutig,
   vorgangErzeugen,
   vorgangFehlendeBloecke,
   vorgangKopfText,
   vorgangLesen,
-  vorgangMitBloecken,
   vorgangSignieren,
   vorgangText,
   type Ausgang,
   type Vorgang,
 } from '../../../src/logic/abgleich/vorgang';
+import { vorgangBlockSchwaerzen, vorgangMitBloecken } from './vorgangHilfen';
 import { base64url } from '../../../src/logic/echtheit/base64url';
 import { SIGNATUR_ALGO } from '../../../src/logic/echtheit/geraetecode';
 import { beitragsartAnlegen, beitragszuordnungAnlegen } from '../../../src/logic/modell/beitraege';
