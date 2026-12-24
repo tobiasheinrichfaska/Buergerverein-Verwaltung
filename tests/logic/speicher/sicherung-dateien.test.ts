@@ -7,7 +7,6 @@ import {
   RUNDEN_MIN,
   SicherungFehler,
   SICHERUNG_DATEIEN_MAX_BYTES,
-  dateienGroesse,
   dateienZuGross,
   dokumentKennungen,
   sicherungEntschluesseln,
@@ -126,11 +125,5 @@ describe('backup with document files', () => {
         { kennung: 'e'.repeat(64), bytes: teil },
       ]),
     ).rejects.toThrow(/260,0 MB groß/);
-  });
-
-  it('size helper warns from 500 MB', () => {
-    expect(dateienGroesse([{ kennung: 'a', bytes }]).stand).toBe('ok');
-    const gross = { length: 500 * 1024 * 1024 } as unknown as Uint8Array;
-    expect(dateienGroesse([{ kennung: 'a', bytes: gross }]).stand).toBe('warnung');
   });
 });

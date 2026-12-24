@@ -12,7 +12,7 @@ export interface Stueck {
 
 const zusatz = (platz: string) => new TextEncoder().encode(`${UMSCHLAG}|${platz}`);
 
-/** Binary content (document files) sealed the same way. */
+/** Seals a content (bytes) for the slot. */
 export async function verschliessenBytes(
   schluessel: CryptoKey,
   platz: string,
@@ -25,10 +25,6 @@ export async function verschliessenBytes(
     new Uint8Array(klar),
   );
   return { v: 1, iv, ct: new Uint8Array(ct) };
-}
-
-export function verschliessen(schluessel: CryptoKey, platz: string, klar: string): Promise<Stueck> {
-  return verschliessenBytes(schluessel, platz, new TextEncoder().encode(klar));
 }
 
 /** Undefined when the key, the slot or the piece is another one or the piece was changed. */
@@ -54,21 +50,6 @@ export async function oeffnenBytes(
       new Uint8Array(s.ct),
     );
     return new Uint8Array(klar);
-  } catch {
-    return undefined;
-  }
-}
-
-/** Undefined when the key, the slot or the piece is another one or the piece was changed. */
-export async function oeffnen(
-  schluessel: CryptoKey,
-  platz: string,
-  stueck: unknown,
-): Promise<string | undefined> {
-  const klar = await oeffnenBytes(schluessel, platz, stueck);
-  if (klar === undefined) return undefined;
-  try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(klar);
   } catch {
     return undefined;
   }
