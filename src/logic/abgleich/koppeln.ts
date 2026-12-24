@@ -15,7 +15,6 @@ import { epochePruefwert } from './epochen';
 export const KOPPELN_FORMAT = 'bv-koppeln:1';
 export const KOPPELN_VERSCHLUESSELT = 'bv-koppeln-verschluesselt:1';
 export const KOPPELN_ANTWORT = 'bv-koppeln-antwort:2';
-const KOPPELN_ANTWORT_ALT = 'bv-koppeln-antwort:1';
 const PRUEFCODE_ZWECK = 'bv-koppeln-pruefcode:2';
 export const KOPPELN_RUNDEN = 200_000;
 /** Fewest PBKDF2 rounds accepted when reading (and written); tests may inject a lower value. */
@@ -302,10 +301,6 @@ export async function antwortLesen(text: string): Promise<Antwort> {
     throw new KoppelnFehler('Das ist keine Antwort eines neuen Geräts.');
   }
   const o = roh as Record<string, unknown> | null;
-  if (typeof o === 'object' && o !== null && o.format === KOPPELN_ANTWORT_ALT)
-    throw new KoppelnFehler(
-      'Diese Antwort stammt von einer älteren Version. Bitte beide Geräte auf die neue Version bringen und neu koppeln.',
-    );
   if (typeof o !== 'object' || o === null || o.format !== KOPPELN_ANTWORT)
     throw new KoppelnFehler('Das ist keine Antwort eines neuen Geräts.');
   const erlaubt = [
