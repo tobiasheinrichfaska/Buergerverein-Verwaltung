@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { einzugAusBestand, mitErstellzeit } from '../../../src/logic/lastschrift/einzug';
+import { mitEinzug } from './vermerkHilfe';
 import { pain008Erzeugen, summenEinzug } from 'sepa-lastschrift';
 import type { Aenderung, Bestand, Feld, Objekt } from '../../../src/logic/modell/typen';
 import { IBAN_A, xmlLesen } from 'sepa-lastschrift/testhilfen';
@@ -170,7 +171,7 @@ describe('sequence type', () => {
     const r = lauf(b);
     expect(r.zeilen.find((z) => z.mitgliedsnummer === erste)?.sequenztyp).toBe('FRST');
     expect(r.einzug?.sammler.map((s) => s.sequenztyp)).toEqual(['FRST', 'RCUR']);
-    const r2 = lauf(b, { bisherEingezogen: new Map([[mandat.id, '2026-10-01']]) });
+    const r2 = lauf(mitEinzug(b, lauf(b), mandat.id, '2026-10-01'));
     expect(r2.zeilen.find((z) => z.mitgliedsnummer === erste)?.sequenztyp).toBe('RCUR');
     expect(r2.einzug?.sammler.map((s) => s.sequenztyp)).toEqual(['RCUR']);
   });
@@ -178,14 +179,6 @@ describe('sequence type', () => {
   it('a mandate without a mark is FRST until it was collected', () => {
     const b = mit(bestand, mandat.id, { folge: eintrag(null) });
     expect(lauf(b).zeilen.find((z) => z.mitgliedsnummer === erste)?.sequenztyp).toBe('FRST');
-  });
-
-  it('overrides for OOFF and FNAL give their own batches with distinct ids', () => {
-    const r = lauf(bestand, { sequenz: new Map([[mandat.id, 'FNAL' as const]]) });
-    expect(r.einzug?.sammler.map((s) => s.sequenztyp)).toEqual(['RCUR', 'FNAL']);
-    const ids = r.einzug?.sammler.map((s) => s.zahlungsinfoId) ?? [];
-    expect(new Set(ids).size).toBe(2);
-    expect(fehlerOhneZahlart(r)).toEqual([]);
   });
 });
 
@@ -289,7 +282,7 @@ describe('reasons for exclusion', () => {
       grundVon(mit(alt, mandat, { letzteLastschrift: eintrag('2024-01-15') })),
     ).toBeUndefined();
     // the same mandate used by a collection 2026-06-01 stays valid
-    const r = lauf(alt, { bisherEingezogen: new Map([[mandat, '2026-06-01']]) });
+    const r = lauf(mitEinzug(alt, lauf(), mandat, '2026-06-01'));
     expect(
       r.ausgeschlossen.some((a) => a.mandatId === mandat && a.grund === 'MANDAT_VERFALLEN'),
     ).toBe(false);

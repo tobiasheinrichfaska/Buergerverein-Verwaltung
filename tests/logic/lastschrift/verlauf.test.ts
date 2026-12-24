@@ -85,14 +85,6 @@ describe('einzugVermerken', () => {
     const nachher = lauf(neu).zeilen.find((z) => z.mandatId === mandatId);
     expect(nachher?.sequenztyp).toBe('RCUR');
   });
-
-  it('an explicit map is merged: the later day wins', () => {
-    const mandatId = e.zeilen[0]?.mandatId as string;
-    const l = mandateListe(r.bestand, tag, {
-      bisherEingezogen: new Map([[mandatId, '2026-12-31']]),
-    });
-    expect(l.find((z) => z.mandatId === mandatId)?.letzteNutzung).toBe('2026-12-31');
-  });
 });
 
 describe('mandate page reads the history', () => {

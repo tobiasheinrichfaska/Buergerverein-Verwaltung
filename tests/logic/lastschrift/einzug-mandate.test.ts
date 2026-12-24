@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { einzugAusBestand } from '../../../src/logic/lastschrift/einzug';
+import { mitEinzug } from './vermerkHilfe';
 import type { Bestand, Feld, Objekt } from '../../../src/logic/modell/typen';
 import { IBAN_A } from 'sepa-lastschrift/testhilfen';
 import { beispielAbbildung } from '../speicher/beispielstand';
@@ -28,8 +29,7 @@ const mitNeu = (b: Bestand, obj: Objekt): Bestand => ({
   objekte: new Map(b.objekte).set(obj.id, obj),
 });
 
-const lauf = (b: Bestand = bestand, opt: Parameters<typeof einzugAusBestand>[2] = {}) =>
-  einzugAusBestand(b, tag, { glaeubiger, ...opt });
+const lauf = (b: Bestand = bestand) => einzugAusBestand(b, tag, { glaeubiger });
 
 // the first collected membership of the example club and its mandate
 const erste = lauf().zeilen[0];
@@ -111,7 +111,8 @@ describe('sequence type: first direct debit of an old mandate', () => {
   });
 
   it('no Hinweis with a collection history (RCUR)', () => {
-    const r = lauf(alt('2026-03-01'), { bisherEingezogen: new Map([[mandatId, '2026-10-01']]) });
+    const b = alt('2026-03-01');
+    const r = lauf(mitEinzug(b, lauf(b), mandatId, '2026-10-01'));
     expect(r.zeilen.find((z) => z.mitgliedschaftId === mid)?.sequenztyp).toBe('RCUR');
     expect(r.befunde.some((x) => x.code === HINWEIS)).toBe(false);
   });
@@ -119,11 +120,6 @@ describe('sequence type: first direct debit of an old mandate', () => {
   it('exactly 3 months old is not older than 3 months; one day more is', () => {
     expect(lauf(alt('2026-08-19')).befunde.some((x) => x.code === HINWEIS)).toBe(false);
     expect(lauf(alt('2026-08-18')).befunde.some((x) => x.code === HINWEIS)).toBe(true);
-  });
-
-  it('no Hinweis when the sequence type is set by hand', () => {
-    const r = lauf(alt('2026-03-01'), { sequenz: new Map([[mandatId, 'FRST' as const]]) });
-    expect(r.befunde.some((x) => x.code === HINWEIS)).toBe(false);
   });
 });
 

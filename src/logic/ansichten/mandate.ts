@@ -9,7 +9,7 @@ import { ibanMaskieren } from '../datenschutz/auskunft';
 import { wertAm } from '../modell/eintraege';
 import type { Bestand, Objekt, Tag } from '../modell/typen';
 import { letzteNutzung, mandatBeendetAb, ruecklastschriftMarke } from '../lastschrift/einzug';
-import { bisherEingezogenMit } from '../lastschrift/verlauf';
+import { bisherEingezogen } from '../lastschrift/verlauf';
 import { normalisieren } from './dubletten';
 
 export type MandatStatus =
@@ -55,8 +55,6 @@ export interface MandatZeile {
 
 export interface MandatOptionen {
   readonly ibanMaskiert?: boolean;
-  /** Mandate id → day of the last collection the caller knows (added to the history noted in the stock). */
-  readonly bisherEingezogen?: ReadonlyMap<string, Tag>;
 }
 
 const text = (o: Objekt | undefined, feld: string, tag: Tag): string => {
@@ -71,7 +69,7 @@ const personName = (p: Objekt | undefined, tag: Tag): string =>
 export function mandateListe(b: Bestand, tag: Tag, opt: MandatOptionen = {}): MandatZeile[] {
   const alle = [...b.objekte.values()];
   const grenze = monatePlus(tag, -MONATE_OHNE_NUTZUNG);
-  const bisher = bisherEingezogenMit(b, opt.bisherEingezogen);
+  const bisher = bisherEingezogen(b);
   const zeilen: MandatZeile[] = [];
   for (const m of alle) {
     if (m.art !== 'mandat') continue;

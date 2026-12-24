@@ -5,7 +5,9 @@ import {
   mandateWarnungen,
   mandateZaehler,
 } from '../../../src/logic/ansichten/mandate';
+import { einzugAusBestand } from '../../../src/logic/lastschrift/einzug';
 import type { Bestand, Feld, Objekt } from '../../../src/logic/modell/typen';
+import { mitEinzug } from '../lastschrift/vermerkHilfe';
 import { beispielAbbildung } from '../speicher/beispielstand';
 
 const { bestand } = beispielAbbildung();
@@ -68,7 +70,8 @@ describe('status', () => {
       ...alt,
       objekte: new Map([...alt.objekte].filter(([, x]) => x.art !== 'kontobuchung')),
     };
-    const r = mandateListe(ohne, tag, { bisherEingezogen: new Map([[id, '2026-10-01']]) });
+    const lauf = einzugAusBestand(bestand, tag);
+    const r = mandateListe(mitEinzug(ohne, lauf, id, '2026-10-01'), tag);
     expect(r.find((z) => z.mandatId === id)?.status).toBe('aktiv');
     expect(r.find((z) => z.mandatId === id)?.letzteNutzung).toBe('2026-10-01');
   });

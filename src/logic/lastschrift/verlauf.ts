@@ -486,16 +486,6 @@ export function bisherEingezogen(b: Bestand): Map<string, Tag> {
   return m;
 }
 
-/** The stock's history merged with a map the caller passes (the later day wins per mandate). */
-export function bisherEingezogenMit(
-  b: Bestand,
-  gegeben?: ReadonlyMap<string, Tag>,
-): ReadonlyMap<string, Tag> {
-  const m = bisherEingezogen(b);
-  if (gegeben) for (const [k, v] of gegeben) if ((m.get(k) ?? '') < v) m.set(k, v);
-  return m;
-}
-
 /**
  * Notes a run as collected: a new object `einzug:<neu>`. Refuses a run without items, a day that is not
  * real, and the same run (same execution day, mandates and amounts) twice unless all of it was released.
