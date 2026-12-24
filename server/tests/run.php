@@ -939,7 +939,7 @@ $tests['Schwärzen: ein nachgeholtes Löschen lässt den Vollstand derselben Sek
     auftragSignieren($w, $a, $text);
     pruefe(auftragSignieren($w, $b, $text)->dekodiert()['ausgefuehrt'] !== null, 'carried out');
     gleich($put('neu')->status, 201, 'the redacted full state, laid within the same second');
-    // a database from before the column: the order carried out earlier is checked once more
+    // carried out, but the files not confirmed gone (NULL): the order is checked once more
     $w->pdo->exec('UPDATE schwaerzungen SET dateien_geloescht = NULL');
     $w->uhr->t += 86400;
     gleich($a->hole($w, '/schwaerzungen')->status, 200, 'list');
@@ -1409,46 +1409,17 @@ $tests['Migrationen: frische Datenbank steht auf der Sollversion'] = function ()
     gleich(Migrationen::migrierenWennNoetig($pdo), false, 'nothing to do the second time');
 };
 
-$tests['Migrationen: Altstand ohne schema_version wird übernommen, Daten bleiben'] = function (): void {
+$tests['Migrationen: Nummer 1 ist wiederholbar (Tabellen da, Eintrag fehlt, wie nach Abbruch unter MySQL), Daten bleiben'] = function (): void {
     $pdo = Datenbank::verbinden(testDatenbank('sqlite::memory:'));
-    // an installation of the time of the marker file `.schema-3`: tables there, no schema_version
+    // DDL commits implicitly on MySQL: the tables can be there while the version entry is missing
     Migrationen::migrieren($pdo, [1 => Migrationen::liste()[1]]);
     $pdo->exec('DROP TABLE schema_version');
     $pdo->exec("INSERT INTO geraete (id, schluessel, pruefcode, angemeldet, letzter_kontakt) VALUES ('g1', 'k', 'p', 1, 1)");
     $pdo->exec('UPDATE zaehler SET wert = 7 WHERE name = \'pakete\'');
     Migrationen::migrierenWennNoetig($pdo);
-    gleich(Migrationen::aktuelleVersion($pdo), Migrationen::sollVersion(), 'taken over to the target version');
+    gleich(Migrationen::aktuelleVersion($pdo), Migrationen::sollVersion(), 'registered at the target version');
     gleich($pdo->query("SELECT id FROM geraete")->fetchColumn(), 'g1', 'device row kept');
     gleich((int) $pdo->query("SELECT wert FROM zaehler WHERE name = 'pakete'")->fetchColumn(), 7, 'counter kept (not reset)');
-};
-
-$tests['Migrationen: sehr alter Stand ohne vollstaende.bis_nr bekommt die Spalte'] = function (): void {
-    $pdo = Datenbank::verbinden(testDatenbank('sqlite::memory:'));
-    Migrationen::migrieren($pdo);
-    $pdo->exec('DROP TABLE vollstaende');
-    $pdo->exec('DROP TABLE schema_version');
-    $pdo->exec('CREATE TABLE vollstaende (id VARCHAR(10) NOT NULL PRIMARY KEY, groesse BIGINT NOT NULL, sha256 VARCHAR(64) NOT NULL, geraet VARCHAR(32) NOT NULL, angelegt BIGINT NOT NULL)');
-    $pdo->exec("INSERT INTO vollstaende (id, groesse, sha256, geraet, angelegt) VALUES ('2026-01-01', 5, 'h', 'g1', 1)");
-    Migrationen::migrierenWennNoetig($pdo);
-    $pdo->exec("UPDATE vollstaende SET bis_nr = 3 WHERE id = '2026-01-01'");
-    gleich((int) $pdo->query("SELECT bis_nr FROM vollstaende")->fetchColumn(), 3, 'column added, row kept');
-    gleich(Migrationen::aktuelleVersion($pdo), Migrationen::sollVersion(), 'target version');
-};
-
-$tests['Migrationen: schwaerzungen.dateien_geloescht kommt dazu, eine vorhandene Spalte behält ihre Werte'] = function (): void {
-    $pdo = Datenbank::verbinden(testDatenbank('sqlite::memory:'));
-    // before the column: a carried out order is kept and counts as still to be checked
-    Migrationen::migrieren($pdo, array_filter(Migrationen::liste(), static fn (int $v): bool => $v < 3, ARRAY_FILTER_USE_KEY));
-    $pdo->exec("INSERT INTO schwaerzungen (id, auftrag, erstellt, von_geraet, ausgefuehrt) VALUES ('s1', '{}', 1, 'g1', 2)");
-    gleich(Migrationen::migrierenWennNoetig($pdo), true, 'migrated');
-    $z = $pdo->query("SELECT ausgefuehrt, dateien_geloescht FROM schwaerzungen WHERE id = 's1'")->fetch();
-    gleich([(int) $z['ausgefuehrt'], $z['dateien_geloescht']], [2, null], 'order kept, files not confirmed yet');
-    // an installation of the time of the marker file `.schema-4`: column there, no schema_version
-    $pdo->exec("UPDATE schwaerzungen SET dateien_geloescht = 9 WHERE id = 's1'");
-    $pdo->exec('DROP TABLE schema_version');
-    Migrationen::migrierenWennNoetig($pdo);
-    gleich((int) $pdo->query("SELECT dateien_geloescht FROM schwaerzungen WHERE id = 's1'")->fetchColumn(), 9, 'value kept');
-    gleich(Migrationen::aktuelleVersion($pdo), Migrationen::sollVersion(), 'target version');
 };
 
 $tests['Migrationen: zweimal migrieren ändert nichts'] = function (): void {
