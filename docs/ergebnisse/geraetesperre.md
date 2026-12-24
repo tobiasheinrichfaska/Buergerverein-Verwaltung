@@ -1,7 +1,6 @@
 # Ergebnis Paket J: Gerätesperre und Geräteübersicht
 
-Clientseitig, ohne Server. Die „Serverzeit“ ist die abstrakte Schnittstelle `ServerZeit`
-(`src/logic/geraete/frist.ts`); Tests rechnen mit festen Zeiten.
+Clientseitig, ohne Server. Tests rechnen mit festen Zeiten.
 
 ## Registrierung der Seite
 
@@ -10,7 +9,7 @@ Clientseitig, ohne Server. Die „Serverzeit“ ist die abstrakte Schnittstelle 
 - Einbindung der Sperre (nicht gemacht):
   1. Beim Start: `geraetekennung`, `letzterKontakt`, `letzteNutzung`, `gesperrtVomServer` (`src/io/geraet.ts`) lesen,
      dann `fristStand(kontakt, serverJetzt, Date.now(), nutzung, { gesperrtVomServer })`.
-     `serverJetzt` = letzte bekannte Serverzeit plus seit dem Kontakt vergangene Gerätezeit; mit Server `ServerZeit.jetzt()`.
+     `serverJetzt` = letzte bekannte Serverzeit plus seit dem Kontakt vergangene Gerätezeit.
   2. `art === 'gesperrt'`: statt der App nur `<Sperre stand onVerbinden />` zeigen (keine Daten sichtbar).
      `art === 'warnung'`: `<SperrWarnung stand />` oberhalb der Seiten.
   3. Bei jedem Start/Minutentakt `nutzungVermerken(kasten, Date.now())`; nach erfolgreichem Serverkontakt
@@ -31,7 +30,6 @@ Clientseitig, ohne Server. Die „Serverzeit“ ist die abstrakte Schnittstelle 
   Der Beispielverein ohne Server darf nicht gesperrt werden: die Integration muss die Sperre erst ab einer
   Serveranmeldung einschalten.
 - Zeiten in der Geräteliste sind lokale ISO-Zeiten (`jetzt()`), Fristen rechnen in Millisekunden.
-- Die Geräteliste in der UI ist lokal (nur dieses Gerät plus von Hand eingetragene); „Alle Geräte eines Benutzers
-  sperren“ (`benutzerSperren`) ist als Logik da, aber noch nicht in der UI.
+- Die Geräteliste in der UI ist lokal (nur dieses Gerät plus von Hand eingetragene).
 - Der Benutzer fürs Protokoll wird eingetippt, bis es persönliche Anmeldung gibt.
 - Echter Server: Sperre wirkt nur dort (Abgleich verweigern, Änderungen nicht annehmen) – nicht Teil dieses Pakets.

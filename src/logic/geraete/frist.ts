@@ -9,11 +9,6 @@ export const TAG_MS = 24 * 60 * 60 * 1000;
 export const WARNUNG_AB_TAGEN = 7;
 export const SPERRE_AB_TAGEN = 10;
 
-/** The server's clock, abstract: `undefined` when the server cannot be reached. Real one comes with the server. */
-export interface ServerZeit {
-  jetzt(): Promise<number | undefined>;
-}
-
 /** Why a device has to delete its data. */
 export type LoeschAnlass = 'server' | 'karenz' | 'uhr' | 'nie';
 
