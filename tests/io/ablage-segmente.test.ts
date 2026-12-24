@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion */
 // The stock in segments (`bv-stand:2`) as blobs of the vault: round trip, only affected blocks written, a crash
-// while writing leaves a readable stock, the old single-text format is refused, a damaged block is reported.
+// while writing leaves a readable stock, a foreign format is refused, a damaged block is reported.
 import {
   rohBytes,
   testTresor,
@@ -242,7 +242,7 @@ describe('stock in segments', () => {
     expect(blockNamen(k).length).toBe(gesamt);
   });
 
-  it('the old single-text format bv-stand:1 is no longer read: reported, not overwritten', async () => {
+  it('a head of a foreign format (bv-stand:1, the backup format) is reported, not overwritten', async () => {
     const k = kasten();
     await k.tresor.schreiben(PLATZ_BESTAND, standText(grossStand()));
     const g = await bestandLaden(k);
@@ -255,9 +255,8 @@ describe('stock in segments', () => {
     const k = kasten();
     const stand = grossStand();
     await bestandSpeichern(k, stand);
-    const u = kopfLesen((await k.tresor.lesenText(PLATZ_BESTAND)) ?? '');
-    if (u.art !== 'v2') throw new Error('v2 erwartet');
-    const e = u.kopf.bloecke[1]!;
+    const kopf = kopfLesen((await k.tresor.lesenText(PLATZ_BESTAND)) ?? '');
+    const e = kopf.bloecke[1]!;
 
     // a changed byte in the stored block (the vault's own authentication catches it)
     const stuecke = [...k.tresor.env.blobs.keys()].filter((s) => s.startsWith(`~${e.slot}#`));
