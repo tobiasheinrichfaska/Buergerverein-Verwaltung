@@ -7,6 +7,7 @@ import {
   aktionText,
   alsCsv,
   alsText,
+  auswahl,
   geburtstageImZeitraum,
   nachMonat,
   regelnLesen,
@@ -138,12 +139,13 @@ export function Geburtstage() {
   if (fehler) return <p role="alert">Bestand nicht lesbar: {fehler}</p>;
   if (!stand || !b || !gelesen) return <p>Lade …</p>;
 
-  const gezeigt = (ergebnis?.erg?.eintraege ?? []).filter((e) => auchKeine || e.aktion !== 'keine');
+  const { gezeigt, ausgabe } = auswahl(ergebnis?.erg?.eintraege ?? [], auchKeine);
+  const ohneEinwilligung = gezeigt.filter((e) => e.ohneEinwilligung).length;
 
   const kopieren = async () => {
     try {
-      await navigator.clipboard.writeText(alsText(gezeigt));
-      setMeldung(erfolg(`${gezeigt.length} Zeilen in die Zwischenablage kopiert.`));
+      await navigator.clipboard.writeText(alsText(ausgabe));
+      setMeldung(erfolg(`${ausgabe.length} Zeilen in die Zwischenablage kopiert.`));
     } catch {
       setMeldung(fehlerAus('Kopieren nicht möglich – bitte „CSV laden“ benutzen.'));
     }
@@ -210,11 +212,19 @@ export function Geburtstage() {
           Liste.
         </p>
       )}
+      {ohneEinwilligung > 0 && (
+        <p style={{ margin: 0, padding: 8, background: '#fff8c5', borderRadius: 6 }}>
+          {ohneEinwilligung} {ohneEinwilligung === 1 ? 'Geburtstag' : 'Geburtstage'} nicht fürs
+          Vereinsheft: Es fehlt eine gültige Einwilligung „Veröffentlichung des Geburtstags“ (Seite
+          „Datenschutz“).
+          {!auchKeine && ' Text und CSV enthalten sie nicht.'}
+        </p>
+      )}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <button type="button" style={knopf} onClick={() => void kopieren()}>
           Als Text kopieren
         </button>
-        <button type="button" style={knopf} onClick={() => csvLaden(alsCsv(gezeigt))}>
+        <button type="button" style={knopf} onClick={() => csvLaden(alsCsv(ausgabe))}>
           CSV laden
         </button>
       </div>
@@ -247,7 +257,9 @@ export function Geburtstage() {
                     {e.vorname ? `, ${e.vorname}` : ''}
                   </td>
                   <td>{e.alter}</td>
-                  <td title={e.regel}>{aktionText(e.aktion)}</td>
+                  <td title={e.regel}>
+                    {e.ohneEinwilligung ? 'keine (Einwilligung fehlt)' : aktionText(e.aktion)}
+                  </td>
                 </tr>
               ))}
             </tbody>

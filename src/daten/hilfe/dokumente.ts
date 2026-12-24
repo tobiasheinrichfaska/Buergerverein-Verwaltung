@@ -145,11 +145,12 @@ export const AUSWERTUNG: readonly Hilfethema[] = [
     ],
     gutZuWissen: [
       'Die erste passende Regel von oben gilt; passt keine, gibt es keine Aktion.',
+      'Fürs Vereinsheft schlägt die Liste nur Personen mit gültiger Einwilligung „Veröffentlichung des Geburtstags“ vor (Seite „Datenschutz“). Sie muss am Geburtstag gelten und darf seither nicht widerrufen sein. Die anderen stehen mit „Einwilligung fehlt“ in der Liste, aber nicht im Text und in der CSV; nur mit „auch Geburtstage ohne Aktion“ kommen sie dort mit „keine“ vor.',
       'Aktive Mitglieder ohne Geburtsdatum fehlen in der Liste; die Seite nennt ihre Zahl.',
       'Wie viele Tage die Liste beim Öffnen zeigt, stellen Sie unter „Einstellungen“ ein.',
     ],
-    verwandt: ['auswertungen', 'einstellungen'],
-    stichwoerter: ['geburtstag', 'jubiläum', 'gratulation', 'alter'],
+    verwandt: ['auswertungen', 'einstellungen', 'datenschutz'],
+    stichwoerter: ['vereinsheft', 'einwilligung', 'geburtstag', 'jubiläum', 'gratulation', 'alter'],
   },
   {
     id: 'auswertungen',

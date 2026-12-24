@@ -34,3 +34,15 @@ Trenner, Umlaute richtig (UTF-8 mit BOM), Kopfzeile Datum;Nummer;Nachname;Vornam
 
 **Erwartet:** 2. Meldung „Regeln gespeichert“, Liste passt sich an (78-Jährige erscheinen). 3. Regeln
 bleiben erhalten. 4. Fehlermeldung „Regel n: „bis“ muss … sein“, nichts wird gespeichert.
+
+## MT-06-05: Vereinsheft nur mit Einwilligung
+
+1. In der Liste eine Person suchen, bei der „keine (Einwilligung fehlt)“ steht. „Als Text kopieren“ und einfügen.
+2. Auf der Seite „Datenschutz“ für diese Person die Einwilligung „Veröffentlichung des Geburtstags“ mit Datum heute
+   erfassen, zurück zu „Geburtstage“ (Geburtstag heute oder später).
+3. Die Einwilligung mit Datum heute widerrufen, wieder „Geburtstage“ öffnen.
+4. „auch Geburtstage ohne Aktion“ ankreuzen, „CSV laden“.
+
+**Erwartet:** 1. Ein Hinweis nennt die Zahl der Geburtstage ohne Einwilligung; die Person fehlt im Text. 2. Aktion
+„Vereinsheft“, die Person steht im Text. 3. Wieder „keine (Einwilligung fehlt)“, nicht im Text. 4. Die Person steht in der
+CSV mit Aktion „keine“ und dem Zusatz „(keine Einwilligung)“ bei der Regel.

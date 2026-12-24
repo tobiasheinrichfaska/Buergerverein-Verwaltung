@@ -4,6 +4,7 @@ import {
   GeburtstageFehler,
   alsCsv,
   alsText,
+  auswahl,
   geburtstagImJahr,
   geburtstageImZeitraum,
   nachMonat,
@@ -156,7 +157,9 @@ describe('rules per age group', () => {
   it('actions land in the list; invalid rules are refused', () => {
     const b = mit(LEERER_BESTAND, 1, 'Alt', '1946-11-25');
     const e = geburtstageImZeitraum(b, '2026-11-19', '2026-11-30', STANDARDREGELN).eintraege;
-    expect(e[0]).toMatchObject({ alter: 80, aktion: 'vereinsheft' });
+    // the club magazine needs a consent (see datenschutz.test.ts); the rule stays visible
+    expect(e[0]).toMatchObject({ alter: 80, aktion: 'keine', ohneEinwilligung: true });
+    expect(e[0]?.regel).toBe('ab 80: jedes Jahr im Vereinsheft (keine Einwilligung)');
     expect(() =>
       geburtstageImZeitraum(b, '2026-11-19', '2026-11-30', [
         { ab: -1, bezeichnung: '', aktion: 'keine' },
@@ -226,5 +229,21 @@ describe('export', () => {
     expect(alsCsv(e)).toBe(
       'Datum;Nummer;Nachname;Vorname;Alter;Aktion;Regel\r\n20.11.2026;1;"Müller; ""M""";\'=x;70;Vereinsheft;r\r\n',
     );
+  });
+});
+
+describe('what is shown and what is handed out', () => {
+  it('without consent: visible on the page, not in text and CSV unless everything is asked for', () => {
+    let b = mit(LEERER_BESTAND, 1, 'Ohne', '1946-11-25'); // 80: vereinsheft, no consent
+    b = mit(b, 2, 'Ehre', '1935-11-26'); // 91: ehrung needs no consent
+    b = mit(b, 3, 'Nie', '1979-11-27'); // 47: no rule
+    const { eintraege } = geburtstageImZeitraum(b, '2026-11-19', '2026-11-30', STANDARDREGELN);
+    const namen = (l: readonly { nachname: string }[]) => l.map((e) => e.nachname);
+    const knapp = auswahl(eintraege, false);
+    expect(namen(knapp.gezeigt)).toEqual(['Ohne', 'Ehre']);
+    expect(namen(knapp.ausgabe)).toEqual(['Ehre']);
+    const alles = auswahl(eintraege, true);
+    expect(namen(alles.ausgabe)).toEqual(['Ohne', 'Ehre', 'Nie']);
+    expect(alsText(alles.ausgabe)).toContain('(80) – keine (keine Einwilligung)');
   });
 });

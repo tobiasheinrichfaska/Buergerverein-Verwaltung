@@ -165,41 +165,26 @@ describe('Einwilligungen', () => {
     );
   });
 
-  it('birthday list: option names only people with consent, default unchanged', () => {
+  it('birthday list: names only persons with a valid consent for the club magazine', () => {
     const b0 = klein(null, '1956-03-10'); // turns 70 on 2026-03-10: rule „70 und 75“ = vereinsheft
-    const von = '2026-03-01';
-    const bis = '2026-03-31';
-    const standard = geburtstageImZeitraum(b0, von, bis, STANDARDREGELN);
-    expect(standard.eintraege[0]?.aktion).toBe('vereinsheft');
-    const streng = geburtstageImZeitraum(b0, von, bis, STANDARDREGELN, {
-      nurMitEinwilligung: true,
-    });
-    expect(streng.eintraege[0]?.aktion).toBe('keine');
-    expect(streng.eintraege[0]?.ohneEinwilligung).toBe(true);
-    const b1 = einwilligungErteilen(
-      b0,
-      zaehler(),
-      'person:1',
-      ZWECK_GEBURTSTAG,
-      '2026-01-01',
-      wer,
-    ).bestand;
-    const mit = geburtstageImZeitraum(b1, von, bis, STANDARDREGELN, { nurMitEinwilligung: true });
-    expect(mit.eintraege[0]?.aktion).toBe('vereinsheft');
-    expect(mit.eintraege[0]?.ohneEinwilligung).toBeUndefined();
+    const neu = zaehler();
+    const eintrag = (b: Bestand, jetzt: string) =>
+      geburtstageImZeitraum(b, '2026-03-01', '2026-03-31', STANDARDREGELN, jetzt).eintraege[0];
+    const mitAb = (ab: string) =>
+      einwilligungErteilen(b0, neu, 'person:1', ZWECK_GEBURTSTAG, ab, wer);
+    expect(eintrag(b0, '2026-03-01')).toMatchObject({ aktion: 'keine', ohneEinwilligung: true });
+    const { bestand: b1, id } = mitAb('2026-01-01');
+    expect(eintrag(b1, '2026-03-01')?.aktion).toBe('vereinsheft');
+    expect(eintrag(b1, '2026-03-01')?.ohneEinwilligung).toBeUndefined();
     // consent given only after the birthday does not count
-    const b2 = einwilligungErteilen(
-      b0,
-      zaehler(),
-      'person:1',
-      ZWECK_GEBURTSTAG,
-      '2026-03-11',
-      wer,
-    ).bestand;
-    expect(
-      geburtstageImZeitraum(b2, von, bis, STANDARDREGELN, { nurMitEinwilligung: true }).eintraege[0]
-        ?.aktion,
-    ).toBe('keine');
+    expect(eintrag(mitAb('2026-03-11').bestand, '2026-03-20')?.aktion).toBe('keine');
+    // withdrawn after the birthday: counted until then, not any more today
+    const b2 = einwilligungWiderrufen(b1, neu, id, '2026-03-15', wer);
+    expect(eintrag(b2, '2026-03-12')?.aktion).toBe('vereinsheft');
+    expect(eintrag(b2, '2026-03-20')).toMatchObject({ aktion: 'keine', ohneEinwilligung: true });
+    // withdrawn before a birthday still to come
+    const b3 = einwilligungWiderrufen(b1, neu, id, '2026-03-05', wer);
+    expect(eintrag(b3, '2026-03-01')?.aktion).toBe('keine');
   });
 });
 

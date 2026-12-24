@@ -5,6 +5,7 @@ import { aendern, objektAnlegen, type Wer } from '../modell/bestand';
 import { istTag, wertAm } from '../modell/eintraege';
 import { neuerWertAb } from '../modell/bearbeiten';
 import type { Bestand, Tag } from '../modell/typen';
+import { heute } from '../zeit';
 import { einwilligungsPruefer, ZWECK_GEBURTSTAG } from '../datenschutz/einwilligungen';
 import { csvZelle } from './csv';
 import { mitgliederliste, type Mitgliedszeile } from './mitgliederliste';
@@ -88,17 +89,8 @@ export interface Geburtstag {
   readonly alter: number;
   readonly aktion: Aktion;
   readonly regel: string;
-  /** Set when the action `vereinsheft` was withdrawn because the person gave no consent. */
+  /** Set when the rule says `vereinsheft` but there is no valid consent: the action is `keine` then. */
   readonly ohneEinwilligung?: boolean;
-}
-
-export interface GeburtstageOptionen {
-  /**
-   * Only name persons in the club magazine (action `vereinsheft`) who consented to publishing their
-   * birthday on that day (`einwilligung`, purpose `geburtstagVeroeffentlichung`); others get `keine`.
-   * Default: off (unchanged behaviour).
-   */
-  readonly nurMitEinwilligung?: boolean;
 }
 
 export interface GeburtstageErgebnis {
@@ -125,21 +117,21 @@ export function geburtstagImJahr(geburt: Tag, jahr: number): Tag {
 /**
  * Active members (on the birthday: entered, not left, not deleted) with a birthday from `von` to
  * `bis` inclusive. Several memberships of one person count once. Rules decide the action; entries with
- * action `keine` stay in the list (the page may hide them).
+ * action `keine` stay in the list (see `auswahl`). The club magazine only gets persons who consented to
+ * publishing their birthday: on the birthday and, for one that is over, still on `jetzt` (a consent that
+ * was withdrawn since must not be used any more).
  */
 export function geburtstageImZeitraum(
   b: Bestand,
   von: Tag,
   bis: Tag,
   regeln: readonly Regel[],
-  optionen: GeburtstageOptionen = {},
+  jetzt: Tag = heute(),
 ): GeburtstageErgebnis {
   if (!istTag(von) || !istTag(bis)) throw new GeburtstageFehler('Zeitraum: kein gültiger Tag');
   if (von > bis) throw new GeburtstageFehler('Zeitraum: „von“ liegt nach „bis“');
   regelnPruefen(regeln);
-  const einwilligung = optionen.nurMitEinwilligung
-    ? einwilligungsPruefer(b, ZWECK_GEBURTSTAG)
-    : undefined;
+  const einwilligung = einwilligungsPruefer(b, ZWECK_GEBURTSTAG);
   const zeilenAm = new Map<Tag, Map<string, Mitgliedszeile>>();
   const aktiv = (tag: Tag, id: string): Mitgliedszeile | undefined => {
     let m = zeilenAm.get(tag);
@@ -173,7 +165,8 @@ export function geburtstageImZeitraum(
       const alter = j - geburtsjahr;
       const regel = regelFuer(alter, regeln);
       const fehlt =
-        einwilligung !== undefined && regel?.aktion === 'vereinsheft' && !einwilligung(o.id, tag);
+        regel?.aktion === 'vereinsheft' &&
+        !(einwilligung(o.id, tag) && (tag >= jetzt || einwilligung(o.id, jetzt)));
       eintraege.push({
         personId: o.id,
         nummer: zeile.nummer,
@@ -197,6 +190,19 @@ export function geburtstageImZeitraum(
       a.nummer.localeCompare(c.nummer),
   );
   return { eintraege, ohneGeburtsdatum };
+}
+
+/**
+ * What the page shows and what it hands out (text, CSV). Without `auchKeine` only entries with an action;
+ * persons without consent stay visible, but do not go into the text or the CSV for the club magazine.
+ */
+export function auswahl(
+  eintraege: readonly Geburtstag[],
+  auchKeine: boolean,
+): { readonly gezeigt: readonly Geburtstag[]; readonly ausgabe: readonly Geburtstag[] } {
+  const ausgabe = eintraege.filter((e) => auchKeine || e.aktion !== 'keine');
+  const gezeigt = eintraege.filter((e) => auchKeine || e.aktion !== 'keine' || e.ohneEinwilligung);
+  return { gezeigt, ausgabe };
 }
 
 /** Groups a sorted list by month (`JJJJ-MM`), in order. */
@@ -258,7 +264,7 @@ export function alsText(eintraege: readonly Geburtstag[]): string {
   return eintraege
     .map(
       (e) =>
-        `${datumDe(e.datum)}  ${e.nachname}${e.vorname ? `, ${e.vorname}` : ''} (${e.alter}) – ${aktionText(e.aktion)}`,
+        `${datumDe(e.datum)}  ${e.nachname}${e.vorname ? `, ${e.vorname}` : ''} (${e.alter}) – ${aktionText(e.aktion)}${e.ohneEinwilligung ? ' (keine Einwilligung)' : ''}`,
     )
     .join('\n');
 }

@@ -8,7 +8,7 @@ automatischen Tests und prüfen nur, was allein ein Mensch am Bildschirm festste
 | `03_abgleich_und_vorschlaege.md` | Abgleich ohne Server und Vorschläge | MT-03-01 – MT-03-04 |
 | `04_anmeldung.md` | Persönliche Anmeldung, Tresor | MT-04-01 – MT-04-06 |
 | `05_beitragsarten.md` | Beitragsarten und Beitragssätze, Zuordnung (auch künftige, zurücknehmen) | MT-05-01 – MT-05-07 |
-| `06_geburtstage.md` | Geburtstagsliste | MT-06-01 – MT-06-04 |
+| `06_geburtstage.md` | Geburtstagsliste | MT-06-01 – MT-06-05 |
 | `07_geraete.md` | Gerätesperre und Geräteübersicht | MT-07-01 – MT-07-05 |
 | `08_sicherung_und_uebernahme.md` | Sicherung, Prüfprotokoll und Vergleich | MT-08-01 – MT-08-06 |
 | `09_dubletten.md` | Dubletten finden und zusammenführen | MT-09-01 – MT-09-03 |

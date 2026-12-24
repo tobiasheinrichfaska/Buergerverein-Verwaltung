@@ -63,7 +63,7 @@ Pfade mit „(Verein)“ gibt es nur auf Geräten mit Verbindung zum Vereinsserv
 
 ## Auswertung
 
-- [ ] **Geburtstagsliste** — Zeitraum, Regeln je Altersgruppe, Text und CSV.
+- [ ] **Geburtstagsliste** — Zeitraum, Regeln je Altersgruppe, Text und CSV; fürs Vereinsheft nur mit Einwilligung.
 - [ ] **Auswertung ausführen** — Vorlagen und gespeicherte, Stichtag, Text und CSV.
 - [ ] **Auswertung zusammenstellen und speichern** — Konfigurator; Entfernen mit Rückfrage.
 

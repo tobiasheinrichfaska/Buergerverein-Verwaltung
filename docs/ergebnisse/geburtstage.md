@@ -23,3 +23,4 @@ Außerdem: `manual_tests/06_geburtstage.md` (MT-07–10) in die Zeile „Manual 
 - Standardregeln sind ein Vorschlag (ab 90 „Ehrung“ erfunden); der Verein legt sie fest.
 - Neue Regeln gelten ab heute; ein rückwirkendes Datum bietet die Seite nicht an.
 - 29.2. wird in Nicht-Schaltjahren am 28.2. gefeiert.
+- Aktion „Vereinsheft“ nur mit gültiger Einwilligung `geburtstagVeroeffentlichung` (am Geburtstag und, wenn er vorbei ist, auch heute).
