@@ -41,18 +41,16 @@ import {
 import { istFeldname } from '../../../src/logic/modell/eintraege';
 import type { Bestand, Tag, Wert } from '../../../src/logic/modell/typen';
 import { AKTION_SEITE } from '../../../src/logic/rechte/aktionen';
-import { IBAN_A } from 'sepa-lastschrift/testhilfen';
 import { beispielAbbildung } from '../speicher/beispielstand';
 
 const { bestand } = beispielAbbildung();
-const glaeubiger = { name: 'Beispielverein', iban: IBAN_A, glaeubigerId: 'DE98ZZZ09999999999' };
 const wer = { am: '2026-11-19T10:00:00', von: 'tester' };
 const zaehler = (p = 't') => {
   let n = 0;
   return () => `${p}${++n}`;
 };
 const neu = zaehler();
-const lauf = (b: Bestand, tag: Tag = '2026-12-15') => einzugAusBestand(b, tag, { glaeubiger });
+const lauf = (b: Bestand, tag: Tag = '2026-12-15') => einzugAusBestand(b, tag);
 const angaben = { ausfuehrungsdatum: '2026-11-23', dateiname: 'einzug-2026-11-23.xml' };
 
 const erster = lauf(bestand, '2026-11-19');

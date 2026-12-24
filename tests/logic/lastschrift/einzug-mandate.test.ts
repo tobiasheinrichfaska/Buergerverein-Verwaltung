@@ -2,12 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { einzugAusBestand } from '../../../src/logic/lastschrift/einzug';
 import { mitEinzug } from './vermerkHilfe';
 import type { Bestand, Feld, Objekt } from '../../../src/logic/modell/typen';
-import { IBAN_A } from 'sepa-lastschrift/testhilfen';
 import { beispielAbbildung } from '../speicher/beispielstand';
 
 const { bestand } = beispielAbbildung();
 const tag = '2026-11-19'; // collection on 2026-11-20 (Friday)
-const glaeubiger = { name: 'Beispielverein', iban: IBAN_A, glaeubigerId: 'DE98ZZZ09999999999' };
 
 const eintrag = (wert: string | null): Feld => [
   { wert, erfasstAm: '2026-11-01T09:30:00', quelle: 'app' },
@@ -29,7 +27,7 @@ const mitNeu = (b: Bestand, obj: Objekt): Bestand => ({
   objekte: new Map(b.objekte).set(obj.id, obj),
 });
 
-const lauf = (b: Bestand = bestand) => einzugAusBestand(b, tag, { glaeubiger });
+const lauf = (b: Bestand = bestand) => einzugAusBestand(b, tag);
 
 // the first collected membership of the example club and its mandate
 const erste = lauf().zeilen[0];

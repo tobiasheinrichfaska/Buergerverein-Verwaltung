@@ -41,14 +41,13 @@ import { IBAN_A } from 'sepa-lastschrift/testhilfen';
 import { beispielAbbildung } from '../speicher/beispielstand';
 
 const { bestand } = beispielAbbildung();
-const glaeubiger = { name: 'Beispielverein', iban: IBAN_A, glaeubigerId: 'DE98ZZZ09999999999' };
 const wer = { am: '2026-11-19T10:00:00', von: 'tester' };
 const zaehler = (p = 'e') => {
   let n = 0;
   return () => `${p}${++n}`;
 };
 const neu = zaehler();
-const lauf = (b: Bestand, tag: Tag = '2026-12-15') => einzugAusBestand(b, tag, { glaeubiger });
+const lauf = (b: Bestand, tag: Tag = '2026-12-15') => einzugAusBestand(b, tag);
 
 // note A: cut-off day 19.11., executed 23.11.
 const erster = lauf(bestand, '2026-11-19');

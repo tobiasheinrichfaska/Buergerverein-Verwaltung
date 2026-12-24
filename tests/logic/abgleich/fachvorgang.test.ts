@@ -520,12 +520,7 @@ describe('Z5: merge persons, family, collection run', () => {
 
   it('collection run noted: equivalence; the same run twice = proposal', async () => {
     const { bestand } = beispielAbbildung();
-    const glaeubiger = {
-      name: 'Beispielverein',
-      iban: 'DE89370400440532013000',
-      glaeubigerId: 'DE98ZZZ09999999999',
-    };
-    const lauf = einzugAusBestand(bestand, '2026-11-19', { glaeubiger });
+    const lauf = einzugAusBestand(bestand, '2026-11-19');
     const angaben = { ausfuehrungsdatum: '2026-11-23', dateiname: 'einzug.xml' };
     const a = await einzugVermerkenVorgang(ctx('A'), bestand, zaehler('a'), lauf, angaben);
     // the run's key, then one per collected membership (none noted before: `:0`)

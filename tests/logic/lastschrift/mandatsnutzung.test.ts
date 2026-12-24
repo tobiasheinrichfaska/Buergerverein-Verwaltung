@@ -9,12 +9,10 @@ import { vorabankuendigungenErzeugen } from '../../../src/logic/lastschrift/vora
 import { BestandFehler } from '../../../src/logic/modell/bestand';
 import { mandatBeenden, ruecklastschriftMarkeAufheben } from '../../../src/logic/modell/mandat';
 import type { Bestand, Feld, Objekt } from '../../../src/logic/modell/typen';
-import { IBAN_A } from 'sepa-lastschrift/testhilfen';
 import { beispielAbbildung } from '../speicher/beispielstand';
 
 const { bestand } = beispielAbbildung();
 const tag = '2026-11-19';
-const glaeubiger = { name: 'Beispielverein', iban: IBAN_A, glaeubigerId: 'DE98ZZZ09999999999' };
 const wer = { am: '2026-11-19T10:00:00', von: 'tester' };
 const eintrag = (wert: string | null): Feld => [
   { wert, erfasstAm: '2026-11-01T09:30:00', quelle: 'app' },
@@ -30,7 +28,7 @@ function mit(b: Bestand, id: string, felder: Record<string, Feld>): Bestand {
     objekte: new Map(b.objekte).set(id, { ...o, felder: { ...o.felder, ...felder } }),
   };
 }
-const lauf = (b: Bestand = bestand) => einzugAusBestand(b, tag, { glaeubiger });
+const lauf = (b: Bestand = bestand) => einzugAusBestand(b, tag);
 
 const erste = lauf().zeilen[0];
 if (!erste) throw new Error('keine Zeile');

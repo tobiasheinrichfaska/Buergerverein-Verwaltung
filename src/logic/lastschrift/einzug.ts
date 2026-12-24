@@ -105,8 +105,6 @@ export interface Zurueckgehalten {
 }
 
 export interface EinzugOptionen {
-  /** Default: the object `verein` (name, iban, bic, glaeubigerId). */
-  readonly glaeubiger?: Glaeubiger;
   /** Day of submission to the bank (default: the day). */
   readonly einreichungAm?: Tag;
   /** Execution day (default: the earliest possible after the submission). */
@@ -350,7 +348,7 @@ export function einzugAusBestand(b: Bestand, tag: Tag, opt: EinzugOptionen = {})
   const vermerkt = offeneVermerke(b, tag);
   const zurueckgehalten: Zurueckgehalten[] = [];
   const verein = b.objekte.get('verein');
-  const glaeubiger: Glaeubiger = opt.glaeubiger ?? {
+  const glaeubiger: Glaeubiger = {
     name: text(verein, 'name', tag),
     iban: text(verein, 'iban', tag),
     ...(text(verein, 'bic', tag) === '' ? {} : { bic: text(verein, 'bic', tag) }),
