@@ -2,18 +2,21 @@
 import { describe, expect, it } from 'vitest';
 import { bestandLaden } from '../../../src/io/ablage';
 import {
-  abgleichAktiv,
   abgleichAktivSetzen,
   abgleichBeobachten,
   abgleichMaschine,
   aktionAusfuehren,
   aenderungAusfuehren,
-  anzeigeStand,
   laufNeuUebernehmen,
 } from '../../../src/io/abgleich/aktion';
 import { ausgangLaden } from '../../../src/io/ausgang';
 import { standPruefwert } from '../../../src/logic/abgleich/anwenden';
-import { anwendStandVon, ausstehendVon } from '../../../src/logic/speicher/anwendstand';
+import {
+  anwendStandVon,
+  ausstehendVon,
+  sichtBerechnen,
+} from '../../../src/logic/speicher/anwendstand';
+import type { Vereinsstand } from '../../../src/logic/speicher/vereinsstand';
 import { beispielstand } from '../../logic/speicher/beispielstand';
 import type { Bestand } from '../../../src/logic/modell/typen';
 import { bestandSpeichern } from '../../../src/io/ablage';
@@ -28,20 +31,18 @@ describe('the switch', () => {
   it('is off by default; switching tells the listeners once per change', async () => {
     const server = fakeServer();
     const a = await geraetBauen(server, 1);
-    expect(abgleichAktiv()).toBe(false);
     expect(abgleichMaschine()).toBeUndefined();
     let n = 0;
     const stop = abgleichBeobachten(() => n++);
     abgleichAktivSetzen(a.maschine);
     abgleichAktivSetzen(a.maschine);
-    expect(abgleichAktiv()).toBe(true);
     expect(abgleichMaschine()).toBe(a.maschine);
     abgleichAktivSetzen(undefined);
     stop();
     abgleichAktivSetzen(a.maschine);
     abgleichAktivSetzen(undefined);
     expect(n).toBe(2);
-    expect(abgleichAktiv()).toBe(false);
+    expect(abgleichMaschine()).toBeUndefined();
   });
 });
 
@@ -55,8 +56,7 @@ describe('founding in several transactions and the view', () => {
       benutzer: { kennung: 'anna', name: 'Anna' },
       teileJeVorgang: 150,
     });
-    const rec = ((await bestandLaden(a.kasten)) as { stand: Parameters<typeof anzeigeStand>[0] })
-      .stand;
+    const rec = ((await bestandLaden(a.kasten)) as { stand: Vereinsstand }).stand;
     const pend = ausstehendVon(rec);
     expect(pend.length).toBeGreaterThan(3);
     expect(pend.map((v) => v.kopf.nr)).toEqual(pend.map((_, i) => i + 1));
@@ -65,8 +65,8 @@ describe('founding in several transactions and the view', () => {
     );
     expect((await ausgangLaden(a.kasten)).map((e) => e.beschreibung)[1]).toMatch(/Teil 2 von/);
     // the view of the pages shows the whole stock though the confirmed stock is empty
-    const anzeige = anzeigeStand(rec, '2026-11-21');
-    expect(anzeige.abbildung.bestand.objekte.size).toBe(start.abbildung.bestand.objekte.size + 3);
+    const anzeige = sichtBerechnen(anwendStandVon(rec), ausstehendVon(rec), '2026-11-21');
+    expect(anzeige.bestand.objekte.size).toBe(start.abbildung.bestand.objekte.size + 3);
     expect(rec.abbildung.bestand.objekte.size).toBe(0);
     await a.maschine.abgleichen();
     const b = await geraetBauen(server, 2);
@@ -85,11 +85,6 @@ describe('founding in several transactions and the view', () => {
     expect(standPruefwert(sa)).toBe(standPruefwert(sb));
   }, 120_000);
 
-  it('a stock without pending transactions is shown as it is', async () => {
-    const start = beispielstand();
-    expect(anzeigeStand(start, '2026-11-21')).toBe(start);
-  });
-
   it('a fee run that became a proposal can be taken over (run again, old group refused)', async () => {
     const server = fakeServer();
     const a = await geraetBauen(server, 1);
@@ -100,9 +95,7 @@ describe('founding in several transactions and the view', () => {
       laufNeuUebernehmen(a.maschine, { geraet: a.id, nr: 99, grund: 'kein Lauf' }),
     ).rejects.toThrow(/kein Beitragslauf/);
     expect(
-      ausstehendVon(
-        ((await bestandLaden(a.kasten)) as { stand: Parameters<typeof anzeigeStand>[0] }).stand,
-      ),
+      ausstehendVon(((await bestandLaden(a.kasten)) as { stand: Vereinsstand }).stand),
     ).toHaveLength(0);
     await expect(
       aktionAusfuehren(a.maschine, 'zahlung-stornieren', {
@@ -116,9 +109,7 @@ describe('founding in several transactions and the view', () => {
       }),
     ).rejects.toThrow(/Nicht erlaubt/);
     expect(
-      ausstehendVon(
-        ((await bestandLaden(a.kasten)) as { stand: Parameters<typeof anzeigeStand>[0] }).stand,
-      ),
+      ausstehendVon(((await bestandLaden(a.kasten)) as { stand: Vereinsstand }).stand),
     ).toHaveLength(0);
   });
 });
@@ -218,12 +209,8 @@ describe('family actions through the machine', () => {
     await a.maschine.abgleichen();
     await b.maschine.abgleichen();
     await a.maschine.abgleichen();
-    const ea = anwendStandVon(
-      ((await bestandLaden(a.kasten)) as { stand: Parameters<typeof anzeigeStand>[0] }).stand,
-    );
-    const eb = anwendStandVon(
-      ((await bestandLaden(b.kasten)) as { stand: Parameters<typeof anzeigeStand>[0] }).stand,
-    );
+    const ea = anwendStandVon(((await bestandLaden(a.kasten)) as { stand: Vereinsstand }).stand);
+    const eb = anwendStandVon(((await bestandLaden(b.kasten)) as { stand: Vereinsstand }).stand);
     expect(standPruefwert(ea)).toBe(standPruefwert(eb));
   }, 120_000);
 });

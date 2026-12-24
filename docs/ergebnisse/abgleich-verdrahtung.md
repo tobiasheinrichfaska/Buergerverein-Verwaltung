@@ -7,7 +7,7 @@ Stand: **beide Teile gebaut und getestet.** Teil 1: Code `src/io/abgleich/`, `sr
 | Datei | Aufgabe |
 |---|---|
 | `src/io/abgleich/maschine.ts` | Klasse `Maschine`: `gruenden`, `stellen`, `hochladen`, `holen`, `abgleichen`, `geraetAufnehmen`, `sicht`, `anzeige`, `status`, `beobachten` |
-| `src/io/abgleich/aktion.ts` | die EINE Stelle: Schalter (`abgleichAktivSetzen`, `abgleichMaschine`, `abgleichBeobachten`), `aktionAusfuehren` (Fachhelfer mit Eindeutigkeitsschlüsseln), `aenderungAusfuehren` (alles andere als Unterschied), `laufNeuUebernehmen`, `anzeigeStand` |
+| `src/io/abgleich/aktion.ts` | die EINE Stelle: Schalter (`abgleichAktivSetzen`, `abgleichMaschine`, `abgleichBeobachten`), `aktionAusfuehren` (Fachhelfer mit Eindeutigkeitsschlüsseln), `aenderungAusfuehren` (alles andere als Unterschied), `laufNeuUebernehmen` |
 | `src/io/abgleich/koppeln.ts` | Kopplung eines weiteren Geräts: `kopplungErstellen` (einladendes Gerät), `kopplungAnnehmen` (neues Gerät) |
 | `src/io/abgleich/vereinsschluessel.ts` | Vereinsschlüssel und Vereinskennung auf dem Gerät (Platz `abgleich:verein`, mit dem Datenschlüssel des Benutzers verschlüsselt, beim Sperren gelöscht) |
 | `src/io/abgleich/quelle.ts` | `StandQuelle`: wo die Maschine den Bestandssatz liest und schreibt (Standard: der Gerätespeicher) |
