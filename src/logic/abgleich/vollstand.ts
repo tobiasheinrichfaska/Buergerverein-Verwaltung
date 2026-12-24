@@ -35,14 +35,7 @@ import {
   nurFelder,
   objektLesen,
 } from '../speicher/vereinsstand';
-import {
-  eingaengeAnwenden,
-  standPruefwert,
-  type AnwendKontext,
-  type AnwendStand,
-  type Eingangsvorgang,
-  type VorgangErgebnis,
-} from './anwenden';
+import { standPruefwert, type AnwendStand } from './anwenden';
 import {
   VorgangFehler,
   vorgangErzeugen,
@@ -53,7 +46,6 @@ import {
   type VorgangSignierer,
   type Zufall,
 } from './vorgang';
-import { sha256Hex } from './sha256';
 import type { Bestand, Objekt } from '../modell/typen';
 
 export const VOLLSTAND_FORMAT = 'bv-vollstand:1';
@@ -544,75 +536,6 @@ export function vollstandWaehlen<T extends Kandidat>(
     unbestaetigt.push(k);
   }
   return { unbestaetigt };
-}
-
-/** Notes where marks disagree with this device's own state or with each other; nothing is repaired. */
-export function markenAbweichungen(stand: AnwendStand, marken: readonly Marke[]): string[] {
-  const aus: string[] = [];
-  const nachN = new Map<number, Map<string, string[]>>();
-  for (const m of marken) {
-    const w = nachN.get(m.eingang) ?? new Map<string, string[]>();
-    w.set(m.pruefwert, [...(w.get(m.pruefwert) ?? []), m.geraet]);
-    nachN.set(m.eingang, w);
-  }
-  for (const [n, w] of [...nachN.entries()].sort((a, b) => a[0] - b[0])) {
-    if (w.size > 1)
-      aus.push(
-        `Gabelung: Zu Eingang ${n} melden die Geräte unterschiedliche Stände (${[...w.values()].map((g) => [...new Set(g)].sort().join('/')).join(' gegen ')}) – der Server zeigt verschiedenen Geräten Verschiedenes`,
-      );
-    else if (n === stand.eingang && !w.has(standPruefwert(stand)))
-      aus.push(
-        `Gabelung: Zu Eingang ${n} weicht der Stand dieses Geräts von dem der Geräte ${[...new Set([...w.values()].flat())].sort().join(', ')} ab`,
-      );
-  }
-  return aus;
-}
-
-// ---- recomputing from a full state --------------------------------------------------------------------
-
-/**
- * Recomputes from a full state (forgery suspicion): applies the packages after
- * the full state again; where a device signed two different transactions with one number, BOTH — and every
- * later one of that device — are rejected from the start, so the first of them is not left applied.
- * Packages may come in any order and with repeats (`eingaengeAnwenden`).
- */
-export function neuAbVollstand(
-  vollstand: AnwendStand,
-  eingaenge: readonly Eingangsvorgang[],
-  kontextFuer: (e: Eingangsvorgang) => AnwendKontext,
-): {
-  stand: AnwendStand;
-  ergebnisse: readonly VorgangErgebnis[];
-  wartend: readonly Eingangsvorgang[];
-  /** Devices found with two different transactions under one number, and the lowest such number. */
-  verdaechtig: ReadonlyMap<string, number>;
-} {
-  const koepfe = new Map<string, Set<string>>();
-  for (const e of eingaenge) {
-    const k = vorgangKennung(e.vorgang.kopf);
-    const h = sha256Hex(kanonisch(e.vorgang.kopf));
-    koepfe.set(k, (koepfe.get(k) ?? new Set<string>()).add(h));
-  }
-  const verdaechtig = new Map<string, number>();
-  for (const [k, hs] of koepfe) {
-    if (hs.size < 2) continue;
-    const i = k.lastIndexOf(':');
-    const g = k.slice(0, i);
-    const nr = Number(k.slice(i + 1));
-    verdaechtig.set(g, Math.min(nr, verdaechtig.get(g) ?? nr));
-  }
-  const r = eingaengeAnwenden(vollstand, eingaenge, (e) => {
-    const k = e.vorgang.kopf;
-    const ab = verdaechtig.get(k.geraet);
-    const kontext = kontextFuer(e);
-    if (ab !== undefined && k.nr >= ab)
-      return {
-        ...kontext,
-        echtheit: `Das Gerät ${k.geraet} hat zwei verschiedene Vorgänge mit Nummer ${ab} signiert (Neuberechnung)`,
-      };
-    return kontext;
-  });
-  return { ...r, verdaechtig };
 }
 
 // ---- when to make one -----------------------------------------------------------------------------------
