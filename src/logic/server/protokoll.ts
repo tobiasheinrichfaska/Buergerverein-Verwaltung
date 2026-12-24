@@ -517,29 +517,6 @@ export function leseBenutzerAnmeldung(v: unknown): BenutzerAnmeldung {
   };
 }
 
-export interface BenutzerEintrag {
-  readonly name: string;
-  readonly lesen: boolean;
-  readonly schreiben: boolean;
-  /** Server time, epoch seconds. */
-  readonly angelegt: number;
-  readonly letzteAnmeldung: number | null;
-}
-export function leseBenutzerListe(v: unknown): readonly BenutzerEintrag[] {
-  const o = objekt(v, 'Benutzerliste');
-  if (!Array.isArray(o.benutzer)) throw new ProtokollFehler('Benutzerliste: keine Liste');
-  return o.benutzer.map((b: unknown): BenutzerEintrag => {
-    const e = objekt(b, 'Benutzer');
-    return {
-      name: text(e, 'name', 'Benutzer'),
-      lesen: wahrheit(e, 'lesen', 'Benutzer'),
-      schreiben: wahrheit(e, 'schreiben', 'Benutzer'),
-      angelegt: zahl(e, 'angelegt', 'Benutzer'),
-      letzteAnmeldung: e.letzteAnmeldung === null ? null : zahl(e, 'letzteAnmeldung', 'Benutzer'),
-    };
-  });
-}
-
 /** `ok: true` and nothing else the caller needs. */
 export function leseOk(v: unknown): true {
   if (objekt(v, 'Antwort').ok !== true) throw new ProtokollFehler('Antwort: nicht „ok“');

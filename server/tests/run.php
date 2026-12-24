@@ -1118,6 +1118,7 @@ $tests['F′: Benutzer, Anmeldung, Schlüssel nur nach richtigem Login'] = funct
     $r = $v->json($w, 'POST', '/benutzer', ['name' => 'anna', 'auth' => geheimnis('a'), 'lesen' => true, 'schreiben' => true, 'bund' => '{"wrapped":"key"}']);
     gleich($r->status, 201, 'a verwalter device creates a user');
     gleich($anna->json($w, 'POST', '/benutzer', ['name' => 'x', 'auth' => geheimnis('b'), 'lesen' => true, 'schreiben' => false])->status, 403, 'a device that is no verwalter cannot');
+    gleich($anna->hole($w, '/benutzer')->status, 403, 'nor list the users');
     gleich($v->json($w, 'POST', '/benutzer', ['name' => 'anna', 'auth' => geheimnis('c'), 'lesen' => true, 'schreiben' => false])->status, 409, 'the same name twice');
     gleich($v->json($w, 'POST', '/benutzer', ['name' => 'bad', 'auth' => 'zu kurz', 'lesen' => true, 'schreiben' => false])->status, 400, 'a short login secret');
     gleich($v->json($w, 'POST', '/benutzer', ['name' => "x\ny", 'auth' => geheimnis('d'), 'lesen' => true, 'schreiben' => false])->status, 400, 'a name with a control character');
