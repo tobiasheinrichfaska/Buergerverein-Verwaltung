@@ -193,15 +193,6 @@ export interface Auszugszeile {
    * (End-to-End)“ or `EREF+…` in the purpose; empty when none. Not part of the row's key.
    */
   readonly endToEndId?: string;
-  /**
-   * Purpose, name and IBAN as the column choice before 2026-11-27 read them (the first matching column by
-   * position); only set when it differs. Rows booked with that version carry a key made of these values.
-   */
-  readonly frueher?: {
-    readonly verwendungszweck: string;
-    readonly name: string;
-    readonly iban: string;
-  };
 }
 
 export interface Auszugsfehler {
@@ -331,21 +322,13 @@ const KOPF: Readonly<Record<Spalte, readonly string[]>> = {
 /** Columns found by their exact name only („soll“ would also start „sollhaben“). */
 const NUR_GENAU: ReadonlySet<Spalte> = new Set(['sh', 'soll', 'haben']);
 
-function spaltenFinden(
-  zellen: readonly string[],
-  nachStelle = false,
-): Partial<Record<Spalte, number>> {
+function spaltenFinden(zellen: readonly string[]): Partial<Record<Spalte, number>> {
   const namen = zellen.map(kopfName);
   const r: Partial<Record<Spalte, number>> = {};
   for (const s of Object.keys(KOPF) as Spalte[]) {
     const liste = KOPF[s];
     const bevorzugt = liste.find((k) => namen.includes(k));
-    // `nachStelle`: the choice before 2026-11-27, the first matching column of the file
-    let i = nachStelle
-      ? namen.findIndex((n) => liste.includes(n))
-      : bevorzugt === undefined
-        ? -1
-        : namen.indexOf(bevorzugt);
+    let i = bevorzugt === undefined ? -1 : namen.indexOf(bevorzugt);
     if (i < 0 && !NUR_GENAU.has(s))
       i = namen.findIndex((n) => n !== '' && liste.some((k) => k.length >= 4 && n.startsWith(k)));
     if (i >= 0) r[s] = i;
@@ -431,7 +414,6 @@ export function kontoauszugLesen(csv: string): Kontoauszug {
   if (bad) return { zeilen: [], fehler: [{ zeile: bad.zeile, text: bad.fehler as string }] };
   let kopf = -1;
   let spalten: Partial<Record<Spalte, number>> = {};
-  let frueher: Partial<Record<Spalte, number>> = {};
   const gesucht = rows.filter((r) => r.zellen.some((z) => z.trim() !== '')).slice(0, MAX_KOPFSUCHE);
   for (const r of gesucht) {
     const s = spaltenFinden(r.zellen);
@@ -445,7 +427,6 @@ export function kontoauszugLesen(csv: string): Kontoauszug {
     if (s.datum !== undefined && (s.betrag !== undefined || getrennt(s))) {
       kopf = rows.indexOf(r);
       spalten = s;
-      frueher = spaltenFinden(r.zellen, true);
       break;
     }
   }
@@ -490,25 +471,16 @@ export function kontoauszugLesen(csv: string): Kontoauszug {
       fehler.push({ zeile: r.zeile, text: 'Der Betrag ist 0' });
       continue;
     }
-    const werte = (sp: Partial<Record<Spalte, number>>) => ({
-      verwendungszweck: zelle(r.zellen, sp.zweck).replace(/\s+/g, ' '),
-      name: zelle(r.zellen, sp.name).replace(/\s+/g, ' '),
-      iban: zelle(r.zellen, sp.iban).replace(/\s+/g, '').toUpperCase(),
-    });
-    const jetzt = werte(spalten);
-    const e2e = referenzWert(zelle(r.zellen, spalten.e2e)) || erefAus(jetzt.verwendungszweck);
-    const alt = werte(frueher);
-    const anders =
-      alt.verwendungszweck !== jetzt.verwendungszweck ||
-      alt.name !== jetzt.name ||
-      alt.iban !== jetzt.iban;
+    const verwendungszweck = zelle(r.zellen, spalten.zweck).replace(/\s+/g, ' ');
+    const e2e = referenzWert(zelle(r.zellen, spalten.e2e)) || erefAus(verwendungszweck);
     zeilen.push({
       zeile: r.zeile,
       datum,
       betragCent: betrag,
-      ...jetzt,
+      verwendungszweck,
+      name: zelle(r.zellen, spalten.name).replace(/\s+/g, ' '),
+      iban: zelle(r.zellen, spalten.iban).replace(/\s+/g, '').toUpperCase(),
       ...(e2e !== '' ? { endToEndId: e2e } : {}),
-      ...(anders ? { frueher: alt } : {}),
     });
   }
   if (zeilen.length === 0 && fehler.length === 0)
@@ -786,10 +758,6 @@ export function zahlungenZuordnen(b: Bestand, auszug: Kontoauszug, tag: Tag): Zu
 
   // the key of every row, and what the stock knows of it
   const schluessel = auszugsschluessel(auszug.zeilen);
-  // the keys as the column choice before 2026-11-27 made them: a row booked then is still recognised
-  const fruehereSchluessel = auszugsschluessel(
-    auszug.zeilen.map((z) => (z.frueher ? { ...z, ...z.frueher } : z)),
-  );
   const idx = auszugIndex(b);
   // a returned collection: its money went back, so the credit row must not settle the claim again
   const zurueckgekommen = gebuchteRuecklastschriften(b);
@@ -800,12 +768,7 @@ export function zahlungenZuordnen(b: Bestand, auszug: Kontoauszug, tag: Tag): Zu
     const key = schluessel[i] as string;
     const klasse = auszugsklasse(key);
     const hier = jeKlasse.get(klasse) ?? 1;
-    const alterKey = fruehereSchluessel[i] as string;
-    const gebucht = aktiveAuszugBuchung(idx, key)
-      ? auszugGebuchtText(idx, key)
-      : alterKey !== key && aktiveAuszugBuchung(idx, alterKey)
-        ? auszugGebuchtText(idx, alterKey)
-        : undefined;
+    const gebucht = aktiveAuszugBuchung(idx, key) ? auszugGebuchtText(idx, key) : undefined;
     const buchungen = idx.aktivJeKlasse.get(klasse) ?? [];
     // booked rows of this hash with a number this statement cannot have: another cut of the same statement
     const andererAusschnitt = gebucht === undefined && buchungen.some((n) => n > hier);
