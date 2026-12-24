@@ -248,7 +248,6 @@ export const SEPA: readonly Hilfethema[] = [
       'Fehlen Angaben in den Vereinsdaten (zum Beispiel Gläubiger-ID oder IBAN des Vereins), nennt die Seite sie oben; dann entsteht keine Datei.',
       'Unter „Nicht eingezogen“ stehen die Mitgliedschaften, die nicht in der Datei sind, mit Grund (zum Beispiel kein Mandat oder keine Zahlart).',
       'Ein vermerkter Posten läuft nicht von selbst ab. Ist er 8 Wochen nach dem Ausführungstag noch offen, steht „alt, bitte prüfen“ dabei.',
-      'Vor dem nächsten Einzug alle Geräte des Vereins auf die neue Version bringen: Ein Gerät mit einer älteren Fassung kennt die vermerkten Einzüge nicht.',
     ],
     nochNicht: [
       'Die App reicht nichts bei der Bank ein; das tun Sie im Online-Banking.',
