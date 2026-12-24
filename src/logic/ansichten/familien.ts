@@ -98,11 +98,6 @@ export interface Familie {
   readonly hinweise: readonly FamilienHinweis[];
 }
 
-export interface FamilienOptionen {
-  /** How many days ahead a coming of age is reported. Default 90. */
-  readonly vorschauTage?: number;
-}
-
 const t = (w: unknown) => (w === null || w === undefined ? '' : String(w));
 const text = (o: Objekt | undefined, feld: string, tag: Tag) =>
   o ? t(wertAm(o.felder[feld], tag)) : '';
@@ -157,14 +152,9 @@ function gruppen(b: Bestand, tag: Tag): Map<string, Gruppe> {
 
 const nummerVon = (m: Objekt, tag: Tag) => text(m, 'mitgliedsnummer', tag);
 
-function hinweiseAus(
-  b: Bestand,
-  tag: Tag,
-  alle: ReadonlyMap<string, Gruppe>,
-  vorschauTage: number,
-): FamilienHinweis[] {
+function hinweiseAus(b: Bestand, tag: Tag, alle: ReadonlyMap<string, Gruppe>): FamilienHinweis[] {
   const r: FamilienHinweis[] = [];
-  const bis = tagPlus(tag, vorschauTage);
+  const bis = tagPlus(tag, VORSCHAU_TAGE);
   const ruhend = new Map<string, number>();
   for (const o of b.objekte.values())
     if (o.art === 'mandat' && o.bezug.mitgliedschaftId === undefined && o.bezug.personId)
@@ -267,18 +257,14 @@ function hinweiseAus(
 }
 
 /** Notes on the families (and double memberships) on a day, see `HinweisArt`. */
-export function familienHinweise(
-  b: Bestand,
-  tag: Tag,
-  opt: FamilienOptionen = {},
-): FamilienHinweis[] {
-  return hinweiseAus(b, tag, gruppen(b, tag), opt.vorschauTage ?? VORSCHAU_TAGE);
+export function familienHinweise(b: Bestand, tag: Tag): FamilienHinweis[] {
+  return hinweiseAus(b, tag, gruppen(b, tag));
 }
 
 /** One row per family membership (`art` = familie on the day, active), sorted by number. */
-export function familien(b: Bestand, tag: Tag, opt: FamilienOptionen = {}): Familie[] {
+export function familien(b: Bestand, tag: Tag): Familie[] {
   const alle = gruppen(b, tag);
-  const hinweise = hinweiseAus(b, tag, alle, opt.vorschauTage ?? VORSCHAU_TAGE);
+  const hinweise = hinweiseAus(b, tag, alle);
   const zuordnungen = zaehlendeZuordnungen(b, tag);
   const mandate = new Set<string>();
   for (const o of b.objekte.values())
