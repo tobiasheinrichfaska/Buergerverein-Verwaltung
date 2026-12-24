@@ -110,7 +110,7 @@ export interface AblegenOptionen {
     stand: AnwendStand,
     o: VollstandOptionen,
   ) => Promise<{ block: Uint8Array; kopf: VollstandKopf }>;
-  /** Where the number of the last full state is noted (so the next one is due after 500 transactions). */
+  /** Where the last full state is noted (`vollstandBeiFreigabeFaellig` says when the next one is due). */
   readonly kasten?: Kasten;
   /**
    * Under the write lock regime (F′): the full state goes with the head it covers and, when this device holds the
