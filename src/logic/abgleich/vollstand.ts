@@ -53,9 +53,6 @@ const INHALT_FORMAT = 'bv-vollstand-inhalt:1';
 export const VOLLSTAND_SIGNATUR_KOPF = 'bv-vollstand-signatur:1\n';
 /** What a packed full state may unpack to (checked while unpacking, before memory is reserved). */
 export const VOLLSTAND_MAX_ENTPACKT = 512 * 1024 * 1024;
-/** After this many transactions or days since the last full state a device with the right makes one. */
-export const VOLLSTAND_NACH_VORGAENGEN = 500;
-export const VOLLSTAND_NACH_TAGEN = 30;
 
 export class VollstandFehler extends Error {}
 
@@ -536,25 +533,4 @@ export function vollstandWaehlen<T extends Kandidat>(
     unbestaetigt.push(k);
   }
   return { unbestaetigt };
-}
-
-// ---- when to make one -----------------------------------------------------------------------------------
-
-/**
- * A device with the right „Sicherung“ makes a full state once 500 transactions or 30 days have passed since
- * the last one (and something new has come), and on demand. `letzter` = receipt number and server time (epoch
- * milliseconds) of the last one known; none known = due as soon as there is anything.
- */
-export function vollstandFaellig(
-  letzter: { readonly eingang: number; readonly zeitMs: number } | undefined,
-  eingang: number,
-  jetztMs: number,
-): boolean {
-  if (eingang <= 0) return false;
-  if (letzter === undefined) return true;
-  if (eingang <= letzter.eingang) return false;
-  return (
-    eingang - letzter.eingang >= VOLLSTAND_NACH_VORGAENGEN ||
-    jetztMs - letzter.zeitMs >= VOLLSTAND_NACH_TAGEN * 86_400_000
-  );
 }

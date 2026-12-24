@@ -18,7 +18,6 @@ import {
   markenPruefen,
   vollstandBestaetigung,
   vollstandErzeugen,
-  vollstandFaellig,
   vollstandLaden,
   vollstandPruefen,
   vollstandWaehlen,
@@ -281,17 +280,6 @@ describe('marks of other devices', () => {
     const w = vollstandBestaetigung(kopf, [m('B', gut), m('C', schlecht)]);
     expect(w.bestaetigt).toBe(false);
     expect(w.widerspruch.map((x) => x.geraet)).toEqual(['C']);
-  });
-
-  it('vollstandFaellig: after 500 transactions or 30 days, on the first one, never without news', () => {
-    const tag = 86_400_000;
-    expect(vollstandFaellig(undefined, 0, 0)).toBe(false);
-    expect(vollstandFaellig(undefined, 3, 0)).toBe(true);
-    expect(vollstandFaellig({ eingang: 100, zeitMs: 0 }, 599, tag)).toBe(false);
-    expect(vollstandFaellig({ eingang: 100, zeitMs: 0 }, 600, tag)).toBe(true);
-    expect(vollstandFaellig({ eingang: 100, zeitMs: 0 }, 101, 29 * tag)).toBe(false);
-    expect(vollstandFaellig({ eingang: 100, zeitMs: 0 }, 101, 30 * tag)).toBe(true);
-    expect(vollstandFaellig({ eingang: 100, zeitMs: 0 }, 100, 90 * tag)).toBe(false);
   });
 });
 

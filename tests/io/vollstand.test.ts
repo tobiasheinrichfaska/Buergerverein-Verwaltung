@@ -10,7 +10,6 @@ import {
   vollstandAblegen,
   vollstandHolenUndLaden,
   vollstandId,
-  vollstandWennFaellig,
   type VollstandServer,
 } from '../../src/io/vollstand';
 import { standPruefwert, type AnwendStand } from '../../src/logic/abgleich/anwenden';
@@ -195,31 +194,6 @@ describe('lay a full state on the server and fetch it again', () => {
         signierer: a.signierer,
       }),
     ).rejects.toThrow(/anderen Inhalt/);
-  });
-
-  it('when due: only with the right, only after 500 transactions or 30 days', async () => {
-    const { server } = fakeServer();
-    const a = await geraetBauen('A');
-    const { staende } = await kette(6);
-    const basis = {
-      server,
-      stand: staende[6] as AnwendStand,
-      verein: VEREIN,
-      geraet: 'A',
-      schluessel: await datenschluessel(),
-      signierer: a.signierer,
-      kasten: mapKasten(),
-      jetzt: new Date('2026-11-20T10:00:00Z'),
-    };
-    expect(await vollstandWennFaellig({ ...basis, hatRecht: false })).toBeUndefined();
-    expect(await vollstandWennFaellig({ ...basis, hatRecht: true })).toBeDefined(); // the first one
-    expect(await vollstandWennFaellig({ ...basis, hatRecht: true })).toBeUndefined(); // nothing new
-    const spaeter = {
-      ...basis,
-      jetzt: new Date('2026-12-25T10:00:00Z'),
-      stand: staende[6] as AnwendStand,
-    };
-    expect(await vollstandWennFaellig({ ...spaeter, hatRecht: true })).toBeUndefined(); // no news, 35 days
   });
 });
 

@@ -5,7 +5,6 @@
 // round trip is tested against a fake. Nothing here judges business rules.
 import {
   VollstandFehler,
-  vollstandFaellig,
   vollstandLaden,
   vollstandPruefen,
   vollstandWaehlen,
@@ -164,21 +163,6 @@ export async function vollstandAblegen(o: AblegenOptionen): Promise<Abgelegt> {
     );
   if (o.kasten) await o.kasten.put(K_LETZTER, { eingang: kopf.eingang, zeitMs: jetzt.getTime() });
   return { id, kopf, bytes: bytes.length, erzeugenMs };
-}
-
-/** Due after 500 transactions or 30 days since the last one this device knows (`vollstandFaellig`). */
-export async function vollstandWennFaellig(
-  o: AblegenOptionen & { readonly hatRecht: boolean },
-): Promise<Abgelegt | undefined> {
-  if (!o.hatRecht) return undefined;
-  const jetzt = o.jetzt ?? new Date();
-  let letzter = o.kasten ? await letzterVollstand(o.kasten) : undefined;
-  if (letzter === undefined) {
-    const neu = (await o.server.vollstandListe())[0];
-    if (neu !== undefined) letzter = { eingang: 0, zeitMs: neu.zeit * 1000 };
-  }
-  if (!vollstandFaellig(letzter, o.stand.eingang, jetzt.getTime())) return undefined;
-  return vollstandAblegen(o);
 }
 
 // ---- fetching and loading one ---------------------------------------------------------------------------
