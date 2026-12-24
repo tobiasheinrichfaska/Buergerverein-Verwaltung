@@ -124,5 +124,3 @@ export const VORLAGEN: readonly Vorlage[] = [
     verweis: 'geburtstage',
   },
 ];
-
-export const vorlageFinden = (id: string): Vorlage | undefined => VORLAGEN.find((v) => v.id === id);

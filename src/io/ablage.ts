@@ -239,7 +239,6 @@ export {
   aenderungVerweigert,
   schreibsperreAktiv,
   schreibsperreSetzen,
-  serverLesemodusAktiv,
   serverLesemodusSetzen,
 } from './schreibsperre';
 

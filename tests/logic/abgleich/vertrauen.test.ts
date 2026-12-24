@@ -50,7 +50,6 @@ import {
 import {
   benutzerStatus,
   geraeteAktiv,
-  geraeteVon,
   geraetBenutzer,
   geraetStatus,
   vereinskennung,
@@ -300,7 +299,6 @@ describe('Genesis', () => {
     expect(benutzerStatus(b, 'anna')).toBe('aktiv');
     expect(geraetStatus(b, 'A')).toBe('aktiv');
     expect(geraetBenutzer(b, 'A')).toBe('anna');
-    expect(geraeteVon(b, 'Anna')).toEqual(['A']);
     expect(geraeteAktiv(b)).toBe(true);
     expect(darfAktion(b, 'anna', 'zahlung-buchen', TAG)).toBe(true);
     expect(darfAktion(b, 'anna', 'benutzer-anlegen', TAG)).toBe(true);

@@ -23,9 +23,6 @@ export function serverLesemodusSetzen(an: boolean): void {
   serverLesemodus = an;
 }
 
-/** Does the write lock keep this device from changing the stock? */
-export const serverLesemodusAktiv = (): boolean => serverLesemodus;
-
 /** The refusal for a change the user starts without holding the write lock; `undefined` when it is allowed. */
 export function aenderungVerweigert(): NurLesenFehler | undefined {
   return serverLesemodus

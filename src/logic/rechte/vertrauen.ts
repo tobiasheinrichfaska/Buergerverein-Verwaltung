@@ -68,14 +68,6 @@ export function benutzerStatus(b: Bestand, benutzer: string): Status {
   return o?.art === 'benutzer' ? statusVon(o.felder.status) : 'unbekannt';
 }
 
-/** The devices of a user (ids), in the order of the stock. */
-export function geraeteVon(b: Bestand, benutzer: string): string[] {
-  const k = kennungNormal(benutzer);
-  return [...b.objekte.values()]
-    .filter((o) => o.art === 'geraet' && geraetBenutzer(b, o.id.slice('geraet:'.length)) === k)
-    .map((o) => o.id.slice('geraet:'.length));
-}
-
 /** Is this user blocked? Only when users exist as data; otherwise nobody is. */
 export function benutzerGesperrt(b: Bestand, benutzer: string): boolean {
   return geraeteAktiv(b) && benutzerStatus(b, benutzer) === 'gesperrt';
