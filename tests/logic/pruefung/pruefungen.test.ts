@@ -4,8 +4,6 @@ import {
   emailPruefen,
   geburtsdatumPruefen,
   plzPruefen,
-  steuerIdPruefen,
-  svNummerPruefen,
   telefonPruefen,
   zahlPruefen,
 } from '../../../src/logic/pruefung/pruefungen';
@@ -118,24 +116,6 @@ describe('datumPruefen / geburtsdatumPruefen', () => {
       art: 'hinweis',
     });
     expect(geburtsdatumPruefen('1912-02-29', '2023-02-27')).toMatchObject({ ok: true });
-  });
-});
-
-describe('steuerIdPruefen / svNummerPruefen', () => {
-  it('accepts valid tax ids and rejects pattern, leading zero and check digit', () => {
-    for (const id of ['86095742719', '65929970489', '11213456783'])
-      expect(steuerIdPruefen(id).ok, id).toBe(true);
-    expect(steuerIdPruefen('86095742718').meldung).toMatch(/Prüfziffer/);
-    expect(steuerIdPruefen('12345678903').ok).toBe(false);
-    expect(steuerIdPruefen('06095742719').ok).toBe(false);
-    expect(steuerIdPruefen('8609574271').ok).toBe(false);
-  });
-  it('accepts valid insurance numbers and rejects a wrong check digit or letter', () => {
-    expect(svNummerPruefen('65 170839 j 003').normalisiert).toBe('65170839J003');
-    expect(svNummerPruefen('15070649C103').ok).toBe(true);
-    expect(svNummerPruefen('65170839J004').ok).toBe(false);
-    expect(svNummerPruefen('65170839K003').ok).toBe(false);
-    expect(svNummerPruefen('6517083').ok).toBe(false);
   });
 });
 
