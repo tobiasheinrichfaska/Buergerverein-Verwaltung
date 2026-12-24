@@ -2,6 +2,7 @@
 // memberships on a day whose field `zahlart` has no value, so that a user can enter it by hand. Until it is
 // entered such a membership blocks the direct debit file (`einzug.ts`, reason `ZAHLART_FEHLT`).
 // Pure logic over the stock; the page writes through `zahlartNachtragen` (which uses `aendern`).
+import { eintrittAm } from '../modell/mitglied';
 import { aendern } from '../modell/bestand';
 import { neuerWertAb, type Urheber } from '../modell/bearbeiten';
 import { wertAm } from '../modell/eintraege';
@@ -45,7 +46,7 @@ export function ohneZahlartListe(b: Bestand, tag: Tag): OhneZahlartZeile[] {
   const zeilen: OhneZahlartZeile[] = [];
   for (const m of alle) {
     if (m.art !== 'mitgliedschaft') continue;
-    const eintritt = text(m, 'eintritt', tag);
+    const eintritt = eintrittAm(m, tag);
     const austritt = text(m, 'austritt', tag);
     if (
       text(m, 'geloescht', tag) !== '' ||

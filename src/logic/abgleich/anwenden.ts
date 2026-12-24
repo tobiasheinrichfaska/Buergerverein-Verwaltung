@@ -36,6 +36,8 @@ import {
   rechteAusText,
   rechteObjektId,
   rechteVon,
+  keinenAm,
+  tagOhneVerwalter,
 } from '../rechte/rechte';
 import { GERAET_KENNUNG, LETZTER_VERWALTER, letzterVerwalter } from '../rechte/geraeteVerwalten';
 import {
@@ -285,6 +287,8 @@ function vertrauenFehlt(
   if (schluessel !== undefined) return schluessel;
   for (const t of teile) {
     if (t.typ === 'verlauf' || t.typ === 'schwaerzen') continue;
+    // every transaction names the club by this field: a change would get all later ones rejected
+    if (istKennungsFeld(t)) return KENNUNG_IST_FEST;
     if (t.typ === 'anlegen') {
       if (t.objektart === 'geraet') {
         const kennung = t.objektId.slice('geraet:'.length);
@@ -336,8 +340,42 @@ function vertrauenFehlt(
         return 'eigene Rechte können nicht erhöht werden';
     }
   }
-  return undefined;
+  return spaeterOhneVerwalter(b, teile, tag);
 }
+
+/**
+ * The checks above look at the day of applying; a block or a withdrawal must not leave a planned later day
+ * without somebody who manages users and rights, either. The whole transaction is judged at once.
+ */
+function spaeterOhneVerwalter(
+  b: Bestand,
+  teile: readonly TeilInhalt[],
+  tag: Tag,
+): string | undefined {
+  if (!rechteAktiv(b)) return undefined;
+  const objekte = new Map(b.objekte);
+  let betroffen = false;
+  for (const t of teile) {
+    if (t.typ !== 'feld') continue;
+    const o = objekte.get(t.objektId);
+    const zaehlt =
+      (o?.art === 'benutzer' && t.feld === 'status') ||
+      (o?.art === 'rechte' && t.feld === 'seiten');
+    if (!o || !zaehlt) continue;
+    objekte.set(o.id, { ...o, felder: { ...o.felder, [t.feld]: t.nachher } });
+    betroffen = true;
+  }
+  if (!betroffen) return undefined;
+  const ohne = tagOhneVerwalter(b, { ...b, objekte }, tag);
+  return ohne === undefined
+    ? undefined
+    : `Mindestens ein Benutzer muss Benutzer und Rechte verwalten dürfen. ${keinenAm(ohne)}`;
+}
+
+const KENNUNG_IST_FEST = 'die Vereinskennung steht fest und wird nicht geändert';
+
+const istKennungsFeld = (t: { readonly objektId?: string; readonly feld?: string }): boolean =>
+  t.objektId === VEREIN_OBJEKT && t.feld === KENNUNG_FELD;
 
 /** The genesis (§ 3.4): once, by the first device; defines the club's id, the first user and the first device. */
 /** Why a genesis cannot apply to this stock at all (the club exists); `undefined` = the stock is empty enough. */
@@ -828,6 +866,7 @@ function entscheiden(
   }
 
   const t = teile[0];
+  if (istKennungsFeld(vorschlag)) return nein(s, KENNUNG_IST_FEST);
   if (
     teile.length !== 1 ||
     t?.typ !== 'feld' ||

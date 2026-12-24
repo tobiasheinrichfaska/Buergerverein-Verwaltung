@@ -302,13 +302,18 @@ export function saldoCent(buchungen: readonly Objekt[], tag: Tag): number {
 }
 
 /**
- * Ids of the payments reversed by the day and of their reversal bookings (a second reversal of one payment
- * too): they cancel each other out, so the claim the payment had covered keeps its age.
+ * Ids of the bookings reversed by the day and of their counter bookings (a second one of the same booking
+ * too): reversed payments (`stornoVon`) and the debits of a reversed fee run (`storniertId`). Each pair
+ * cancels out, so the claim a payment had covered, and an older open debt, keep their age.
  */
 export function stornoPaare(buchungen: readonly Objekt[], tag: Tag): ReadonlySet<string> {
   const weg = new Set<string>();
+  const ids = new Set(buchungen.map((bu) => bu.id));
   for (const bu of buchungen) {
-    const von = bu.bezug.stornoVon;
+    const { stornoVon, storniertId } = bu.bezug;
+    // a counter booking of a run without its debit at hand stays: it still lowers what is owed
+    const von =
+      stornoVon ?? (storniertId !== undefined && ids.has(storniertId) ? storniertId : undefined);
     if (von === undefined) continue;
     const d = wertAm(bu.felder.datum, tag);
     if (typeof d === 'string' && d !== '' && d > tag) continue;

@@ -3,6 +3,7 @@
 // booking entry (Ntry) to the same row type the CSV reader produces, so `zahlungenZuordnen` takes the
 // rows unchanged. Names of elements are read without their namespace prefix.
 import { istTag } from '../modell/eintraege';
+import { referenzWert } from './referenz';
 import type { Auszugsfehler, Auszugszeile } from './zahlungen';
 
 /** Upper limit of the file text (characters). */
@@ -13,8 +14,13 @@ const MAX_TIEFE = 64;
 export interface CamtZeile extends Auszugszeile {
   readonly endToEndId: string;
   readonly mandatsreferenz: string;
-  /** True when the entry carries return information (RtrInf), i.e. a returned direct debit. */
+  /**
+   * True when the entry carries return information (RtrInf): on an outgoing row a returned direct debit, on
+   * an incoming one a payment of the club that came back.
+   */
   readonly ruecklastschrift: boolean;
+  /** Set for a reversal entry (`RvslInd`), with or without return information. */
+  readonly storno?: true;
   /** Reason code or text of the return (RtrInf/Rsn), empty when none. */
   readonly rueckgrund: string;
   /**
@@ -261,10 +267,6 @@ function gebuehrenLesen(k: Knoten | undefined): number | undefined {
   return summe > 0 ? summe : undefined;
 }
 
-const PLATZHALTER = new Set(['notprovided', 'nonref', 'not provided', 'n/a', 'na']);
-const referenzWert = (s: string): string =>
-  PLATZHALTER.has(s.trim().toLowerCase()) ? '' : s.trim();
-
 /** Reads a camt.053 statement into rows for `zahlungenZuordnen`. Never throws. */
 export function camtLesen(xmlText: string): CamtAuszug {
   if (xmlText.length > CAMT_MAX_ZEICHEN)
@@ -322,7 +324,10 @@ export function camtLesen(xmlText: string): CamtAuszug {
     }
     const storno = wert(kind(n, 'RvslInd')).toLowerCase();
     const gedreht = storno === 'true' || storno === '1';
-    const eingang = (dc === 'CRDT') !== gedreht;
+    // ISO 20022: CdtDbtInd is the direction of the entry itself, also of a reversal entry (RvslInd)
+    const eingang = dc === 'CRDT';
+    // RvslInd: the parties are those of the original entry, which went the other way
+    const urspruenglichEingang = (dc === 'CRDT') !== gedreht;
     const details = alle(n, 'TxDtls');
     const einzel = details.length > 1 ? details : [];
     const gruppen: (Knoten | undefined)[] = einzel.length > 0 ? einzel : [details[0]];
@@ -339,7 +344,7 @@ export function camtLesen(xmlText: string): CamtAuszug {
         betrag = c2;
       }
       const parteien = kind(d, 'RltdPties');
-      const g = gegenseite(parteien, eingang ? 'Dbtr' : 'Cdtr');
+      const g = gegenseite(parteien, urspruenglichEingang ? 'Dbtr' : 'Cdtr');
       const zweck = (d ? alle(d, 'Ustrd') : alle(n, 'Ustrd')).map(wert).filter(Boolean).join(' ');
       const refs = kind(d, 'Refs');
       const ruecklast = d ? alle(d, 'RtrInf') : [];
@@ -354,10 +359,11 @@ export function camtLesen(xmlText: string): CamtAuszug {
         verwendungszweck: zweck,
         name: g.name,
         iban: g.iban,
-        endToEndId: wert(kind(refs, 'EndToEndId')),
+        endToEndId: referenzWert(wert(kind(refs, 'EndToEndId'))),
         mandatsreferenz: wert(kind(refs, 'MndtId')) || (d ? wert(alle(d, 'MndtId')[0]) : ''),
         ruecklastschrift: ruecklast.length > 0,
         rueckgrund: grund ?? '',
+        ...(gedreht ? { storno: true as const } : {}),
         ...(gebuehr !== undefined ? { gebuehrCent: gebuehr } : {}),
         bankReferenz: eintragsRef || referenzWert(wert(kind(refs, 'AcctSvcrRef'))),
         kontoIban: kontoVon.get(n) ?? '',

@@ -21,6 +21,7 @@ final class Migrationen
         return [
             1 => ['name' => 'Grundschema (alle Tabellen, Zaehler)', 'aufruf' => self::m1(...)],
             2 => ['name' => 'vollstaende.bis_nr nachziehen', 'aufruf' => self::m2(...)],
+            3 => ['name' => 'schwaerzungen.dateien_geloescht', 'aufruf' => self::m3(...)],
         ];
     }
 
@@ -302,6 +303,18 @@ final class Migrationen
     {
         if (!self::spalteDa($pdo, 'vollstaende', 'bis_nr')) {
             $pdo->exec('ALTER TABLE vollstaende ADD COLUMN bis_nr BIGINT NULL');
+        }
+    }
+
+    /**
+     * When the files named by a deletion order were gone. Installations with the marker file `.schema-4` have the
+     * column already. Orders carried out before it are checked once more: whatever went already stays gone, and a
+     * full state not older than the order stays (`Schwaerzungen::dateienLoeschen`).
+     */
+    private static function m3(PDO $pdo): void
+    {
+        if (!self::spalteDa($pdo, 'schwaerzungen', 'dateien_geloescht')) {
+            $pdo->exec('ALTER TABLE schwaerzungen ADD COLUMN dateien_geloescht BIGINT NULL');
         }
     }
 

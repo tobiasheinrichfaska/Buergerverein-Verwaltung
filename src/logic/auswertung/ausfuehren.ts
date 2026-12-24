@@ -7,7 +7,7 @@ export { alterAm };
 import { hauptanschriftenAm } from '../ansichten/hauptanschrift';
 import { saldoCent } from '../ansichten/mitgliedDetail';
 import { mitgliederliste, type Mitgliedszeile } from '../ansichten/mitgliederliste';
-import { inCent, inKraftAm, SATZ_FELD } from '../modell/beitraege';
+import { beendetAm, inCent, inKraftAm, SATZ_FELD } from '../modell/beitraege';
 import { istTag, wertAm } from '../modell/eintraege';
 import type { Bestand, Objekt, Tag } from '../modell/typen';
 import { FELD_ZUSAMMENGEFUEHRT } from '../ansichten/dubletten';
@@ -165,6 +165,44 @@ function ehrungenAm(b: Bestand, tag: Tag): Map<string, { namen: string[]; gs: bo
   return aus;
 }
 
+/**
+ * The head of every membership as the rows of the member list show it on the day: who is `haupt` then. A
+ * membership that has left has no roles any more; there it is who was `haupt` on the leaving day.
+ */
+function hauptDerZeilen(
+  b: Bestand,
+  tag: Tag,
+  zeilen: readonly Mitgliedszeile[],
+): (z: Mitgliedszeile) => boolean {
+  // one row per membership, so that the balance counts once: a person who was removed and taken in again
+  // has two, and before the day of a merge both entries of a duplicate are listed (the kept one counts)
+  const zusammengefuehrt = (z: Mitgliedszeile) =>
+    (b.objekte.get(z.personId)?.felder[FELD_ZUSAMMENGEFUEHRT]?.length ?? 0) > 0;
+  const kopf = new Map<string, Mitgliedszeile>();
+  const nehmen = (z: Mitgliedszeile) => {
+    const bisher = kopf.get(z.mitgliedschaftId);
+    if (!bisher || (zusammengefuehrt(bisher) && !zusammengefuehrt(z)))
+      kopf.set(z.mitgliedschaftId, z);
+  };
+  for (const z of zeilen) if (z.rolle === 'haupt') nehmen(z);
+  const ausgetreten = new Map(
+    zeilen
+      .filter((z) => z.austritt !== '' && z.austritt < tag && !kopf.has(z.mitgliedschaftId))
+      .map((z) => [z.mitgliedschaftId, z.austritt]),
+  );
+  const zeileVon = new Map(zeilen.map((z) => [`${z.personId}|${z.mitgliedschaftId}`, z]));
+  for (const o of b.objekte.values()) {
+    if (o.art !== 'teilnahme') continue;
+    const mid = o.bezug.mitgliedschaftId ?? '';
+    const austritt = ausgetreten.get(mid);
+    if (austritt === undefined || wert(o, 'rolle', austritt) !== 'haupt') continue;
+    const zeile = zeileVon.get(`${o.bezug.personId}|${mid}`);
+    if (zeile) nehmen(zeile);
+  }
+  const koepfe = new Set(kopf.values());
+  return (z) => koepfe.has(z);
+}
+
 function mitgliederZeilen(b: Bestand, tag: Tag, s: Sicht): Zeile[] {
   const ehrungen = ehrungenAm(b, tag);
   const zeilen = mitgliederliste(b, tag);
@@ -177,12 +215,16 @@ function mitgliederZeilen(b: Bestand, tag: Tag, s: Sicht): Zeile[] {
     buchungen.set(m, [...(buchungen.get(m) ?? []), o]);
   }
   const saldo = new Map([...buchungen].map(([m, l]) => [m, saldoCent(l, tag)]));
+  const istHaupt = hauptDerZeilen(b, tag, zeilen);
   return zeilen.map((z: Mitgliedszeile) => {
     const m = b.objekte.get(z.mitgliedschaftId);
     const eigene = (s.zuordnungen.get(z.mitgliedschaftId) ?? []).filter((o) =>
-      o.bezug.personId ? o.bezug.personId === z.personId : z.rolle === 'haupt',
+      o.bezug.personId ? o.bezug.personId === z.personId : istHaupt(z),
     );
-    const arten = eigene.map((o) => b.objekte.get(o.bezug.beitragsartId ?? ''));
+    // an ended fee type is not charged any more: neither named nor summed
+    const arten = eigene
+      .map((o) => b.objekte.get(o.bezug.beitragsartId ?? ''))
+      .filter((a) => !a || !beendetAm(a, tag));
     const namen = arten.map((a) => wert(a, 'bezeichnung', tag) || (a?.bezug.code ?? ''));
     let jahr = 0;
     let hatSatz = false;
@@ -209,7 +251,7 @@ function mitgliederZeilen(b: Bestand, tag: Tag, s: Sicht): Zeile[] {
         beitragsart: leerZuNull(namen.join(' + ')),
         jahresbeitrag: hatSatz ? jahr : null,
         // only on the head's row, so that sums do not count a family twice
-        saldo: z.rolle === 'haupt' ? (saldo.get(z.mitgliedschaftId) ?? 0) : null,
+        saldo: istHaupt(z) ? (saldo.get(z.mitgliedschaftId) ?? 0) : null,
         ehrungen: leerZuNull((ehre?.namen ?? []).join(', ')),
         ehrungGs: ehre?.gs ? 'Ja' : 'Nein',
       },
@@ -250,6 +292,7 @@ function zuordnungsZeilen(b: Bestand, tag: Tag, s: Sicht): Zeile[] {
       if (!zaehlend.has(o.id)) continue;
       const z = o.bezug.personId ? person.get(`${o.bezug.personId}|${mid}`) : haupt.get(mid);
       const a = b.objekte.get(o.bezug.beitragsartId ?? '');
+      if (a && beendetAm(a, tag)) continue;
       const satz = a ? wertAm(a.felder[SATZ_FELD], tag) : null;
       aus.push({
         werte: {

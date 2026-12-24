@@ -32,6 +32,9 @@ Voraussetzung: App mit dem Beispielverein (oder einem übernommenen Bestand), an
 1. Reiter „Vorlagen“: Mindestbetrag, je Stufe Bezeichnung, Tage, Frist, Mahngebühr, Betreff und Text ändern, „Gültig ab“ wählen, „Speichern“.
 2. Einen unbekannten Platzhalter einsetzen (z. B. `{{vorname}}`): Speichern wird mit Fehlermeldung abgelehnt.
 3. Mahngebühr 2,50 € für Stufe 2 eintragen, Lauf buchen, Schreiben laden: im Schreiben steht „Mahngebühr: 2,50 €“. Auf dem Beitragskonto des Mitglieds ändert sich nichts.
+4. Mindestbetrag 10,00 € mit „Gültig ab“ 01.01. des nächsten Jahres speichern. Die Seite neu öffnen: die Felder zeigen
+   den heutigen Stand. „Gültig ab“ auf den 01.01. stellen: der Mindestbetrag zeigt 10,00 €. Nur einen Betreff ändern
+   und speichern. **Erwartet:** Ab 01.01. gelten weiter 10,00 € und zusätzlich der neue Betreff.
 
 ## MT-16-05: Nur lesen
 

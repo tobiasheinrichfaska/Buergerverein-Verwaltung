@@ -105,6 +105,34 @@ describe('GLD-12: the name on a partner account', () => {
     expect(grundVon(b)).toBe('SCHULDNER_NAME_FEHLT');
   });
 
+  it('without an entered holder it cannot be collected, so it is dunned', () => {
+    const b = mit(bestand, bankId, { lautetAuf: eintrag('anderer') });
+    expect(grundVon(b)).toBe('SCHULDNER_NAME_FEHLT');
+    expect(einziehbarAm(b, mid, tag)).toBe(false);
+    // the run takes the youngest valid mandate and does not fall back to an older one for the name
+    const alt = bestand.objekte.get(mandatId) as Objekt;
+    const juenger: Bestand = {
+      ...bestand,
+      objekte: new Map(bestand.objekte)
+        .set('bank:ohne-name', {
+          ...(bestand.objekte.get(bankId) as Objekt),
+          id: 'bank:ohne-name',
+          felder: {
+            ...(bestand.objekte.get(bankId) as Objekt).felder,
+            lautetAuf: eintrag('anderer'),
+          },
+        })
+        .set('mandat:juenger', {
+          ...alt,
+          id: 'mandat:juenger',
+          bezug: { ...alt.bezug, bankverbindungId: 'bank:ohne-name' },
+          felder: { ...alt.felder, datum: eintrag('2026-11-01') },
+        }),
+    };
+    expect(grundVon(juenger)).toBe('SCHULDNER_NAME_FEHLT');
+    expect(einziehbarAm(juenger, mid, tag)).toBe(false);
+  });
+
   it('a joint account takes the entered holder, else the member', () => {
     const gemeinsam = mit(bestand, bankId, { lautetAuf: eintrag('Mitglied und Partner') });
     expect(

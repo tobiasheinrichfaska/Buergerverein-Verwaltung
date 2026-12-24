@@ -12,7 +12,9 @@ use PDO;
  * devices of two DIFFERENT users, both entitled to the page „Datenschutz“, signed exactly the same order
  * text. The server reads no content: it knows the devices' public keys and a rights extract (device →
  * user, Datenschutz yes/no) that a verwalter device sends from the club's stock. No waiting time; a repeat
- * of a carried-out order changes nothing. Every step is written to the server's own log.
+ * of a carried-out order changes nothing, except that it finishes deletions that failed. An order counts as
+ * carried out (`ausgefuehrt` in the answers) only once its files are gone. Every step is written to the
+ * server's own log.
  */
 final class Schwaerzungen
 {
@@ -163,7 +165,12 @@ final class Schwaerzungen
                 }
             }
         }
-        if ($this->zeile($id)['ausgefuehrt'] === null) {
+        $stand = $this->zeile($id);
+        if ($stand['ausgefuehrt'] !== null) {
+            if ($stand['dateien_geloescht'] === null) {
+                $this->dateienLoeschen($id, $jetzt);
+            }
+        } else {
             try {
                 $this->pdo->prepare('INSERT INTO schwaerzung_signaturen (id, geraet, benutzer, signatur, am) VALUES (:id, :g, :b, :s, :t)')
                     ->execute([':id' => $id, ':g' => $geraet['id'], ':b' => $recht['benutzer'], ':s' => $signatur, ':t' => $jetzt]);
@@ -240,7 +247,12 @@ final class Schwaerzungen
                     }
                 }
             }
-            $ergebnis = ['pakete' => count($ersatz), 'dokumente' => 0, 'vollstaende' => 0];
+            // counted before anything goes, so the numbers hold however many attempts the files take
+            $ergebnis = [
+                'pakete' => count($ersatz),
+                'dokumente' => count(array_filter($a['dokumente'], fn (string $k): bool => $this->ablage->dokumentZeile($k) !== null)),
+                'vollstaende' => count(array_filter($a['vollstaende'], fn (string $v): bool => $this->ablage->vollstandZeile($v) !== null)),
+            ];
             $this->pdo->prepare('UPDATE schwaerzungen SET ausgefuehrt = :t, ergebnis = :e WHERE id = :id AND ausgefuehrt IS NULL')
                 ->execute([':t' => $jetzt, ':e' => json_encode($ergebnis), ':id' => $id]);
             $this->pdo->commit();
@@ -250,22 +262,50 @@ final class Schwaerzungen
             }
             throw $t;
         }
-        // files after the database: the copies (now inside the packages), the named documents, the full states
-        foreach ($ersatz as [$p]) {
-            $this->ablage->dokumentLoeschen($p['neu']);
-        }
-        foreach ($a['dokumente'] as $k) {
-            if ($this->ablage->dokumentLoeschen($k)) {
-                $ergebnis['dokumente']++;
+        // files after the database
+        $this->dateienLoeschen($id, $jetzt, true);
+    }
+
+    /**
+     * Deletes the files a carried-out order names: the redacted copies (now inside the packages), the
+     * documents and the full states. Every one is tried; only when all went is the order marked as done, so
+     * a later call finishes the rest. A full state laid after the order was carried out (same date) stays.
+     * Times are whole seconds: in a later call (`$sofort` false) a full state of the very second the order
+     * was carried out stays too, as it may be the redacted one laid right after it.
+     */
+    private function dateienLoeschen(string $id, int $jetzt, bool $sofort = false): void
+    {
+        $z = $this->zeile($id);
+        $a = self::auftragLesen((string) $z['auftrag']);
+        $am = (int) $z['ausgefuehrt'];
+        $fehler = null;
+        $versuchen = static function (callable $f) use (&$fehler): void {
+            try {
+                $f();
+            } catch (\Throwable $t) {
+                $fehler = $t;
             }
+        };
+        foreach (array_merge(array_column($a['pakete'], 'neu'), $a['dokumente']) as $k) {
+            $versuchen(fn () => $this->ablage->dokumentLoeschen($k));
         }
         foreach ($a['vollstaende'] as $v) {
-            if ($this->ablage->vollstandLoeschen($v)) {
-                $ergebnis['vollstaende']++;
-            }
+            $versuchen(function () use ($v, $am, $sofort): void {
+                $voll = $this->ablage->vollstandZeile($v);
+                $angelegt = (int) ($voll['angelegt'] ?? 0);
+                if ($voll === null || $angelegt < $am || ($sofort && $angelegt === $am)) {
+                    $this->ablage->vollstandLoeschen($v);
+                }
+            });
         }
-        $this->pdo->prepare('UPDATE schwaerzungen SET ergebnis = :e WHERE id = :id')->execute([':e' => json_encode($ergebnis), ':id' => $id]);
-        $this->protokoll($jetzt, 'schwaerzung-ausgefuehrt', (string) $erster, $id . ' ' . json_encode($ergebnis));
+        if ($fehler !== null) {
+            throw $fehler;
+        }
+        $up = $this->pdo->prepare('UPDATE schwaerzungen SET dateien_geloescht = :t WHERE id = :id AND dateien_geloescht IS NULL');
+        $up->execute([':t' => $jetzt, ':id' => $id]);
+        if ($up->rowCount() === 1) {
+            $this->protokoll($jetzt, 'schwaerzung-ausgefuehrt', (string) $z['von_geraet'], $id . ' ' . $z['ergebnis']);
+        }
     }
 
     /** Was this package id removed by an order? Then its number (a re-upload of the old bytes is not stored again). */
@@ -278,8 +318,16 @@ final class Schwaerzungen
     }
 
     /** @return list<array<string,mixed>> newest first, at most 50 */
-    public function liste(): array
+    public function liste(int $jetzt): array
     {
+        // the devices send no repeat of a carried-out order, so open deletions are finished here too
+        foreach ($this->pdo->query('SELECT id FROM schwaerzungen WHERE ausgefuehrt IS NOT NULL AND dateien_geloescht IS NULL')->fetchAll(PDO::FETCH_COLUMN) as $id) {
+            try {
+                $this->dateienLoeschen((string) $id, $jetzt);
+            } catch (\Throwable $t) {
+                error_log('bv-server: deletion order: ' . $t->getMessage());
+            }
+        }
         $l = [];
         foreach ($this->pdo->query('SELECT * FROM schwaerzungen ORDER BY erstellt DESC, id ASC LIMIT 50')->fetchAll() as $z) {
             $l[] = $this->ansicht($z);
@@ -324,7 +372,7 @@ final class Schwaerzungen
             'auftrag' => $z['auftrag'],
             'erstellt' => (int) $z['erstellt'],
             'vonGeraet' => $z['von_geraet'],
-            'ausgefuehrt' => $z['ausgefuehrt'] === null ? null : (int) $z['ausgefuehrt'],
+            'ausgefuehrt' => $z['dateien_geloescht'] === null ? null : (int) $z['ausgefuehrt'],
             'ergebnis' => $z['ergebnis'] === null ? null : json_decode((string) $z['ergebnis'], true),
             'signaturen' => array_map(static fn (array $s): array => ['geraet' => $s['geraet'], 'benutzer' => $s['benutzer'], 'am' => (int) $s['am']], $st->fetchAll()),
         ];

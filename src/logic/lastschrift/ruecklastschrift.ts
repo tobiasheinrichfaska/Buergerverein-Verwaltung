@@ -11,12 +11,13 @@
 //   dunned instead (`einziehbarAm`); the page „Mandate“ lifts the mark or ends the mandate.
 // Every booking it writes carries `ruecklastschriftVon` = the id, so the same return is booked once.
 import { ZAHLUNG } from '../ansichten/mitgliedDetail';
+import { referenzWert } from '../beitraege/referenz';
 import { istStorniert, zahlerVon, zahlungStornieren } from '../beitraege/zahlungen';
 import { aendern, BestandFehler, objektAnlegen, type Wer } from '../modell/bestand';
 import { istTag, wertAm } from '../modell/eintraege';
 import type { Kennungen } from '../modell/familie';
 import type { Bestand, Eintrag, Objekt, Tag, Wert } from '../modell/typen';
-import { einzugsverlauf, zurueckFeld } from './verlauf';
+import { einzugsverlauf, gebuchteRuecklastschriften, zurueckFeld } from './verlauf';
 
 const SPAET = '9999-12-31';
 
@@ -43,22 +44,15 @@ const text = (o: Objekt, feld: string): string => {
   return w === null ? '' : String(w);
 };
 
-/** Has a return with this id been booked already (a booking of it, or its note item ended)? */
-export function ruecklastschriftGebucht(b: Bestand, e2e: string): boolean {
-  for (const o of b.objekte.values())
-    if (o.art === 'kontobuchung' && text(o, 'ruecklastschriftVon') === e2e) return true;
-  return einzugsverlauf(b).some((e) =>
-    e.posten.some((p) => p.endeZuEndeId === e2e && e.ruecklastschriften.has(p.mitgliedschaftId)),
-  );
-}
-
 /** What a return with this end-to-end id would book, or why nothing can be matched surely. */
 export function ruecklastschriftFinden(b: Bestand, endeZuEndeId: string): RuecklastschriftSuche {
-  const e2e = endeZuEndeId.trim();
+  // a placeholder is no id, also when an older payment stores it
+  const e2e = referenzWert(endeZuEndeId);
   const nein = (grund: string): RuecklastschriftSuche => ({ ok: false, grund });
   if (e2e === '')
     return nein('Die Zeile trägt keine End-to-End-Referenz: bitte von Hand prüfen und buchen.');
-  if (ruecklastschriftGebucht(b, e2e)) return nein('Diese Rücklastschrift ist schon gebucht.');
+  if (gebuchteRuecklastschriften(b).has(e2e))
+    return nein('Diese Rücklastschrift ist schon gebucht.');
   // the noted items with this id; one still waiting (not released) comes first
   const alle = einzugsverlauf(b).flatMap((e) =>
     e.posten.flatMap((p, n) => (p.endeZuEndeId === e2e ? [{ e, p, n }] : [])),

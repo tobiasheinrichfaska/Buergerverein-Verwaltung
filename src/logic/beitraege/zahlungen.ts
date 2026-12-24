@@ -12,7 +12,8 @@ import {
   istAuszugsschluessel,
 } from './auszugsschluessel';
 import { ZAHLUNG } from '../ansichten/mitgliedDetail';
-import { einzugsverlauf } from '../lastschrift/verlauf';
+import { einzugsverlauf, gebuchteRuecklastschriften } from '../lastschrift/verlauf';
+import { referenzWert } from './referenz';
 import { betragParsen } from '../modell/betrag';
 import { aendern, BestandFehler, objektAnlegen, type Wer } from '../modell/bestand';
 import { istTag, wertAm } from '../modell/eintraege';
@@ -105,7 +106,7 @@ export function zahlungErfassen(
   if (!istTag(z.datum)) throw new BestandFehler('Das Datum ist kein echter Tag');
   if (!Number.isSafeInteger(z.betragCent) || z.betragCent <= 0)
     throw new BestandFehler('Der Betrag muss größer als 0 sein');
-  const e2e = z.endeZuEndeId?.trim() ?? '';
+  const e2e = referenzWert(z.endeZuEndeId ?? '');
   if (e2e.length > E2E_MAX) throw new BestandFehler('Die End-to-End-Referenz ist zu lang');
   if (z.auszug !== undefined) {
     if (!istAuszugsschluessel(z.auszug))
@@ -410,8 +411,8 @@ function betragLesen(
 /** `EREF+<id>` (or `EREF: <id>`) in a purpose text, as many banks write the end-to-end id; else ''. */
 export function erefAus(zweck: string): string {
   const m = /(?:^|[\s/])EREF\s*[+:]\s*([^\s/]+)/i.exec(zweck);
-  const id = m?.[1] ?? '';
-  return id.length <= E2E_MAX && !/^notprovided$/i.test(id) ? id : '';
+  const id = referenzWert(m?.[1] ?? '');
+  return id.length <= E2E_MAX ? id : '';
 }
 
 /**
@@ -495,7 +496,7 @@ export function kontoauszugLesen(csv: string): Kontoauszug {
       iban: zelle(r.zellen, sp.iban).replace(/\s+/g, '').toUpperCase(),
     });
     const jetzt = werte(spalten);
-    const e2e = zelle(r.zellen, spalten.e2e) || erefAus(jetzt.verwendungszweck);
+    const e2e = referenzWert(zelle(r.zellen, spalten.e2e)) || erefAus(jetzt.verwendungszweck);
     const alt = werte(frueher);
     const anders =
       alt.verwendungszweck !== jetzt.verwendungszweck ||
@@ -538,8 +539,13 @@ export interface Zuordnung {
   readonly sicherheit: Sicherheit;
   /** Why there is no proposal (money going out), or a warning. */
   readonly hinweis?: string;
-  /** A payment of the same membership, day and amount is booked already (a warning, may be overridden). */
+  /**
+   * The money looks booked already (same membership, day and amount, or a booked return of the row's
+   * end-to-end id): a warning, may be overridden.
+   */
   readonly schonGebucht: boolean;
+  /** Why `schonGebucht`, when it is not the same payment being booked. */
+  readonly schonText?: string;
   /** The key of the row (`zahlung:kontoauszug:<hash>:<n>`); every row has one, outgoing ones too. */
   readonly schluessel: string;
   /** This very row is booked already (and not reversed): it cannot be booked again. */
@@ -785,6 +791,8 @@ export function zahlungenZuordnen(b: Bestand, auszug: Kontoauszug, tag: Tag): Zu
     auszug.zeilen.map((z) => (z.frueher ? { ...z, ...z.frueher } : z)),
   );
   const idx = auszugIndex(b);
+  // a returned collection: its money went back, so the credit row must not settle the claim again
+  const zurueckgekommen = gebuchteRuecklastschriften(b);
   const jeKlasse = new Map<string, number>();
   for (const k of schluessel)
     jeKlasse.set(auszugsklasse(k), (jeKlasse.get(auszugsklasse(k)) ?? 0) + 1);
@@ -805,10 +813,18 @@ export function zahlungenZuordnen(b: Bestand, auszug: Kontoauszug, tag: Tag): Zu
       hier > 1
         ? `Diese Zeile kommt im Auszug ${hier}-mal gleich vor (Nr. ${auszugsnummer(key)}); gebucht wird je Zeile einmal.`
         : undefined;
+    const zurueck =
+      z.zeile.betragCent > 0 && zurueckgekommen.has((z.zeile.endToEndId ?? '').trim());
     return {
       ...z,
       schluessel: key,
-      schonGebucht: z.schonGebucht || andererAusschnitt,
+      schonGebucht: z.schonGebucht || andererAusschnitt || zurueck,
+      ...(zurueck
+        ? {
+            schonText:
+              'Zu dieser Lastschrift ist schon eine Rücklastschrift gebucht: das Geld ging zurück.',
+          }
+        : {}),
       ...(gebucht !== undefined ? { bereitsGebucht: gebucht } : {}),
       ...(andererAusschnitt
         ? {

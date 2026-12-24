@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { LEERER_BESTAND } from '../../../src/logic/modell/typen';
+import { LEERER_BESTAND, type Bestand, type Objekt } from '../../../src/logic/modell/typen';
+import { mandatBeenden } from '../../../src/logic/modell/mandat';
 import {
   kaeufervorschlag,
   personenZurAuswahl,
@@ -51,5 +52,49 @@ describe('pre-filling from the stock', () => {
     expect(kaeufervorschlag(bestand, 'gibt-es-nicht', tag)).toBeUndefined();
     const verein = [...bestand.objekte.values()].find((o) => o.art === 'verein');
     expect(kaeufervorschlag(bestand, verein?.id ?? '', tag)).toBeUndefined();
+  });
+});
+
+describe('the mandate reference of the buyer', () => {
+  const personId = personenZurAuswahl(bestand, tag).find(
+    (p) => (kaeufervorschlag(bestand, p.personId, tag)?.mandatsreferenz ?? '') !== '',
+  )?.personId;
+  if (!personId) throw new Error('no person with a mandate');
+  const referenz = kaeufervorschlag(bestand, personId, tag)?.mandatsreferenz ?? '';
+  const mandat = [...bestand.objekte.values()].find(
+    (o) => o.art === 'mandat' && o.felder.referenz?.at(-1)?.wert === referenz,
+  ) as Objekt;
+  const eintrag = (wert: string) => [
+    { wert, erfasstAm: '2026-11-01T00:00:00', quelle: 'app' as const },
+  ];
+  const mit = (b: Bestand, id: string, felder: Record<string, string>): Bestand => {
+    const o = b.objekte.get(id) ?? { ...mandat, id };
+    const neu = Object.fromEntries(Object.entries(felder).map(([f, w]) => [f, eintrag(w)]));
+    return {
+      ...b,
+      objekte: new Map(b.objekte).set(id, { ...o, felder: { ...o.felder, ...neu } }),
+    };
+  };
+  const vorschlag = (b: Bestand) => kaeufervorschlag(b, personId, tag);
+
+  it('leaves out a mandate that may not be used any more, the IBAN stays', () => {
+    let n = 0;
+    const wer = { am: '2026-11-19T10:00:00', von: 'anna' };
+    const faelle = [
+      mandatBeenden(bestand, () => `v${++n}`, mandat.id, '2026-11-01', wer).bestand,
+      mit(bestand, mandat.id, { ruecklastschriftAm: '2026-11-10' }),
+      mit(bestand, mandat.id, { datum: '2020-01-01', letzteLastschrift: '' }),
+    ];
+    for (const b of faelle) {
+      expect(vorschlag(b)?.mandatsreferenz).toBe('');
+      expect(vorschlag(b)?.iban).toBe(vorschlag(bestand)?.iban);
+    }
+  });
+
+  it('takes the youngest usable mandate of the account', () => {
+    const b = mit(bestand, 'mandat:juenger', { referenz: 'MV-NEU', datum: '2026-11-01' });
+    expect(vorschlag(b)?.mandatsreferenz).toBe('MV-NEU');
+    const beendet = mit(b, 'mandat:juenger', { beendetAm: '2026-11-02' });
+    expect(vorschlag(beendet)?.mandatsreferenz).toBe(referenz);
   });
 });

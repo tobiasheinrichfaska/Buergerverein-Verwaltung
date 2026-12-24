@@ -30,6 +30,7 @@ und Änderungsverlauf; IBAN vollständig. 2. IBAN nur Anfang und Ende, auch im V
 
 **Erwartet:** 2. nichts geändert. 3. Meldung mit Hinweis auf das Änderungsprotokoll; Name „Anonymisiert“ in der Mitgliederliste,
 die Person ist kein Kandidat mehr.
+Wer noch für eine laufende Mitgliedschaft bezahlt (Feld „Zahler (Person)“ dort), steht nicht unter den Kandidaten.
 
 ## MT-17-04: Personen ohne Mitgliedschaft
 

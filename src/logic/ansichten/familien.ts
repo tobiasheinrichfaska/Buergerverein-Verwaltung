@@ -4,7 +4,7 @@
 // Pure logic over the stock.
 import { standAm } from '../modell/bestand';
 import { istTag, wertAm } from '../modell/eintraege';
-import { inCent } from '../modell/beitraege';
+import { beendetAm, inCent } from '../modell/beitraege';
 import type { Bestand, Objekt, Tag } from '../modell/typen';
 import { mitgliedschaftAktivAm, satzAm, zaehlendeZuordnungen } from './beitragsarten';
 import { FELD_ZUSAMMENGEFUEHRT } from './dubletten';
@@ -288,13 +288,13 @@ export function familien(b: Bestand, tag: Tag, opt: FamilienOptionen = {}): Fami
     if (text(g.m, 'art', tag) !== 'familie') continue;
     const beitraege = zuordnungen
       .filter((z) => z.bezug.mitgliedschaftId === g.m.id)
-      .map((z) => {
-        const art = b.objekte.get(z.bezug.beitragsartId ?? '');
-        return {
-          bezeichnung: text(art, 'bezeichnung', tag) || art?.bezug.code || '',
-          betrag: art ? satzAm(art, tag) : null,
-        };
-      });
+      .map((z) => b.objekte.get(z.bezug.beitragsartId ?? ''))
+      // an ended fee type is not charged any more
+      .filter((art) => !art || !beendetAm(art, tag))
+      .map((art) => ({
+        bezeichnung: text(art, 'bezeichnung', tag) || art?.bezug.code || '',
+        betrag: art ? satzAm(art, tag) : null,
+      }));
     const haupt = g.teilnehmer.find((p) => p.rolle === 'haupt');
     const zahler = text(g.m, 'zahlerPersonId', tag);
     r.push({

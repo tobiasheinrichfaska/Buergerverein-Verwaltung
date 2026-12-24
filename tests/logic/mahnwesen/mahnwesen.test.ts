@@ -31,6 +31,7 @@ import {
   uebersprungenText,
   vorlageFuellen,
 } from '../../../src/logic/mahnwesen/schreiben';
+import { rueckstaende } from '../../../src/logic/beitraege/rueckstaende';
 import { beispielAbbildung } from '../speicher/beispielstand';
 
 const wer: Wer = { am: '2026-11-20T10:00:00', von: 'anna', geraet: 'pc' };
@@ -125,6 +126,35 @@ describe('open items: payments go to the oldest first', () => {
       ['2026-01-03', 'soll', -1000],
     ]);
     expect(offenePosten(b, 'm1', '2026-06-01')[0]?.offenCent).toBe(2000);
+  });
+});
+
+describe('open items: a reversed fee run', () => {
+  it('drops with its counter booking, so an older debt keeps its age', () => {
+    const b = bestandMit(
+      [
+        ['2025-01-01', 'soll', 3000],
+        ['2026-01-01', 'soll', 3000],
+      ],
+      (alt, z) => {
+        let r = objektAnlegen(alt, 'st', 'kontobuchung', {
+          mitgliedschaftId: 'm1',
+          personId: 'p',
+          storniertId: 'k1',
+        });
+        for (const [feld, wert] of [
+          ['datum', '2026-01-01'],
+          ['art', 'stornoSoll'],
+          ['betragCent', 3000],
+        ] as const)
+          r = aendern(r, `st-${z()}`, 'st', feld, [eintrag(wert)], wer);
+        return r;
+      },
+    );
+    expect(offenePosten(b, 'm1', '2026-01-10').map((x) => [x.faellig, x.offenCent])).toEqual([
+      ['2025-01-01', 3000],
+    ]);
+    expect(rueckstaende(b, '2026-01-10').zeilen[0]?.aeltesteForderung).toBe('2025-01-01');
   });
 });
 

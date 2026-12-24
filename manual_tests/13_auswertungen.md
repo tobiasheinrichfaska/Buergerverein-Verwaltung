@@ -81,3 +81,24 @@ dem Bildschirm.
    Die Zeilenzahl und die Summe stehen unter der Tabelle.
 2. Seite „Beitragsarten“ mit demselben Stichtag öffnen und „Zusammen: … Zuordnungen“ ablesen.
    Die Zeilenzahl aus Schritt 1 ist gleich dieser Zahl; ein ausgetretenes Mitglied steht in der Auswertung nicht mehr.
+
+## MT-13-09: Ausgetretene Familie behält Saldo und Beitragsart
+
+1. Bei einer Familie mit offenem Betrag einen Austritt zum Ende des Vormonats erfassen.
+2. Eine Auswertung mit der Quelle „Mitglieder“, den Spalten „Saldo“ und „Beitragsart“ und der Summe über „Saldo“
+   ausführen.
+   **Erwartet:** In der Zeile des bisherigen Hauptmitglieds stehen Saldo und Beitragsart, bei den Angehörigen kein Saldo;
+   die Summe ist dieselbe wie mit einem Stichtag am Austrittstag.
+3. Dasselbe bei einer Familie, deren Hauptmitglied früher einmal aus der Familie entfernt und wieder aufgenommen wurde.
+   **Erwartet:** Der Saldo steht nur in einer Zeile dieser Person, die Summe zählt ihn einmal.
+4. Nach dem Austritt einer Familie mit offenem Betrag das bisherige Hauptmitglied auf der Seite „Dubletten“ mit einem
+   Doppeleintrag zusammenführen. **Erwartet:** Der Saldo der Familie steht in der Zeile der behaltenen Person, die Summe
+   bleibt gleich.
+5. Dieselbe Auswertung mit einem Stichtag vor dem Tag der Zusammenführung ausführen. **Erwartet:** Beide Einträge
+   stehen in der Liste, der Saldo der Familie nur in der Zeile der behaltenen Person; die Summe zählt ihn einmal.
+
+## Recht auf die IBAN bei früherem Stichtag
+
+1. Einem Benutzer heute das Leserecht auf „Mitglieder“ nehmen, „Auswertungen“ und „Konfigurator“ lassen. Mit diesem
+   Benutzer den Stichtag auf einen Tag vor dem Entzug stellen und eine Auswertung mit der Spalte „IBAN“ ansehen.
+   **Erwartet:** Die IBAN fehlt, im „Konfigurator“ wird die Spalte nicht angeboten.

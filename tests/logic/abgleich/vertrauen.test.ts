@@ -22,7 +22,12 @@ import {
 import { seiteVon } from '../../../src/logic/abgleich/seiten';
 import { base64url } from '../../../src/logic/echtheit/base64url';
 import { SIGNATUR_ALGO } from '../../../src/logic/echtheit/geraetecode';
-import { aendern, objektAnlegen, type Wer } from '../../../src/logic/modell/bestand';
+import {
+  aendern,
+  objektAnlegen,
+  vorschlagEinreichen,
+  type Wer,
+} from '../../../src/logic/modell/bestand';
 import { OBJEKTARTEN, istObjektart } from '../../../src/logic/modell/objektarten';
 import { wertAm } from '../../../src/logic/modell/eintraege';
 import { LEERER_BESTAND, type Bestand, type Eintrag } from '../../../src/logic/modell/typen';
@@ -100,6 +105,7 @@ async function vorgang(
   teile: readonly TeilInhalt[],
   art: VorgangArt = 'aendern',
   verein = VEREIN,
+  bezugVorschlag?: string,
 ): Promise<Vorgang> {
   g.nr++;
   const v = await vorgangErzeugen(
@@ -115,6 +121,7 @@ async function vorgang(
       atomar: true,
       geraetezeit: AM,
       teile,
+      ...(bezugVorschlag !== undefined ? { bezugVorschlag } : {}),
     },
     fest,
   );
@@ -685,6 +692,79 @@ describe('Rechte beim Anwenden', () => {
     const r = await annehmen(aufgebaut.stand, await vorgang(eigene, 'berta', [teil]));
     expect(grundVon(r.ausgang)).toContain('eigene Rechte');
     expect(wertAm(r.stand.bestand.objekte.get('rechte:berta')?.felder.seiten, TAG)).not.toBe(mehr);
+  });
+
+  it('the club id is fixed: neither changed nor confirmed as a proposal, later changes go through', async () => {
+    const { s, a } = await mitBerta();
+    const andere = await alsVorgang(s, a, 'anna', (x) =>
+      aendern(x, 'k1', 'verein', 'vereinskennung', [e('andere')], wer),
+    );
+    expect(grundVon(andere.ausgang)).toContain('Vereinskennung');
+    expect(vereinskennung(andere.stand.bestand)).toBe(VEREIN);
+    // a proposal on the field (left over in a stock) cannot be confirmed either
+    const vorher = s.bestand.objekte.get('verein')?.felder.vereinskennung ?? [];
+    const mitVorschlag = {
+      ...andere.stand,
+      bestand: vorschlagEinreichen(
+        andere.stand.bestand,
+        'vs1',
+        'verein',
+        'vereinskennung',
+        vorher,
+        [e('andere')],
+        wer,
+      ),
+    };
+    const teil: TeilInhalt = {
+      typ: 'feld',
+      objektId: 'verein',
+      feld: 'vereinskennung',
+      vorher,
+      nachher: [e('andere')],
+    };
+    const bestaetigt = await annehmen(
+      mitVorschlag,
+      await vorgang(a, 'anna', [teil], 'entscheidung', VEREIN, 'vs1'),
+    );
+    expect(grundVon(bestaetigt.ausgang)).toContain('Vereinskennung');
+    expect(vereinskennung(bestaetigt.stand.bestand)).toBe(VEREIN);
+    const weiter = await alsVorgang(bestaetigt.stand, a, 'anna', (x) =>
+      aendern(x, 'n1', 'p1', 'nachname', [e('Y')], wer),
+    );
+    expect(weiter.ausgang.art).toBe('uebernommen');
+  });
+
+  it('keeps a manager on later days: blocking and withdrawing are refused then, too', async () => {
+    const { s: s0, a } = await mitBerta();
+    const verwalter = { ...nurSeite('mitglieder'), rechteVerwalten: true };
+    const r1 = await alsVorgang(s0, a, 'anna', (x) =>
+      rechteSetzen(x, 'r3', 'anna', 'berta', verwalter, TAG, wer),
+    );
+    // anna plans to hand over: from December on only berta manages the rights
+    const r2 = await alsVorgang(r1.stand, a, 'anna', (x) =>
+      rechteSetzen(x, 'r4', 'anna', 'anna', nurSeite('mitglieder'), '2026-12-01', wer),
+    );
+    expect(r2.ausgang.art).toBe('uebernommen');
+    const b = r2.stand.bestand;
+    expect(() => benutzerSperren(b, 's1', 'anna', 'berta', TAG, wer)).toThrow(
+      'Am 01.12.2026 gäbe es keinen',
+    );
+    const feldTeil = (objektId: string, feld: string, wert: string): TeilInhalt => ({
+      typ: 'feld',
+      objektId,
+      feld,
+      vorher: b.objekte.get(objektId)?.felder[feld] ?? [],
+      nachher: [e(wert)],
+    });
+    for (const teil of [
+      feldTeil('benutzer:berta', 'status', 'gesperrt'),
+      feldTeil('rechte:berta', 'seiten', rechteAlsText(nurSeite('mitglieder'))),
+    ]) {
+      a.nr = r2.stand.geraete.get('A')?.letzteNr ?? 0;
+      const r = await annehmen(r2.stand, await vorgang(a, 'anna', [teil]));
+      expect(grundVon(r.ausgang)).toContain('01.12.2026');
+      expect(r.stand.bestand.objekte.get(teil.objektId)).toEqual(b.objekte.get(teil.objektId));
+    }
   });
 
   it('forms of ids and keys: a device with a broken key or id is not created', async () => {

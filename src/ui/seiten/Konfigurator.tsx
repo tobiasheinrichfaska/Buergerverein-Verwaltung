@@ -74,7 +74,7 @@ function KonfiguratorInnen() {
   if (!stand || !b) return <p>Lade …</p>;
 
   // owner decision 28: the IBAN is offered only to who may read „Mitglieder“
-  const ibanErlaubt = darfMitgliedOeffnen(b, benutzerName(), tag);
+  const ibanErlaubt = darfMitgliedOeffnen(b, benutzerName(), heute());
   const katalog = spaltenDerQuelle(entwurf.quelle).filter((s) => ibanErlaubt || s.id !== 'iban');
   const aendere = (teil: Partial<Entwurf>) => {
     setEntwurfRoh((e) => ({ ...e, ...teil }));
@@ -130,7 +130,7 @@ function KonfiguratorInnen() {
     try {
       setVorschau({
         tabelle: auswertungAusfuehren(b, pruefung.definition, tag, {
-          ibanErlaubt: darfMitgliedOeffnen(b, benutzerName(), tag),
+          ibanErlaubt: darfMitgliedOeffnen(b, benutzerName(), heute()),
         }),
       });
     } catch (e) {

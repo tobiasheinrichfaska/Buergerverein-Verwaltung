@@ -2,6 +2,8 @@
 // buyer from a person (name, main address, bank account, mandate reference). Pure logic over the stock;
 // the adapter between the app's data model and the `e-rechnung-schreiber` module (`module/erechnung/`).
 import { mitgliederliste } from '../ansichten/mitgliederliste';
+import { mandatNutzbar } from '../lastschrift/einzug';
+import { bisherEingezogenMit } from '../lastschrift/verlauf';
 import { wertAm } from '../modell/eintraege';
 import type { Bestand, Objekt, Tag } from '../modell/typen';
 import type { Kaeufervorschlag, Vereinsdaten } from 'e-rechnung-schreiber';
@@ -72,14 +74,18 @@ export function kaeufervorschlag(
     anschriften.find((o) => feld(o, 'ort', tag));
   const banken = zurPerson('bankverbindung').filter((o) => feld(o, 'iban', tag) !== '');
   const bank = banken[0];
-  // the mandate of the account whose IBAN is taken — never one of another account
-  const mandat = alle.find(
-    (o) =>
-      o.art === 'mandat' &&
-      bank !== undefined &&
-      o.bezug.bankverbindungId === bank.id &&
-      feld(o, 'referenz', tag) !== '',
-  );
+  // the youngest usable mandate of the account whose IBAN is taken — never one of another account
+  const bisher = bisherEingezogenMit(b);
+  const mandat = alle
+    .filter(
+      (o) =>
+        o.art === 'mandat' &&
+        bank !== undefined &&
+        o.bezug.bankverbindungId === bank.id &&
+        feld(o, 'referenz', tag) !== '' &&
+        mandatNutzbar(o, bisher, tag),
+    )
+    .sort((x, y) => feld(y, 'datum', tag).localeCompare(feld(x, 'datum', tag)))[0];
   const kontakt = zurPerson('kontakt').find(
     (o) => o.bezug.art === 'email' && feld(o, 'wert', tag) !== '',
   );

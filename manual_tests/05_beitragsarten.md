@@ -28,6 +28,10 @@ entsprechend. 3. rote Meldung, nichts wird gespeichert.
 
 **Erwartet:** 1. neue Zeile. 2. Meldung „Den Code … gibt es schon“. 3. „(beendet)“, der Satz bleibt sichtbar.
 
+4. Eine Beitragsart mit Zuordnungen beenden, Stichtag danach: die Auswertungen „Beitragsliste“ und eine mit der Quelle
+   „Beitragszuordnungen“ ausführen und die Seite „Familien“ ansehen. **Erwartet:** Die beendete Beitragsart fehlt; die
+   Summen passen zu „Zusammen“ auf der Seite „Beitragsarten“.
+
 ## MT-05-04: Beitrag zuordnen
 
 1. Ein Mitglied öffnen, bei der Mitgliedschaft „Beitrag zuordnen“, Beitragsart wählen, „Zuordnen“.
@@ -50,6 +54,9 @@ Die Regel ist automatisch getestet (`tests/logic/modell/beitraegeEnde.test.ts`).
    Grün erscheint „Beitragsart … gilt bis einschließlich <heute>; danach wird sie nicht mehr berechnet und nicht mehr angeboten.“ Die Überschrift der Beitragsart zeigt „(letzter Tag <heute>)“, der Knopf heißt jetzt „Früher beenden“.
 5. Den Stichtag auf morgen stellen.
    Die Beitragsart ist blass und zeigt „(beendet)“.
+6. Die Vorschau des Beitragslaufs für das Folgejahr ansehen (Seite „Läufe“ › „Beitragslauf“).
+   Für diese Beitragsart wird nichts berechnet; unter „Nicht zuordenbar“ steht je Zuordnung „Beitragsart … ist am
+   Fälligkeitstag beendet: nicht berechnet, bitte Zuordnung prüfen“.
 
 ## MT-05-06: Beitragszuordnung beenden
 

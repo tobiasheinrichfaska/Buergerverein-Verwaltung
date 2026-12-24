@@ -279,6 +279,24 @@ describe('the bank statement', () => {
     expect(csv.zeilen.map((x) => x.endToEndId)).toEqual([e2eA, `${e2eA}-1`, undefined]);
   });
 
+  it('a return flagged as reversal (DBIT, RvslInd) is a return, not an incoming payment', () => {
+    const a = camtLesen(
+      `<?xml version="1.0"?><Document><BkToCstmrStmt><Stmt>${eintrag(
+        'DBIT',
+        euro(cent),
+        e2eA,
+      ).replace(
+        '</CdtDbtInd>',
+        '</CdtDbtInd><RvslInd>true</RvslInd>',
+      )}</Stmt></BkToCstmrStmt></Document>`,
+    );
+    expect(a.zeilen[0]?.betragCent).toBe(-cent);
+    const bezahlt = zahlen(vermerkt.bestand, cent, '2026-11-28', e2eA).bestand;
+    expect(zahlungenZuordnen(bezahlt, a, '2026-11-30')[0]?.vorschlag).toBeUndefined();
+    const zeile = a.zeilen[0] as (typeof a.zeilen)[number];
+    expect(ruecklastschriftZeile(bezahlt, zeile)?.suche.ok).toBe(true);
+  });
+
   it('reads the charges of a return when the bank states them', () => {
     const a = camt(
       eintrag(
@@ -333,6 +351,32 @@ describe('a returned debit', () => {
     expect(ruecklastschriftFinden(r.bestand, e2eA).ok).toBe(false);
   });
 
+  it('afterwards the credit row of the same collection needs „trotzdem“, in both orders', () => {
+    const gutschrift = {
+      zeilen: [
+        {
+          zeile: 2,
+          datum: '2026-11-28',
+          betragCent: cent,
+          verwendungszweck: 'Beitrag',
+          name: '',
+          iban: '',
+          endToEndId: e2eA,
+        },
+      ],
+      fehler: [],
+    };
+    const zu = (b: Bestand) => zahlungenZuordnen(b, gutschrift, '2026-12-15')[0];
+    expect(zu(vermerkt.bestand)?.schonGebucht).toBe(false);
+    // return booked first (statement read newest first), and payment then return
+    for (const b of [vermerkt.bestand, bezahlt.bestand]) {
+      const r = ruecklastschriftBuchen(b, neu, rueck, wer);
+      expect(zu(r.bestand)?.schonGebucht).toBe(true);
+      expect(zu(r.bestand)?.schonText).toMatch(/Rücklastschrift gebucht/);
+      expect(zu(r.bestand)?.bereitsGebucht).toBeUndefined();
+    }
+  });
+
   it('without the payment booked yet it ends the item and marks the mandate, nothing to reverse', () => {
     const r = ruecklastschriftBuchen(vermerkt.bestand, neu, { ...rueck, gebuehrCent: 0 }, wer);
     expect(gehalten(r.bestand)).toBe(0);
@@ -374,6 +418,36 @@ describe('a returned debit', () => {
     expect(
       ruecklastschriftZeile(bezahlt.bestand, { datum: '2026-12-02', betragCent: -500 }),
     ).toBeUndefined();
+  });
+});
+
+describe('a placeholder is no end-to-end id', () => {
+  it('camt and CSV rows carry none', () => {
+    const camt = camtLesen(
+      `<?xml version="1.0"?><Document><BkToCstmrStmt><Stmt><Ntry><Amt Ccy="EUR">30.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>2026-11-28</Dt></BookgDt><NtryDtls><TxDtls><Refs><EndToEndId>NOTPROVIDED</EndToEndId></Refs></TxDtls></NtryDtls></Ntry></Stmt></BkToCstmrStmt></Document>`,
+    );
+    expect(camt.zeilen[0]?.endToEndId).toBe('');
+    const csv = kontoauszugLesen(
+      'Buchungstag;Betrag;Verwendungszweck;Kundenreferenz (End-to-End)\n28.11.2026;30,00;Beitrag;NOTPROVIDED\n28.11.2026;30,00;EREF+BV-1;NONREF\n28.11.2026;30,00;EREF+NONREF;\n',
+    );
+    expect(csv.zeilen.map((x) => x.endToEndId)).toEqual([undefined, 'BV-1', undefined]);
+  });
+
+  it('offers no return for it, even when an old payment stores it', () => {
+    const alt = zahlen(vermerkt.bestand, cent, '2026-11-28');
+    const b = aendern(
+      alt.bestand,
+      neu(),
+      alt.id,
+      'endeZuEndeId',
+      [{ wert: 'NOTPROVIDED', erfasstAm: wer.am, quelle: 'app' }],
+      wer,
+    );
+    expect(ruecklastschriftFinden(b, 'NOTPROVIDED').ok).toBe(false);
+    const zeile = { datum: '2026-12-02', betragCent: -8810, endToEndId: 'NOTPROVIDED' };
+    expect(ruecklastschriftZeile(b, zeile)).toBeUndefined();
+    const neue = zahlen(vermerkt.bestand, cent, '2026-11-28', 'NOTPROVIDED');
+    expect(neue.bestand.objekte.get(neue.id)?.felder.endeZuEndeId).toBeUndefined();
   });
 });
 

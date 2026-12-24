@@ -55,6 +55,11 @@ Betrag gestiegen.
 stehen Soll- und Gegenbuchung (Art `stornoSoll`), nichts ist gelöscht. Danach lässt sich derselbe
 Zeitraum wieder buchen.
 
+Nach einem Umzug (automatisch getestet in `tests/logic/beitraege/uebernommen.test.ts`): Ein Kind mit eigenem
+halbjährlichem Beitrag, „Ganzes Jahr“ gebucht, dann im März in eine andere Familie umhängen und die Vorschau für
+dasselbe Jahr ansehen. **Erwartet:** Für das Kind ist nichts neu zu buchen und unter „Nicht zuordenbar“ steht
+nichts zu ihm.
+
 ## MT-14-05: Lesemodus
 
 1. Die App in einem zweiten Tab öffnen (Lesemodus).
