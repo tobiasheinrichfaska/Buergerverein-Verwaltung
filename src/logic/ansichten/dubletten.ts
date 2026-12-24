@@ -31,15 +31,6 @@ export interface Fund {
   readonly gruende: readonly Treffer[];
 }
 
-export interface DublettenOptionen {
-  /** Smallest score that is reported. */
-  readonly mindestPunkte?: number;
-  /** Persons sharing a membership on the day (a family) are never paired. Default: true. */
-  readonly familienAusnehmen?: boolean;
-  /** Deleted and merged persons are left out. Default: true. */
-  readonly geloeschteAusnehmen?: boolean;
-}
-
 /** Points per reason (a name match alone reaches the default minimum, a birthday alone does not). */
 export const PUNKTE: Readonly<Record<Grund, number>> = {
   name: 50,
@@ -117,11 +108,7 @@ function naehe(s: string): string[] {
  * Reasons: same last and first name (umlauts, case, spaces and hyphens ignored), names one typo apart,
  * same birthday, same IBAN, same e-mail, same address (street, house number, zip, place).
  */
-export function dublettenFinden(b: Bestand, tag: Tag, opt: DublettenOptionen = {}): Fund[] {
-  const mindest = opt.mindestPunkte ?? MINDESTPUNKTE;
-  const familien = opt.familienAusnehmen ?? true;
-  const geloescht = opt.geloeschteAusnehmen ?? true;
-
+export function dublettenFinden(b: Bestand, tag: Tag): Fund[] {
   // memberships deleted on the day (as the member list reads them: a value, not empty)
   const geloeschteMitgliedschaften = new Set<string>();
   // persons' memberships (through their participations, whatever the role)
@@ -145,11 +132,11 @@ export function dublettenFinden(b: Bestand, tag: Tag, opt: DublettenOptionen = {
   const personen = new Map<string, Merkmale>();
   for (const o of b.objekte.values()) {
     if (o.art !== 'person') continue;
+    // deleted and merged persons are left out
     if (
-      geloescht &&
-      (wertAm(o.felder.geloescht, tag) !== null ||
-        merged(o, tag) ||
-        nurGeloeschteMitgliedschaften(o.id))
+      wertAm(o.felder.geloescht, tag) !== null ||
+      merged(o, tag) ||
+      nurGeloeschteMitgliedschaften(o.id)
     )
       continue;
     const nachname = normalisieren(text(wertAm(o.felder.nachname, tag)));
@@ -209,7 +196,7 @@ export function dublettenFinden(b: Bestand, tag: Tag, opt: DublettenOptionen = {
   // (30 + 15 points) and would only make the candidate set quadratic: such keys are skipped
   const KEY_OBERGRENZE = 150;
   for (const [schluessel, ids] of index) {
-    if (mindest > 45 && ids.length > KEY_OBERGRENZE && /^[ga]:/.test(schluessel)) continue;
+    if (ids.length > KEY_OBERGRENZE && /^[ga]:/.test(schluessel)) continue;
     for (let i = 0; i < ids.length; i++) {
       for (let j = i + 1; j < ids.length; j++) {
         const x = ids[i] as string;
@@ -225,7 +212,8 @@ export function dublettenFinden(b: Bestand, tag: Tag, opt: DublettenOptionen = {
     const a = personen.get(ia) as Merkmale;
     const c = personen.get(ib) as Merkmale;
     if (a.keine.has(c.id) || c.keine.has(a.id)) continue;
-    if (familien && [...a.mitgliedschaften].some((m) => c.mitgliedschaften.has(m))) continue;
+    // persons sharing a membership on the day (a family) are never paired
+    if ([...a.mitgliedschaften].some((m) => c.mitgliedschaften.has(m))) continue;
     const gruende: Treffer[] = [];
     if (a.name && c.name) {
       if (a.name === c.name) {
@@ -257,7 +245,7 @@ export function dublettenFinden(b: Bestand, tag: Tag, opt: DublettenOptionen = {
     if ([...a.anschriften].some((s) => c.anschriften.has(s)))
       gruende.push({ art: 'anschrift', text: 'gleiche Anschrift', punkte: PUNKTE.anschrift });
     const punkte = gruende.reduce((s, g) => s + g.punkte, 0);
-    if (punkte < mindest) continue;
+    if (punkte < MINDESTPUNKTE) continue;
     funde.push({ a: a.id < c.id ? a.id : c.id, b: a.id < c.id ? c.id : a.id, punkte, gruende });
   }
   return funde.sort(

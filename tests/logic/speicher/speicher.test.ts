@@ -1,6 +1,6 @@
 // The stored stock: written and read back strictly; the encryption bound to key and slot.
 import { describe, expect, it } from 'vitest';
-import { oeffnen, verschliessen } from '../../../src/logic/speicher/siegel';
+import { oeffnenBytes, verschliessenBytes } from '../../../src/logic/speicher/siegel';
 import { StandFehler, standLesen, standText } from '../../../src/logic/speicher/vereinsstand';
 import { beispielstand } from './beispielstand';
 
@@ -56,13 +56,14 @@ const schluesselErzeugen = () =>
 describe('encryption', () => {
   it('opens only with the same key and slot, not when changed', async () => {
     const k = await schluesselErzeugen();
-    const s = await verschliessen(k, 'bestand', 'Inhalt');
-    expect(await oeffnen(k, 'bestand', s)).toBe('Inhalt');
-    expect(await oeffnen(k, 'anderer', s)).toBeUndefined();
-    expect(await oeffnen(await schluesselErzeugen(), 'bestand', s)).toBeUndefined();
+    const inhalt = new TextEncoder().encode('Inhalt');
+    const s = await verschliessenBytes(k, 'bestand', inhalt);
+    expect(await oeffnenBytes(k, 'bestand', s)).toEqual(inhalt);
+    expect(await oeffnenBytes(k, 'anderer', s)).toBeUndefined();
+    expect(await oeffnenBytes(await schluesselErzeugen(), 'bestand', s)).toBeUndefined();
     const ct = s.ct.slice();
     ct[0] = (ct[0] ?? 0) ^ 1;
-    expect(await oeffnen(k, 'bestand', { ...s, ct })).toBeUndefined();
-    expect(await oeffnen(k, 'bestand', 'Inhalt')).toBeUndefined();
+    expect(await oeffnenBytes(k, 'bestand', { ...s, ct })).toBeUndefined();
+    expect(await oeffnenBytes(k, 'bestand', 'Inhalt')).toBeUndefined();
   });
 });

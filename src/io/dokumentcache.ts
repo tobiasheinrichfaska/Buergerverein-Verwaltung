@@ -210,12 +210,3 @@ export function cacheAnheften(k: Kasten, kennung: string, fest: boolean): Promis
 export async function cacheUebersicht(k: Kasten): Promise<CacheUebersicht> {
   return uebersicht(await dateiGroessen(k), await indexHolen(k), await cacheGrenze(k));
 }
-
-/** Whether the file is stored here and a temporary cache entry (for the page's status). */
-export async function cacheEintragVon(
-  k: Kasten,
-  kennung: string,
-): Promise<{ readonly fest: boolean } | undefined> {
-  const e = (await indexHolen(k))[kennung];
-  return e ? { fest: e.fest } : undefined;
-}

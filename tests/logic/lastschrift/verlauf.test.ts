@@ -8,18 +8,16 @@ import {
 } from '../../../src/logic/lastschrift/verlauf';
 import { aendern, BestandFehler, objektAnlegen } from '../../../src/logic/modell/bestand';
 import type { Bestand, Feld } from '../../../src/logic/modell/typen';
-import { IBAN_A } from 'sepa-lastschrift/testhilfen';
 import { beispielAbbildung } from '../speicher/beispielstand';
 
 const { bestand } = beispielAbbildung();
 const tag = '2026-11-19';
-const glaeubiger = { name: 'Beispielverein', iban: IBAN_A, glaeubigerId: 'DE98ZZZ09999999999' };
 const wer = { am: '2026-11-19T10:00:00', von: 'tester' };
 const zaehler = () => {
   let n = 0;
   return () => `t${++n}`;
 };
-const lauf = (b: Bestand) => einzugAusBestand(b, tag, { glaeubiger });
+const lauf = (b: Bestand) => einzugAusBestand(b, tag);
 const eintrag = (wert: string): Feld => [{ wert, erfasstAm: '2026-11-01T09:30:00', quelle: 'app' }];
 const angaben = { ausfuehrungsdatum: '2026-11-23', dateiname: 'einzug-2026-11-23.xml' };
 
@@ -84,14 +82,6 @@ describe('einzugVermerken', () => {
     );
     const nachher = lauf(neu).zeilen.find((z) => z.mandatId === mandatId);
     expect(nachher?.sequenztyp).toBe('RCUR');
-  });
-
-  it('an explicit map is merged: the later day wins', () => {
-    const mandatId = e.zeilen[0]?.mandatId as string;
-    const l = mandateListe(r.bestand, tag, {
-      bisherEingezogen: new Map([[mandatId, '2026-12-31']]),
-    });
-    expect(l.find((z) => z.mandatId === mandatId)?.letzteNutzung).toBe('2026-12-31');
   });
 });
 

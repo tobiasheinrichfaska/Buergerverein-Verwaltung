@@ -64,17 +64,12 @@ describe('dublettenFinden on built stock', () => {
     expect(f[1]?.punkte).toBe(65);
   });
 
-  it('a typo alone or a birthday alone stays below the minimum; the minimum is configurable', () => {
+  it('a typo alone or a birthday alone stays below the minimum', () => {
     let b = person(leer, 'a', { nachname: 'Meier', vorname: 'Karl' });
     b = person(b, 'b', { nachname: 'Meyer', vorname: 'Karl' });
     b = person(b, 'c', { nachname: 'Huber', vorname: 'Max', geburtsdatum: '1980-03-03' });
     b = person(b, 'd', { nachname: 'Bauer', vorname: 'Tim', geburtsdatum: '1980-03-03' });
     expect(dublettenFinden(b, TAG)).toEqual([]);
-    const niedrig = dublettenFinden(b, TAG, { mindestPunkte: 30 });
-    expect(niedrig.map((x) => [x.a, x.b])).toEqual([
-      ['a', 'b'],
-      ['c', 'd'],
-    ]);
   });
 
   it('two typos or different people are not paired; namesakes with different birthdays stay below', () => {
@@ -99,18 +94,21 @@ describe('dublettenFinden on built stock', () => {
     expect(f?.punkte).toBe(35 + 40 + 30 + 15);
   });
 
-  it('never pairs persons of the same membership (family), unless configured', () => {
+  it('never pairs persons of the same membership (family)', () => {
     let b = person(leer, 'v', { nachname: 'Huber', vorname: 'Franz', geburtsdatum: '1960-01-01' });
     b = person(b, 'k', { nachname: 'Huber', vorname: 'Franz', geburtsdatum: '1960-01-01' });
     b = mit(b, 'm', 'mitgliedschaft', {}, { art: 'familie' });
     b = mit(b, 't1', 'teilnahme', { mitgliedschaftId: 'm', personId: 'v' }, { rolle: 'haupt' });
+    // without a shared membership the same pair is found
+    expect(dublettenFinden(b, TAG)).toHaveLength(1);
     b = mit(b, 't2', 'teilnahme', { mitgliedschaftId: 'm', personId: 'k' }, { rolle: 'kind' });
     expect(dublettenFinden(b, TAG)).toEqual([]);
-    expect(dublettenFinden(b, TAG, { familienAusnehmen: false })).toHaveLength(1);
   });
 
-  it('leaves out deleted persons (configurable) and persons marked „kein Duplikat“', () => {
+  it('leaves out deleted persons and persons marked „kein Duplikat“', () => {
     let b = basis();
+    // without the mark both pairs are found
+    expect(dublettenFinden(b, TAG)).toHaveLength(2);
     b = aendern(
       b,
       'del',
@@ -120,7 +118,6 @@ describe('dublettenFinden on built stock', () => {
       wer,
     );
     expect(dublettenFinden(b, TAG).map((x) => x.a)).toEqual(['p3']);
-    expect(dublettenFinden(b, TAG, { geloeschteAusnehmen: false })).toHaveLength(2);
     b = aendern(
       b,
       'keine',

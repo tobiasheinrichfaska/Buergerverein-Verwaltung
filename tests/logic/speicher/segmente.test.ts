@@ -51,11 +51,10 @@ describe('bv-stand:2 head and blocks', () => {
     expect(standText(r)).toBe(standText(beispielstand()));
   });
 
-  it('the head round-trips as text; the old format is recognised', async () => {
+  it('the head round-trips as text; a stock as one text (the backup format) is no head', async () => {
     const { kopf } = await kopfAus();
-    const u = kopfLesen(kopfText(kopf));
-    expect(u.art === 'v2' && u.kopf).toEqual(kopf);
-    expect(kopfLesen(standText(beispielstand())).art).toBe('v1');
+    expect(kopfLesen(kopfText(kopf))).toEqual(kopf);
+    expect(() => kopfLesen(standText(beispielstand()))).toThrow(StandFehler);
   });
 
   it('refuses unknown fields, other formats, gaps, doubles and bad slots', async () => {

@@ -11,8 +11,12 @@ import {
   dokumentHolen,
 } from '../../src/io/dokumentcache';
 import { dateiLesen, dateiSpeichern } from '../../src/io/dokumentablage';
-import { FakeQuelle } from '../../src/io/dokumentquelle';
-import { kennungVon } from '../../src/logic/dokumente/datei';
+import {
+  QuelleFehler,
+  QuelleNichtErreichbar,
+  type Dokumentquelle,
+} from '../../src/io/dokumentquelle';
+import { istKennung, kennungVon } from '../../src/logic/dokumente/datei';
 
 function speicherKasten(): Kasten & { daten: Map<string, unknown>; tresor: TestTresor } {
   const daten = new Map<string, unknown>();
@@ -29,6 +33,40 @@ function speicherKasten(): Kasten & { daten: Map<string, unknown>; tresor: TestT
   };
 }
 const bytes = (s: string) => new TextEncoder().encode(s);
+
+/** In-memory source for tests: counts calls, can delay, fail or hand out wrong bytes. */
+class FakeQuelle implements Dokumentquelle {
+  readonly inhalte = new Map<string, Uint8Array>();
+  holeAufrufe: string[] = [];
+  /** Waits this long before answering (lets tests overlap calls). */
+  verzoegerungMs = 0;
+  /** Set to make every call fail as „not reachable“. */
+  offline = false;
+  /** Answers with these bytes instead of the stored ones (a damaged or foreign delivery). */
+  falscheBytes: Uint8Array | undefined;
+
+  private async warte(): Promise<void> {
+    if (this.verzoegerungMs > 0) await new Promise((r) => setTimeout(r, this.verzoegerungMs));
+    if (this.offline) throw new QuelleNichtErreichbar('Der Server ist nicht erreichbar');
+  }
+  async hole(kennung: string): Promise<Uint8Array> {
+    this.holeAufrufe.push(kennung);
+    await this.warte();
+    if (this.falscheBytes) return this.falscheBytes;
+    const b = this.inhalte.get(kennung);
+    if (!b) throw new QuelleFehler('Der Server kennt dieses Dokument nicht');
+    return b;
+  }
+  async hat(kennung: string): Promise<boolean> {
+    await this.warte();
+    return this.inhalte.has(kennung);
+  }
+  async lege(kennung: string, bytes: Uint8Array): Promise<void> {
+    await this.warte();
+    if (!istKennung(kennung)) throw new QuelleFehler('Ungültige Kennung');
+    this.inhalte.set(kennung, bytes);
+  }
+}
 
 async function mitQuelle(...inhalte: Uint8Array[]) {
   const quelle = new FakeQuelle();

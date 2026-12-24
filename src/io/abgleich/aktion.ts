@@ -9,8 +9,6 @@
 //                                        difference (`aufzeichnen`) and sent as a transaction of kind
 //                                        „aendern“ — without uniqueness keys and preconditions, so two devices
 //                                        that do the same thing at once get a proposal at best (see the doc)
-//   anzeigeStand(record, tag)            the record the pages show: the confirmed stock with the pending own
-//                                        transactions on top
 import {
   austrittErfassenVorgang,
   austrittZuruecknehmenVorgang,
@@ -50,7 +48,6 @@ const hoerer = new Set<() => void>();
 
 /** The registered machine, or `undefined` while the pages work directly on the stock. */
 export const abgleichMaschine = (): Maschine | undefined => aktive;
-export const abgleichAktiv = (): boolean => aktive !== undefined;
 
 /** Switches the sync on (a machine) or off (`undefined`). */
 export function abgleichAktivSetzen(m: Maschine | undefined): void {
@@ -252,5 +249,3 @@ export function aenderungAusfuehren(
     return einzeln({ ...r, ergebnis: undefined });
   }, beschreibung);
 }
-
-export { anzeigeStand } from './anzeige';

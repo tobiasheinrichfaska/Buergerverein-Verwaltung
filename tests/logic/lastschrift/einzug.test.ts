@@ -1,15 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { einzugAusBestand, mitErstellzeit } from '../../../src/logic/lastschrift/einzug';
+import { mitEinzug } from './vermerkHilfe';
 import { pain008Erzeugen, summenEinzug } from 'sepa-lastschrift';
 import type { Aenderung, Bestand, Feld, Objekt } from '../../../src/logic/modell/typen';
-import { IBAN_A, xmlLesen } from 'sepa-lastschrift/testhilfen';
+import { xmlLesen } from 'sepa-lastschrift/testhilfen';
 import { beispielAbbildung } from '../speicher/beispielstand';
 
 const { bestand } = beispielAbbildung();
 const tag = '2026-11-19';
-// a creditor other than the example club's own (both invented and valid)
-const glaeubiger = { name: 'Beispielverein', iban: IBAN_A, glaeubigerId: 'DE98ZZZ09999999999' };
 
 const eintrag = (wert: string | number | null): Feld => [
   { wert, erfasstAm: '2026-11-01T09:30:00', quelle: 'app' },
@@ -37,7 +36,7 @@ function mit(
 const fehlt = (): never => {
   throw new Error('kein Einzug');
 };
-const lauf = (b = bestand, opt = {}) => einzugAusBestand(b, tag, { glaeubiger, ...opt });
+const lauf = (b = bestand) => einzugAusBestand(b, tag);
 const grund = (e: ReturnType<typeof lauf>) => {
   const m = new Map<string, number>();
   for (const a of e.ausgeschlossen) m.set(a.grund, (m.get(a.grund) ?? 0) + 1);
@@ -131,9 +130,9 @@ describe('run from the example club (backup A)', () => {
   });
 
   it('the next bank day is the default execution day (Friday -> Monday)', () => {
-    expect(
-      einzugAusBestand(bestand, '2026-11-20', { glaeubiger }).einzug?.sammler[0]?.ausfuehrungsdatum,
-    ).toBe('2026-11-23');
+    expect(einzugAusBestand(bestand, '2026-11-20').einzug?.sammler[0]?.ausfuehrungsdatum).toBe(
+      '2026-11-23',
+    );
   });
 });
 
@@ -170,7 +169,7 @@ describe('sequence type', () => {
     const r = lauf(b);
     expect(r.zeilen.find((z) => z.mitgliedsnummer === erste)?.sequenztyp).toBe('FRST');
     expect(r.einzug?.sammler.map((s) => s.sequenztyp)).toEqual(['FRST', 'RCUR']);
-    const r2 = lauf(b, { bisherEingezogen: new Map([[mandat.id, '2026-10-01']]) });
+    const r2 = lauf(mitEinzug(b, lauf(b), mandat.id, '2026-10-01'));
     expect(r2.zeilen.find((z) => z.mitgliedsnummer === erste)?.sequenztyp).toBe('RCUR');
     expect(r2.einzug?.sammler.map((s) => s.sequenztyp)).toEqual(['RCUR']);
   });
@@ -178,14 +177,6 @@ describe('sequence type', () => {
   it('a mandate without a mark is FRST until it was collected', () => {
     const b = mit(bestand, mandat.id, { folge: eintrag(null) });
     expect(lauf(b).zeilen.find((z) => z.mitgliedsnummer === erste)?.sequenztyp).toBe('FRST');
-  });
-
-  it('overrides for OOFF and FNAL give their own batches with distinct ids', () => {
-    const r = lauf(bestand, { sequenz: new Map([[mandat.id, 'FNAL' as const]]) });
-    expect(r.einzug?.sammler.map((s) => s.sequenztyp)).toEqual(['RCUR', 'FNAL']);
-    const ids = r.einzug?.sammler.map((s) => s.zahlungsinfoId) ?? [];
-    expect(new Set(ids).size).toBe(2);
-    expect(fehlerOhneZahlart(r)).toEqual([]);
   });
 });
 
@@ -289,7 +280,7 @@ describe('reasons for exclusion', () => {
       grundVon(mit(alt, mandat, { letzteLastschrift: eintrag('2024-01-15') })),
     ).toBeUndefined();
     // the same mandate used by a collection 2026-06-01 stays valid
-    const r = lauf(alt, { bisherEingezogen: new Map([[mandat, '2026-06-01']]) });
+    const r = lauf(mitEinzug(alt, lauf(), mandat, '2026-06-01'));
     expect(
       r.ausgeschlossen.some((a) => a.mandatId === mandat && a.grund === 'MANDAT_VERFALLEN'),
     ).toBe(false);
@@ -390,7 +381,7 @@ describe('reasons for exclusion', () => {
 
 describe('without anything to collect', () => {
   it('an empty stock gives no run', () => {
-    const r = einzugAusBestand({ objekte: new Map(), protokoll: [] }, tag, { glaeubiger });
+    const r = einzugAusBestand({ objekte: new Map(), protokoll: [] }, tag);
     expect(r.einzug).toBeUndefined();
     expect(r.zeilen).toEqual([]);
     expect(r.ausgeschlossen).toEqual([]);

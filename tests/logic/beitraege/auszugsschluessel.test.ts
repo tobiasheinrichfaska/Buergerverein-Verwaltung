@@ -159,42 +159,6 @@ describe('zahlungErfassen mit Auszugsschlüssel, Zuordnung', () => {
     expect(() => zahlungErfassen(s.bestand, neu, neuZ(0), wer)).not.toThrow();
   });
 
-  it('a row booked with the column choice before 2026-11-27 is still recognised (NA-8)', () => {
-    const { b, neu, mid } = start();
-    const a = auszugLesen(
-      'a.csv',
-      [
-        'Buchungstag;Betrag;Buchungstext;Verwendungszweck;Name;IBAN',
-        '02.11.2026;24,00;GUTSCHR. UEBERWEISUNG;Beitrag 0001;Anna Eins;',
-      ].join('\n'),
-    );
-    const z0 = a.zeilen[0];
-    if (!z0) throw new Error('keine Zeile');
-    expect(z0.verwendungszweck).toBe('Beitrag 0001');
-    expect(z0.frueher?.verwendungszweck).toBe('GUTSCHR. UEBERWEISUNG');
-    // the old version made the key from the posting text
-    const [alt] = auszugsschluessel([{ ...z0, verwendungszweck: 'GUTSCHR. UEBERWEISUNG' }]);
-    const gebucht = zahlungErfassen(
-      b,
-      neu,
-      {
-        mitgliedschaftId: mid,
-        datum: '2026-11-02',
-        betragCent: 2400,
-        text: 'x',
-        auszug: alt as string,
-      },
-      wer,
-    );
-    const [zu] = zahlungenZuordnen(gebucht.bestand, a, '2026-11-21');
-    expect(zu?.schluessel).not.toBe(alt);
-    expect(zu?.bereitsGebucht).toMatch(/bereits gebucht von anna/);
-    // without that booking the row is free
-    expect(zahlungenZuordnen(b, a, '2026-11-21')[0]?.bereitsGebucht).toBeUndefined();
-    // a CSV whose columns are read the same way by both versions carries no earlier values
-    expect(auszug().zeilen.every((x) => x.frueher === undefined)).toBe(true);
-  });
-
   it('warns (yellow) when another cut of a statement holds a higher number', () => {
     const { b, neu, mid } = start();
     const voll = auszug();

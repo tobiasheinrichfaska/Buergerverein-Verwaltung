@@ -18,7 +18,7 @@ import {
   auswertungSpeichern,
   auswertungsId,
 } from '../../../src/logic/auswertung/speicher';
-import { VORLAGEN, vorlageFinden } from '../../../src/logic/auswertung/vorlagen';
+import { VORLAGEN } from '../../../src/logic/auswertung/vorlagen';
 import { wertAm } from '../../../src/logic/modell/eintraege';
 import { aendern, objektAnlegen } from '../../../src/logic/modell/bestand';
 import { LEERER_BESTAND, type Bestand } from '../../../src/logic/modell/typen';
@@ -35,6 +35,7 @@ import { beitragsartBeenden, inKraftAm } from '../../../src/logic/modell/beitrae
 import { beispielAbbildung } from '../speicher/beispielstand';
 
 const { bestand } = beispielAbbildung();
+const vorlageFinden = (id: string) => VORLAGEN.find((v) => v.id === id);
 function must<T>(x: T | undefined): T {
   if (x === undefined) throw new Error('missing');
   return x;
@@ -875,7 +876,6 @@ describe('templates', () => {
   it('the birthday template refers to the page', () => {
     expect(vorlageFinden('geburtstage')?.verweis).toBe('geburtstage');
     expect(vorlageFinden('geburtstage')?.definition).toBeUndefined();
-    expect(vorlageFinden('gibtsnicht')).toBeUndefined();
   });
 
   it('without e-mail / without bank only list active members with the field empty', () => {

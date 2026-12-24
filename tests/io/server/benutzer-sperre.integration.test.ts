@@ -129,12 +129,7 @@ describe.skipIf(!hatPhp)('Benutzer und Schreibsperre gegen den echten PHP-Server
         bund,
       });
     }
-    expect((await verwalter.benutzerListe()).map((b) => [b.name, b.schreiben])).toEqual([
-      ['alice', true],
-      ['bob', true],
-      ['lena', false],
-    ]);
-    const e = await fehler(gA.benutzerListe());
+    const e = await fehler(gA.benutzerAnlegen({ name: 'x', auth: 'x', lesen: true, schreiben: false, bund: '' }));
     expect(e.art).toBe('verboten');
   });
 
@@ -217,12 +212,5 @@ describe.skipIf(!hatPhp)('Benutzer und Schreibsperre gegen den echten PHP-Server
     expect((await fehler(gA.benutzerAnmelden('alice', alt))).art).toBe('anmeldung-falsch');
     const a = await gA.benutzerAnmelden('alice', neuGeh);
     expect(await eintragOeffnen(bundEintragAusText(a.bund, RUNDEN), neuPass, RUNDEN)).toEqual(roh);
-  });
-
-  it('the rights are read live: taking them away shuts the session', async () => {
-    await verwalter.benutzerRechte('lena', false, false);
-    expect((await fehler(gL.paketeHolen(0))).art).toBe('verboten');
-    await verwalter.benutzerEntfernen('lena');
-    expect((await fehler(gL.benutzerAnmelden('lena', await anmeldegeheimnis(PASS.lena, 'lena', RUNDEN)))).art).toBe('anmeldung-falsch');
   });
 });

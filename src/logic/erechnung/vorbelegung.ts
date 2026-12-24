@@ -3,7 +3,7 @@
 // the adapter between the app's data model and the `e-rechnung-schreiber` module (`module/erechnung/`).
 import { mitgliederliste } from '../ansichten/mitgliederliste';
 import { mandatNutzbar } from '../lastschrift/einzug';
-import { bisherEingezogenMit } from '../lastschrift/verlauf';
+import { bisherEingezogen } from '../lastschrift/verlauf';
 import { wertAm } from '../modell/eintraege';
 import type { Bestand, Objekt, Tag } from '../modell/typen';
 import type { Kaeufervorschlag, Vereinsdaten } from 'e-rechnung-schreiber';
@@ -75,7 +75,7 @@ export function kaeufervorschlag(
   const banken = zurPerson('bankverbindung').filter((o) => feld(o, 'iban', tag) !== '');
   const bank = banken[0];
   // the youngest usable mandate of the account whose IBAN is taken — never one of another account
-  const bisher = bisherEingezogenMit(b);
+  const bisher = bisherEingezogen(b);
   const mandat = alle
     .filter(
       (o) =>

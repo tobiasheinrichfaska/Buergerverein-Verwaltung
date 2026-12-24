@@ -549,5 +549,3 @@ export const AUFGABEN: {
   standLesen,
   importEinlesen,
 };
-
-export const AUFGABEN_NAMEN = Object.keys(AUFGABEN) as readonly AufgabeName[];

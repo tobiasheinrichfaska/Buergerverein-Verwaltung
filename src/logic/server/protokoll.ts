@@ -489,8 +489,6 @@ export function leseGeraeteListe(v: unknown): readonly GeraeteKontakt[] {
 export const BUND_BYTES = 4096;
 export const istSperrmarke = (s: unknown): s is string =>
   typeof s === 'string' && /^[0-9a-f]{32}$/.test(s);
-/** Longest planned offline lock the server takes (App `offline_hoechstens_sekunden`). */
-export const OFFLINE_HOECHSTENS_S = 691200;
 
 export interface BenutzerAnmeldung {
   /** The session token for the calls that follow (this device only; ends after a day). */
@@ -515,29 +513,6 @@ export function leseBenutzerAnmeldung(v: unknown): BenutzerAnmeldung {
     bund: text(o, 'bund', 'Anmeldung'),
     serverzeit: zahl(o, 'serverzeit', 'Anmeldung'),
   };
-}
-
-export interface BenutzerEintrag {
-  readonly name: string;
-  readonly lesen: boolean;
-  readonly schreiben: boolean;
-  /** Server time, epoch seconds. */
-  readonly angelegt: number;
-  readonly letzteAnmeldung: number | null;
-}
-export function leseBenutzerListe(v: unknown): readonly BenutzerEintrag[] {
-  const o = objekt(v, 'Benutzerliste');
-  if (!Array.isArray(o.benutzer)) throw new ProtokollFehler('Benutzerliste: keine Liste');
-  return o.benutzer.map((b: unknown): BenutzerEintrag => {
-    const e = objekt(b, 'Benutzer');
-    return {
-      name: text(e, 'name', 'Benutzer'),
-      lesen: wahrheit(e, 'lesen', 'Benutzer'),
-      schreiben: wahrheit(e, 'schreiben', 'Benutzer'),
-      angelegt: zahl(e, 'angelegt', 'Benutzer'),
-      letzteAnmeldung: e.letzteAnmeldung === null ? null : zahl(e, 'letzteAnmeldung', 'Benutzer'),
-    };
-  });
 }
 
 /** `ok: true` and nothing else the caller needs. */

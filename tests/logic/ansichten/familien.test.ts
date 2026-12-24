@@ -177,9 +177,6 @@ describe('familienHinweise', () => {
     expect(am[0]?.datum).toBe('2028-12-24');
     expect(am[0]?.text).toContain('24.12.2028');
     expect(arten(b, '2029-06-01')).toEqual(['kind-volljaehrig']);
-    expect(familienHinweise(b, '2028-06-01', { vorschauTage: 400 }).map((x) => x.art)).toEqual([
-      'kind-wird-volljaehrig',
-    ]);
   });
   it('born 29 February: the 18th birthday is 28 February in a non-leap year', () => {
     let b = mitgliedschaft(

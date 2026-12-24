@@ -47,7 +47,7 @@ final class Datenbank
         }
     }
 
-    /** Brings the schema to the current version (see Migrationen); idempotent, safe on installations that predate it. */
+    /** Brings the schema to the current version (see Migrationen); idempotent. */
     public static function installieren(PDO $pdo): void
     {
         Migrationen::migrieren($pdo);

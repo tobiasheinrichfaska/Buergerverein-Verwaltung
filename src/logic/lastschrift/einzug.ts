@@ -13,12 +13,11 @@
 // - Amount = open balance of the membership on the day (debits minus payments, `mitgliedDetail`), > 0,
 //   less what is noted as collected and not yet booked as paid (`verlauf.ts`, `offeneVermerke`): nothing
 //   is collected twice. Nothing left: `BEREITS_EINGEREICHT`; every such case is in `zurueckgehalten`.
-// - Sequence type: `RCUR` if the mandate was collected before (history noted in the stock, `verlauf.ts`, or `bisherEingezogen`) or SPG marks it as a
+// - Sequence type: `RCUR` if the mandate was collected before (history noted in the stock, `verlauf.ts`) or SPG marks it as a
 //   follow-up (`folge`); else `FRST`. Without a collection history in the app the SPG mark is trusted.
-//   `sequenz` overrides per mandate (OOFF, FNAL).
 // - A mandate not used for 36 months expires (SEPA rulebook): `MANDAT_VERFALLEN`. Use = a real direct debit
 //   only (GLD-14, owner decision 11): the last noted collection that was not released or returned without a
-//   standing payment (`bisherEingezogen`), what the caller passes, or the mandate field `letzteLastschrift`
+//   standing payment (`bisherEingezogen`), or the mandate field `letzteLastschrift`
 //   an import may fill; else the mandate day. Transfers, cash and reversed payments do not count.
 // - A mandate ended on the page „Mandate“ (field `beendetAm`, decision 8) is passed over like any invalid
 //   mandate (`MANDAT_BEENDET`). A mandate marked by a returned debit (field `ruecklastschriftAm`, decision 9)
@@ -33,12 +32,7 @@ import { eintrittAm } from '../modell/mitglied';
 import { saldoCent } from '../ansichten/mitgliedDetail';
 import { istTag, wertAm } from '../modell/eintraege';
 import type { Bestand, Objekt, Tag } from '../modell/typen';
-import {
-  bisherEingezogenMit,
-  einzugsverlauf,
-  offeneVermerke,
-  type OffenerVermerk,
-} from './verlauf';
+import { bisherEingezogen, einzugsverlauf, offeneVermerke, type OffenerVermerk } from './verlauf';
 import {
   MAX_BETRAG_CENT,
   SEPA_LAENDER,
@@ -111,20 +105,11 @@ export interface Zurueckgehalten {
 }
 
 export interface EinzugOptionen {
-  /** Default: the object `verein` (name, iban, bic, glaeubigerId). */
-  readonly glaeubiger?: Glaeubiger;
   /** Day of submission to the bank (default: the day). */
   readonly einreichungAm?: Tag;
   /** Execution day (default: the earliest possible after the submission). */
   readonly ausfuehrungsdatum?: Tag;
   readonly vorlaufBankarbeitstage?: number;
-  /** `JJJJ-MM-TTTHH:MM:SS` (default: the day at 00:00:00). */
-  readonly erstelltAm?: string;
-  readonly nachrichtId?: string;
-  /** Mandates (object ids) already collected, with the day of the last collection. */
-  readonly bisherEingezogen?: ReadonlyMap<string, Tag>;
-  readonly sequenz?: ReadonlyMap<string, Sequenztyp>;
-  readonly verwendungszweck?: (info: { mitgliedsnummer: string; name: string }) => string;
 }
 
 export interface EinzugErgebnis {
@@ -343,7 +328,7 @@ export function einziehbarAm(b: Bestand, mitgliedschaftId: string, tag: Tag): bo
     return false;
   const mandate = mandateVon(b, mitgliedschaftId, tag);
   if (mandate.some((x) => sperrt(x, tag))) return false;
-  const k: MandatKontext = { b, tag, ausfuehrung: tag, bisher: bisherEingezogenMit(b) };
+  const k: MandatKontext = { b, tag, ausfuehrung: tag, bisher: bisherEingezogen(b) };
   const gueltig = mandate.map((x) => mandatPruefen(k, x)).find((r): r is Gueltig => r.ok);
   return gueltig !== undefined && schuldner(b, m, gueltig.bank, tag).name !== '';
 }
@@ -359,12 +344,11 @@ export function endeZuEndeId(nummer: string, ausfuehrung: Tag, n: number): strin
 export function einzugAusBestand(b: Bestand, tag: Tag, opt: EinzugOptionen = {}): EinzugErgebnis {
   const alle = [...b.objekte.values()];
   const alleBuchungen = alle.filter((o) => o.art === 'kontobuchung');
-  // collections noted in the stock plus what the caller knows
-  const bisher = bisherEingezogenMit(b, opt.bisherEingezogen);
+  const bisher = bisherEingezogen(b);
   const vermerkt = offeneVermerke(b, tag);
   const zurueckgehalten: Zurueckgehalten[] = [];
   const verein = b.objekte.get('verein');
-  const glaeubiger: Glaeubiger = opt.glaeubiger ?? {
+  const glaeubiger: Glaeubiger = {
     name: text(verein, 'name', tag),
     iban: text(verein, 'iban', tag),
     ...(text(verein, 'bic', tag) === '' ? {} : { bic: text(verein, 'bic', tag) }),
@@ -545,9 +529,8 @@ export function einzugAusBestand(b: Bestand, tag: Tag, opt: EinzugOptionen = {})
     }
 
     const folge = text(mandat, 'folge', tag);
-    const sequenz: Sequenztyp =
-      opt.sequenz?.get(mandat.id) ?? (bisher.has(mandat.id) || folge === 'folge' ? 'RCUR' : 'FRST');
-    if (sequenz === 'FRST' && !opt.sequenz?.has(mandat.id) && datum < vorDreiMonaten) {
+    const sequenz: Sequenztyp = bisher.has(mandat.id) || folge === 'folge' ? 'RCUR' : 'FRST';
+    if (sequenz === 'FRST' && datum < vorDreiMonaten) {
       hinweise.push({
         ebene: 'hinweis',
         code: 'FRST_MANDAT_ALT',
@@ -555,10 +538,6 @@ export function einzugAusBestand(b: Bestand, tag: Tag, opt: EinzugOptionen = {})
         ort: `mitgliedsnummer ${nummer}`,
       });
     }
-    const zweck = (opt.verwendungszweck ?? ((i) => `Mitgliedsbeitrag ${i.mitgliedsnummer}`))({
-      mitgliedsnummer: nummer,
-      name,
-    });
     zeilen.push({
       mitgliedschaftId: m.id,
       mandatId: mandat.id,
@@ -571,7 +550,7 @@ export function einzugAusBestand(b: Bestand, tag: Tag, opt: EinzugOptionen = {})
         schuldnerName: name,
         schuldnerIban: ibanNorm,
         ...(text(bank, 'bic', tag) === '' ? {} : { schuldnerBic: text(bank, 'bic', tag) }),
-        verwendungszweck: zweck,
+        verwendungszweck: `Mitgliedsbeitrag ${nummer}`,
         endeZuEndeId: endeZuEndeId(
           nummer,
           ausfuehrung,
@@ -599,8 +578,9 @@ export function einzugAusBestand(b: Bestand, tag: Tag, opt: EinzugOptionen = {})
     });
   }
 
-  const erstelltAm = opt.erstelltAm ?? `${tag}T00:00:00`;
-  const nachrichtId = opt.nachrichtId ?? `BV${erstelltAm.replace(/\D/g, '')}`;
+  // the time and message id of a loaded file are set when it is saved (`mitErstellzeit`)
+  const erstelltAm = `${tag}T00:00:00`;
+  const nachrichtId = `BV${erstelltAm.replace(/\D/g, '')}`;
   const sammler: Sammler[] = [];
   for (const seq of REIHENFOLGE) {
     if (!SEQUENZTYPEN.includes(seq)) continue;

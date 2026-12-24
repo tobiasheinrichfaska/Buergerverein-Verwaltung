@@ -179,59 +179,6 @@ export function geburtsdatumPruefen(wert: string, tag: string = heute()): Pruefe
     : e;
 }
 
-// ------------------------------------------------- tax and social insurance
-
-/** Steuerliche Identifikationsnummer (§ 139b AO): 11 digits, digit pattern, ISO 7064 MOD 11,10. */
-export function steuerIdPruefen(wert: string): Pruefergebnis {
-  const id = ohneLeerraum(wert);
-  if (!/^\d{11}$/.test(id))
-    return fehler('Die Steuer-Identifikationsnummer hat genau 11 Ziffern.', id);
-  if (id.startsWith('0')) return fehler('Eine Steuer-Identifikationsnummer beginnt nie mit 0.', id);
-  const rumpf = id.slice(0, 10);
-  const zaehler = new Map<string, number>();
-  for (const z of rumpf) zaehler.set(z, (zaehler.get(z) ?? 0) + 1);
-  const mehrfach = [...zaehler.values()].filter((n) => n > 1);
-  const musterOk =
-    mehrfach.length === 1 && (mehrfach[0] === 2 || (mehrfach[0] === 3 && !/(\d)\1\1/.test(rumpf)));
-  if (!musterOk)
-    return fehler('Diese Ziffernfolge ist als Steuer-Identifikationsnummer nicht möglich.', id);
-  let produkt = 10;
-  for (const z of rumpf) {
-    const summe = (Number(z) + produkt) % 10 || 10;
-    produkt = (summe * 2) % 11;
-  }
-  const pruef = 11 - produkt === 10 ? 0 : 11 - produkt;
-  return pruef === Number(id[10])
-    ? gut(id)
-    : fehler('Die Steuer-Identifikationsnummer stimmt nicht (Prüfziffer).', id);
-}
-
-const SV_GEWICHTE = [2, 1, 2, 5, 7, 1, 2, 1, 2, 1, 2, 1] as const;
-
-/**
- * Versicherungsnummer der Rentenversicherung (§ 147 SGB VI): 8 digits, a letter, 3 digits, the last
- * is the check digit (the letter counts as its two-digit alphabet position). The birth-date part is
- * not checked.
- */
-export function svNummerPruefen(wert: string): Pruefergebnis {
-  const nr = ohneLeerraum(wert).toUpperCase();
-  if (!/^\d{8}[A-Z]\d{3}$/.test(nr)) {
-    return fehler(
-      'Die Versicherungsnummer hat 12 Stellen: 8 Ziffern, einen Buchstaben und 3 Ziffern.',
-      nr,
-    );
-  }
-  const ziffern = nr.slice(0, 8) + String(nr.charCodeAt(8) - 64).padStart(2, '0') + nr.slice(9, 11);
-  let summe = 0;
-  SV_GEWICHTE.forEach((g, i) => {
-    const p = Number(ziffern[i]) * g;
-    summe += Math.floor(p / 10) + (p % 10);
-  });
-  return summe % 10 === Number(nr.slice(11))
-    ? gut(nr)
-    : fehler('Die Versicherungsnummer stimmt nicht (Prüfziffer).', nr);
-}
-
 // ------------------------------------------------------------------ values
 
 export interface ZahlOptionen {

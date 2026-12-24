@@ -34,8 +34,6 @@ export type SeitenId =
 
 export interface Seite {
   readonly name: string;
-  /** Where the page lives until it is built (shown on its placeholder). */
-  readonly heuteIn?: string;
   readonly geplant?: true;
 }
 
@@ -69,9 +67,6 @@ export const SEITEN: Readonly<Record<SeitenId, Seite>> = {
   hilfe: { name: 'Hilfe' },
 };
 
-/** What the test overview behind the upper middle lists (until the test phase ends). */
-export const TEST_REITER = ['SPG-Sicherung lesen (Probe)', 'Beispielverein'] as const;
-
 /** A distributing page (`kinder`) or a page (`seite`). Ids are unique in the tree. */
 export interface Knoten {
   readonly id: string;
@@ -99,17 +94,6 @@ const bereich = (id: string, name: string, seiten: readonly [SeitenId, SeitenId,
       ...(SEITEN[seite].geplant ? { geplant: true as const } : {}),
     })),
   );
-
-export type BereichId =
-  | 'mitglieder'
-  | 'beitraege'
-  | 'sepa'
-  | 'dokumente'
-  | 'auswertung'
-  | 'uebernahme'
-  | 'geraete'
-  | 'verein'
-  | 'ich';
 
 /** Clockwise from the top. Area names fit the wheel (at most 10 letters). */
 export const BAUM: Knoten = verteiler('start', 'Start', [
@@ -146,9 +130,4 @@ export function wegZu(baum: Knoten, id: string): Knoten[] {
     if (weg.length > 0) return [baum, ...weg];
   }
   return [];
-}
-
-/** The root child a node belongs to (its area), the root itself for the root. */
-export function bereichVon(baum: Knoten, id: string): Knoten {
-  return wegZu(baum, id)[1] ?? baum;
 }

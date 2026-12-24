@@ -124,11 +124,6 @@ export class Tresor {
     return this.vault.isVaultOpen();
   }
 
-  /** The logged-in user as the vault knows him. */
-  angemeldet(): string | undefined {
-    return this.vault.currentUser();
-  }
-
   /** The users of the ring (known also while locked, after `zustand`). */
   async benutzer(): Promise<readonly string[]> {
     await this.bereit();
@@ -210,11 +205,6 @@ export class Tresor {
     if (grund === undefined) return true;
     if (grund === this.vault.texts.wrongCurrentPassword) return false;
     throw new TresorFehler(grund);
-  }
-
-  /** The user's entry as text, for the hand-over; the vault keeps its own format. */
-  benutzerEintrag(kennung: string): string | undefined {
-    return this.vault.userEntry(kennung);
   }
 
   /**
@@ -320,11 +310,6 @@ export class Tresor {
     await this.bereit();
     this.pruefenOffen();
     return this.vault.listBytesInfo(vorsilbe);
-  }
-
-  /** Resolves when everything written so far is stored. */
-  gespeichert(): Promise<void> {
-    return this.vault.saved();
   }
 }
 

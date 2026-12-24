@@ -2,14 +2,7 @@
 // PBKDF2-SHA-256 (many rounds, random salt) gives an AES-GCM key. The file is JSON text with the
 // parameters in the clear and the encrypted stock as base64; the header is bound to the cipher as
 // additional data, so a changed header fails like a wrong passphrase. Read strictly.
-import {
-  fuellstand,
-  istKennung,
-  kennungVon,
-  MAX_DATEI_BYTES,
-  megabyte,
-  type Fuellstand,
-} from '../dokumente/datei';
+import { istKennung, kennungVon, MAX_DATEI_BYTES, megabyte } from '../dokumente/datei';
 import { dokumentliste } from '../dokumente/dokumente';
 import type { Tag } from '../modell/typen';
 import { jetzt } from '../zeit';
@@ -304,15 +297,6 @@ export function gebrauchteDokumentKennungen(s: Vereinsstand, tag: Tag): Set<stri
   for (const z of dokumentliste(s.abbildung.bestand, tag))
     if (z.kennung !== undefined) r.add(z.kennung);
   return r;
-}
-
-/** Total size of the files; `warnung` from 500 MB (the backup is about a third larger as text). */
-export function dateienGroesse(d: readonly SicherungsDatei[]): {
-  bytes: number;
-  stand: Fuellstand;
-} {
-  const bytes = d.reduce((a, x) => a + x.bytes.length, 0);
-  return { bytes, stand: fuellstand(bytes) };
 }
 
 /** What to show before a backup replaces the stock. */

@@ -83,15 +83,3 @@ export const sperren = (s: Geraetestand, kennung: string, benutzer: string, zeit
 
 export const entsperren = (s: Geraetestand, kennung: string, benutzer: string, zeit: string) =>
   umschalten(s, kennung, false, benutzer, zeit);
-
-/** Locks every device of a user (events one per device); returns the stand unchanged if none to lock. */
-export function benutzerSperren(
-  s: Geraetestand,
-  geraetBenutzer: string,
-  durch: string,
-  zeit: string,
-): Geraetestand {
-  return s.geraete
-    .filter((g) => g.benutzer === geraetBenutzer && !g.gesperrt)
-    .reduce((acc, g) => sperren(acc, g.kennung, durch, zeit), s);
-}

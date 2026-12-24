@@ -50,7 +50,6 @@ import {
   type Vorgang,
 } from '../../../src/logic/abgleich/vorgang';
 import { ausstehendBereinigen } from '../../../src/logic/speicher/anwendstand';
-import { zusammengefuehrtHinweise } from '../../../src/logic/ansichten/zusammengefuehrtHinweis';
 import { einzugAusBestand } from '../../../src/logic/lastschrift/einzug';
 import { mitgliederliste } from '../../../src/logic/ansichten/mitgliederliste';
 import {
@@ -521,12 +520,7 @@ describe('Z5: merge persons, family, collection run', () => {
 
   it('collection run noted: equivalence; the same run twice = proposal', async () => {
     const { bestand } = beispielAbbildung();
-    const glaeubiger = {
-      name: 'Beispielverein',
-      iban: 'DE89370400440532013000',
-      glaeubigerId: 'DE98ZZZ09999999999',
-    };
-    const lauf = einzugAusBestand(bestand, '2026-11-19', { glaeubiger });
+    const lauf = einzugAusBestand(bestand, '2026-11-19');
     const angaben = { ausfuehrungsdatum: '2026-11-23', dateiname: 'einzug.xml' };
     const a = await einzugVermerkenVorgang(ctx('A'), bestand, zaehler('a'), lauf, angaben);
     // the run's key, then one per collected membership (none noted before: `:0`)
@@ -686,8 +680,8 @@ describe('ABG-10: an own pending transaction the server holds with another conte
   });
 });
 
-describe('Z5: note on a merged person (Z-16)', () => {
-  it('a change after the merge, written to the dropped person or its address, is listed until transferred', async () => {
+describe('Z5: a change to a merged person (Z-16)', () => {
+  it('a change after the merge, written to the dropped person or its address, is applied there', async () => {
     const { b, neu, m1, m2 } = klein();
     // addresses for the dropped person (m1's person) and a name
     let x = objektAnlegen(b, 'anschrift-1', 'anschrift', { personId: m1.personId, art: 'haupt' });
@@ -706,34 +700,12 @@ describe('Z5: note on a merged person (Z-16)', () => {
     );
     let s = anwendStandNeu(x);
     s = einzeln(s, merge.vorgang).stand;
-    expect(zusammengefuehrtHinweise(s.bestand, TAG)).toEqual([]);
     const r = einzeln(s, spaet.vorgang);
     expect(ausgang(r)?.art).toBe('uebernommen'); // vorher stimmt am Quellobjekt (Z-16)
     s = r.stand;
-    const hinweise = zusammengefuehrtHinweise(s.bestand, TAG);
-    expect(hinweise.map((h) => `${h.quelleId}.${h.feld}`).sort()).toEqual(
-      ['anschrift-1.strasse', `${m1.personId}.vorname`].sort(),
+    // the copy under the kept person stays linked to the changed object
+    expect([...s.bestand.objekte.values()].some((o) => o.bezug.kopiertVon === 'anschrift-1')).toBe(
+      true,
     );
-    for (const h of hinweise) {
-      expect(h.text).toMatch(/Änderung an zusammengeführter Person/);
-      expect(h.text).toMatch(/auf die Kopie übertragen\?/);
-    }
-    const hAdr = hinweise.find((h) => h.quelleId === 'anschrift-1');
-    expect(s.bestand.objekte.get(hAdr?.zielId ?? '')?.bezug.kopiertVon).toBe('anschrift-1');
-    expect(hAdr?.zielId).not.toBe('anschrift-1');
-    expect(hinweise.find((h) => h.feld === 'vorname')?.zielId).toBe(m2.personId);
-
-    // transferred: the note goes away
-    let t = s.bestand;
-    for (const h of hinweise) {
-      const q = t.objekte.get(h.quelleId);
-      t = aendern(t, `ue-${h.aenderungId}`, h.zielId, h.feld, q?.felder[h.feld] ?? [], wer);
-    }
-    expect(zusammengefuehrtHinweise(t, TAG)).toEqual([]);
-  });
-
-  it('no note without a merge', () => {
-    const { b } = klein();
-    expect(zusammengefuehrtHinweise(b, TAG)).toEqual([]);
   });
 });

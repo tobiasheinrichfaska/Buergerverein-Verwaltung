@@ -7,7 +7,7 @@ Stand: **beide Teile gebaut und getestet.** Teil 1: Code `src/io/abgleich/`, `sr
 | Datei | Aufgabe |
 |---|---|
 | `src/io/abgleich/maschine.ts` | Klasse `Maschine`: `gruenden`, `stellen`, `hochladen`, `holen`, `abgleichen`, `geraetAufnehmen`, `sicht`, `anzeige`, `status`, `beobachten` |
-| `src/io/abgleich/aktion.ts` | die EINE Stelle: Schalter (`abgleichAktivSetzen`, `abgleichMaschine`, `abgleichBeobachten`), `aktionAusfuehren` (Fachhelfer mit Eindeutigkeitsschlüsseln), `aenderungAusfuehren` (alles andere als Unterschied), `laufNeuUebernehmen`, `anzeigeStand` |
+| `src/io/abgleich/aktion.ts` | die EINE Stelle: Schalter (`abgleichAktivSetzen`, `abgleichMaschine`, `abgleichBeobachten`), `aktionAusfuehren` (Fachhelfer mit Eindeutigkeitsschlüsseln), `aenderungAusfuehren` (alles andere als Unterschied), `laufNeuUebernehmen` |
 | `src/io/abgleich/koppeln.ts` | Kopplung eines weiteren Geräts: `kopplungErstellen` (einladendes Gerät), `kopplungAnnehmen` (neues Gerät) |
 | `src/io/abgleich/vereinsschluessel.ts` | Vereinsschlüssel und Vereinskennung auf dem Gerät (Platz `abgleich:verein`, mit dem Datenschlüssel des Benutzers verschlüsselt, beim Sperren gelöscht) |
 | `src/io/abgleich/quelle.ts` | `StandQuelle`: wo die Maschine den Bestandssatz liest und schreibt (Standard: der Gerätespeicher) |
@@ -173,7 +173,7 @@ Bleiben bei der **allgemeinen Änderung** (`aenderungAusfuehren`, Unterschied al
 
 ### 16.1 Messung vorher
 
-Gemessen mit `tests/messung/arbeiter-messung.test.ts` (`BV_MESSEN=1`, Node, alles im Hauptthread, erfundene Daten) und einem CPU-Profil der Seite (Chromium). Beispielverein A (120 Mitglieder, rund 8 700 Protokollzeilen); der 500-Mitglieder-Verein des Tests `grosser-lauf` liegt in derselben Größenordnung (2 500 Teile je Lauf).
+Gemessen mit einem Messlauf (Node, alles im Hauptthread, erfundene Daten) und einem CPU-Profil der Seite (Chromium). Beispielverein A (120 Mitglieder, rund 8 700 Protokollzeilen); der 500-Mitglieder-Verein des Tests `grosser-lauf` liegt in derselben Größenordnung (2 500 Teile je Lauf).
 
 | Schritt (Node, Hauptthread) | Zeit |
 |---|---|
@@ -228,7 +228,7 @@ Die Gesamtdauer wird um etwa 10–20 % länger (Klonen der Zustände, Nachrichte
 
 ### 16.7 Tests
 
-`tests/io/arbeiter/rechner.test.ts` (der Code des Workers läuft auf einem echten `MessageChannel`, jede Nachricht wird wie bei einem Browser-Worker strukturiert geklont): zwei Geräte spielen dasselbe Protokoll ein, eines im Worker, eines direkt — gleicher Prüfwert, gleicher Vollstand; Gründen im Worker = direkt; Fortschritt wird gemeldet und verschwindet; Ende des Workers (Sperre) lässt die laufende Aufgabe scheitern und beendet den Worker; Abbruchsignal; Ruhezeit; Fehler eines Rückrufs bleibt dasselbe Objekt; kein Worker / Worker fällt beim Start aus → direkt mit gleichem Ergebnis; `sitzungLoeschen()` beendet den Worker; SPG-Beispiel im Worker = direkt. `tests/build/csp.test.ts`, `testrahmen.test.ts` für `worker-src`. Messung: `tests/messung/arbeiter-messung.test.ts`.
+`tests/io/arbeiter/rechner.test.ts` (der Code des Workers läuft auf einem echten `MessageChannel`, jede Nachricht wird wie bei einem Browser-Worker strukturiert geklont): zwei Geräte spielen dasselbe Protokoll ein, eines im Worker, eines direkt — gleicher Prüfwert, gleicher Vollstand; Gründen im Worker = direkt; Fortschritt wird gemeldet und verschwindet; Ende des Workers (Sperre) lässt die laufende Aufgabe scheitern und beendet den Worker; Abbruchsignal; Ruhezeit; Fehler eines Rückrufs bleibt dasselbe Objekt; kein Worker / Worker fällt beim Start aus → direkt mit gleichem Ergebnis; `sitzungLoeschen()` beendet den Worker; SPG-Beispiel im Worker = direkt. `tests/build/csp.test.ts`, `testrahmen.test.ts` für `worker-src`.
 
 ### 16.8 Grenzen
 

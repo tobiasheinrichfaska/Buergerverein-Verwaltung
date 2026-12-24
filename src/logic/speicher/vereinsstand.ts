@@ -4,8 +4,8 @@
 // does not have exactly this shape is refused as a whole.
 //
 // Two formats exist:
-// - `bv-stand:1` (this file, `standText` / `standLesen`): the whole stock as ONE JSON text. Still read
-//   everywhere (also from an older device store and in backup files) and the format of the backup file.
+// - `bv-stand:1` (this file, `standText` / `standLesen`): the whole stock as ONE JSON text, the format
+//   of the backup file.
 // - `bv-stand:2` (`segmente.ts`, written by `io/ablage`): the stock in SEGMENTS so a change rewrites
 //   only the affected blocks instead of the whole stock (a club's stock can be many MB). The slot `bestand`
 //   holds a small encrypted head (`Kopf2`: file, backup time, comparison counts, the list of blocks with
@@ -13,10 +13,7 @@
 //   change log (500 per block) and the check report (1000 per block) are blocks in slots
 //   `bestand:b:<random id>`, each encrypted and bound to its slot like every other piece. A block is
 //   never changed in place: a changed block gets a new slot, and writing the head is the single commit
-//   step — a crash before it leaves the previous stock complete. A plain, unencrypted slot
-//   `bestand-bloecke` lists every block slot that may exist (random ids, no content), so orphans of a
-//   crash are cleaned up and a wipe needs no key. A store holding `bv-stand:1` is read as before and
-//   converted by the next write.
+//   step — a crash before it leaves the previous stock complete.
 import type { AnwendZusatz } from './anwendstand';
 import { istObjektart } from '../modell/objektarten';
 import type { Abbildung, Pruefeintrag } from '../import/typen';

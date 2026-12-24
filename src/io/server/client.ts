@@ -17,7 +17,6 @@ import {
   istSperrmarke,
   leseAnmeldung,
   leseBenutzerAnmeldung,
-  leseBenutzerListe,
   leseDokumentAblage,
   leseEinladung,
   leseGeraeteListe,
@@ -41,7 +40,6 @@ import {
   sha256Hex,
   signaturText,
   type BenutzerAnmeldung,
-  type BenutzerEintrag,
   type Einladung,
   type FehlerArt,
   type GeraeteKontakt,
@@ -364,18 +362,6 @@ export class ServerClient {
     readonly bund: string;
   }): Promise<void> {
     await leseAntwort(await this.signiert('POST', '/benutzer', n), leseOk);
-  }
-
-  async benutzerListe(): Promise<readonly BenutzerEintrag[]> {
-    return leseAntwort(await this.signiert('GET', '/benutzer'), leseBenutzerListe);
-  }
-
-  async benutzerRechte(name: string, lesen: boolean, schreiben: boolean): Promise<void> {
-    await leseAntwort(await this.signiert('POST', '/benutzer/rechte', { name, lesen, schreiben }), leseOk);
-  }
-
-  async benutzerEntfernen(name: string): Promise<void> {
-    await leseAntwort(await this.signiert('POST', '/benutzer/entfernen', { name }), leseOk);
   }
 
   // ---- the write lock

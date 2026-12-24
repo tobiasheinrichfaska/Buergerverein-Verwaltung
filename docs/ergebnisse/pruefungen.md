@@ -9,7 +9,7 @@ Reine Prüflogik für die Felder des Datenmodells, übernommen aus dem Projekt F
   `ok: true` mit `meldung` ist ein Hinweis zu einem brauchbaren Wert; `ok: false` mit `art: 'hinweis'` ist „auffällig“ (z. B. über 110 Jahre alt).
 - `src/logic/pruefung/pruefungen.ts` – Einzelprüfungen: `ibanPruefen`, `ibanTeile`, `bicPruefen`, `bicPasstZuIban`, `bicAusIban`,
   `plzPruefen`, `emailPruefen`, `telefonPruefen`, `datumPruefen`, `geburtsdatumPruefen`, `mandatsreferenzPruefen`,
-  `glaeubigerIdPruefen`, `steuerIdPruefen`, `svNummerPruefen`, `zahlPruefen`, `pflichtPruefen`.
+  `glaeubigerIdPruefen`, `zahlPruefen`, `pflichtPruefen`.
 - `src/logic/pruefung/laender.ts` – Tabellen (IBAN-Längen, IBAN-Gebiete, ISO-Ländercodes, Auslands-PLZ-Formate).
 - `src/logic/pruefung/feld.ts` – `feldPruefen(objektart, feld, wert, kontext?)` (Zuordnung Prüfung ↔ Feld) und
   `bestandPruefen(bestand, tag)` → Liste von `Fund { objektId, objektart, feld, meldung, art }` für die spätere Seite „Prüfprotokoll“.
@@ -60,7 +60,7 @@ nach `art` und `objektart` gruppieren; `objektId` führt zum Mitglied über `bez
 
 ## Zeilen für die CLAUDE.md-Tabelle
 
-| `src/logic/pruefung/` | Checks of single values (`ibanPruefen`, `bicPruefen`, `plzPruefen`, `emailPruefen`, `telefonPruefen`, `datumPruefen`, `geburtsdatumPruefen`, `mandatsreferenzPruefen`, `glaeubigerIdPruefen`, `steuerIdPruefen`, `svNummerPruefen`) after the Fragebogen repo; `feldPruefen` maps them to the fields of the data model, `bestandPruefen` checks the whole stock (findings for a „Prüfprotokoll“ page) |
+| `src/logic/pruefung/` | Checks of single values (`ibanPruefen`, `bicPruefen`, `plzPruefen`, `emailPruefen`, `telefonPruefen`, `datumPruefen`, `geburtsdatumPruefen`, `mandatsreferenzPruefen`, `glaeubigerIdPruefen`) after the Fragebogen repo; `feldPruefen` maps them to the fields of the data model, `bestandPruefen` checks the whole stock (findings for a „Prüfprotokoll“ page) |
 | `src/ui/pruefung.ts` | `pruefHinweis(objektart, feld, wert, kontext?)`: note text beside an input, or nothing |
 
 ## Befund auf der Beispielsicherung (beispiel-a-standard, Stichtag 2026-11-19)
@@ -76,6 +76,5 @@ nach `art` und `objektart` gruppieren; `objektId` führt zum Mitglied über `bez
 ## Offene Punkte
 
 - Kein Bankverzeichnis: BIC aus IBAN/BLZ ist nicht ermittelbar (nur Hinweis); eine Bundesbank-BLZ-Liste und die Prüfziffernverfahren der Kontonummern gibt es weder hier noch im Fragebogen.
-- Steuer-ID und Versicherungsnummer sind geprüft und getestet, aber keinem Feld zugeordnet (das Datenmodell hat keine solchen Felder).
 - Ob der Eintritt fehlen darf, ist eine fachliche Frage (hier nur Hinweis).
 - Einbindung in `MitgliedDetail.tsx` und die Prüfprotokoll-Seite folgen in der Integration.

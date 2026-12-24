@@ -20,8 +20,6 @@ final class Migrationen
     {
         return [
             1 => ['name' => 'Grundschema (alle Tabellen, Zaehler)', 'aufruf' => self::m1(...)],
-            2 => ['name' => 'vollstaende.bis_nr nachziehen', 'aufruf' => self::m2(...)],
-            3 => ['name' => 'schwaerzungen.dateien_geloescht', 'aufruf' => self::m3(...)],
         ];
     }
 
@@ -121,7 +119,7 @@ final class Migrationen
         return $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
     }
 
-    /** State of the installations made before versioning (marker file `.schema-3`): all tables and counters. */
+    /** Base schema: all tables and counters. */
     private static function m1(PDO $pdo): void
     {
         $mysql = self::istMysql($pdo);
@@ -249,7 +247,8 @@ final class Migrationen
                 erstellt BIGINT NOT NULL,
                 von_geraet VARCHAR(32) NOT NULL,
                 ausgefuehrt BIGINT NULL,
-                ergebnis TEXT NULL
+                ergebnis TEXT NULL,
+                dateien_geloescht BIGINT NULL
             )$motor",
             "CREATE TABLE IF NOT EXISTS schwaerzung_signaturen (
                 id VARCHAR(64) NOT NULL,
@@ -296,40 +295,5 @@ final class Migrationen
                 }
             }
         }
-    }
-
-    /** A database made before F' has no column `bis_nr` in `vollstaende`. */
-    private static function m2(PDO $pdo): void
-    {
-        if (!self::spalteDa($pdo, 'vollstaende', 'bis_nr')) {
-            $pdo->exec('ALTER TABLE vollstaende ADD COLUMN bis_nr BIGINT NULL');
-        }
-    }
-
-    /**
-     * When the files named by a deletion order were gone. Installations with the marker file `.schema-4` have the
-     * column already. Orders carried out before it are checked once more: whatever went already stays gone, and a
-     * full state not older than the order stays (`Schwaerzungen::dateienLoeschen`).
-     */
-    private static function m3(PDO $pdo): void
-    {
-        if (!self::spalteDa($pdo, 'schwaerzungen', 'dateien_geloescht')) {
-            $pdo->exec('ALTER TABLE schwaerzungen ADD COLUMN dateien_geloescht BIGINT NULL');
-        }
-    }
-
-    private static function spalteDa(PDO $pdo, string $tabelle, string $spalte): bool
-    {
-        if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
-            foreach ($pdo->query('PRAGMA table_info(' . $tabelle . ')')->fetchAll() as $z) {
-                if ($z['name'] === $spalte) {
-                    return true;
-                }
-            }
-            return false;
-        }
-        $st = $pdo->prepare('SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = :t AND column_name = :c');
-        $st->execute([':t' => $tabelle, ':c' => $spalte]);
-        return $st->fetchColumn() !== false;
     }
 }

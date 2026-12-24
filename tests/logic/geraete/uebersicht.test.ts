@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TAG_MS } from '../../../src/logic/geraete/frist';
 import {
-  benutzerSperren,
   entsperren,
   geraeteZeilen,
   sperren,
@@ -69,10 +68,5 @@ describe('lock log', () => {
     expect(() => entsperren(s0, 'a', 'chef', 't')).toThrow('nicht gesperrt');
     expect(() => sperren(sperren(s0, 'a', 'c', 't'), 'a', 'c', 't')).toThrow('schon gesperrt');
     expect(() => sperren(s0, 'a', ' ', 't')).toThrow('Benutzer');
-  });
-  it('locks all devices of a user', () => {
-    const s = benutzerSperren({ ...s0, geraete: [...s0.geraete, g('c', 1)] }, 'anna', 'chef', 't');
-    expect(s.geraete.map((x) => x.gesperrt)).toEqual([true, false, true]);
-    expect(s.ereignisse).toHaveLength(2);
   });
 });

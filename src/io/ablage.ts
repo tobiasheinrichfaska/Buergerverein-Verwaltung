@@ -84,13 +84,7 @@ export async function bestandLaden(k: Kasten, leser?: BlockLeser): Promise<Gelad
   }
   if (kopfKlar === undefined) return { art: 'leer' };
   try {
-    const urteil = kopfLesen(kopfKlar);
-    if (urteil.art === 'v1')
-      return {
-        art: 'unlesbar',
-        grund: 'Das alte Speicherformat bv-stand:1 wird nicht mehr gelesen.',
-      };
-    const { kopf } = urteil;
+    const kopf = kopfLesen(kopfKlar);
     const texte = new Map<string, string>();
     for (const e of kopf.bloecke) {
       const wo = `Block ${e.art} ${e.nr}`;
@@ -123,9 +117,7 @@ export async function bestandLaden(k: Kasten, leser?: BlockLeser): Promise<Gelad
 async function kopfAlt(t: Tresor): Promise<Kopf2 | undefined> {
   try {
     const klar = await t.lesenText(PLATZ_BESTAND);
-    if (klar === undefined) return undefined;
-    const u = kopfLesen(klar);
-    return u.art === 'v2' ? u.kopf : undefined;
+    return klar === undefined ? undefined : kopfLesen(klar);
   } catch (e) {
     if (e instanceof GesperrtFehler) throw e;
     return undefined; // an unreadable head is replaced by this write
@@ -247,7 +239,6 @@ export {
   aenderungVerweigert,
   schreibsperreAktiv,
   schreibsperreSetzen,
-  serverLesemodusAktiv,
   serverLesemodusSetzen,
 } from './schreibsperre';
 

@@ -8,7 +8,6 @@ import {
   vorgangKennung,
   vorgangLesen,
   vorgangPruefen,
-  vorgangSchwaerzen,
   vorgangSignieren,
   vorgangText,
   type Ausgang,
@@ -16,6 +15,7 @@ import {
   type Vorgang,
   type VorgangEingabe,
 } from '../../../src/logic/abgleich/vorgang';
+import { vorgangSchwaerzen } from './vorgangHilfen';
 import { aufzeichnen, vorgangAufzeichnen } from '../../../src/logic/abgleich/aufzeichnen';
 import { base64url } from '../../../src/logic/echtheit/base64url';
 import { SIGNATUR_ALGO } from '../../../src/logic/echtheit/geraetecode';
@@ -192,7 +192,7 @@ describe('Vorgang: every forgery is found', () => {
   });
 });
 
-describe('Vorgang: redaction preparation', () => {
+describe('Vorgang: redacted parts', () => {
   it('content and salt are gone, the signature stays valid, the part reports „geschwaerzt“', async () => {
     const { k, v } = await signiert();
     const s = vorgangSchwaerzen(v, [1]);
@@ -204,10 +204,6 @@ describe('Vorgang: redaction preparation', () => {
       geraet: 'g-a',
     });
     expect(r).toEqual({ ok: true, fehler: [], teile: ['ok', 'geschwaerzt'] });
-  });
-  it('rejects an index that does not exist', async () => {
-    const { v } = await signiert();
-    expect(() => vorgangSchwaerzen(v, [5])).toThrow(VorgangFehler);
   });
 });
 

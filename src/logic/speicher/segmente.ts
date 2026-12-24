@@ -150,11 +150,8 @@ const SLOT_MUSTER = /^bestand:b:[0-9a-f-]{8,64}$/;
 export const istBlockSlot = (s: unknown): s is string =>
   typeof s === 'string' && SLOT_MUSTER.test(s);
 
-/** What the head of a stored stock says: the old single text, or the segment head. */
-export type Kopfurteil = { readonly art: 'v1' } | { readonly art: 'v2'; readonly kopf: Kopf2 };
-
-/** Reads the head text strictly; any shape but the two formats is refused as a whole. */
-export function kopfLesen(klar: string): Kopfurteil {
+/** Reads the head text strictly; any other shape is refused as a whole. */
+export function kopfLesen(klar: string): Kopf2 {
   let roh: unknown;
   try {
     roh = JSON.parse(klar);
@@ -162,7 +159,6 @@ export function kopfLesen(klar: string): Kopfurteil {
     fehler('Text', 'kein JSON');
   }
   if (!istObjekt(roh)) fehler('Text', 'kein Objekt');
-  if (roh.format === 'bv-stand:1') return { art: 'v1' };
   if (roh.format !== STAND_FORMAT_2) fehler('Kopf', 'anderes Format');
   nurFelder(
     roh,
@@ -200,10 +196,7 @@ export function kopfLesen(klar: string): Kopfurteil {
     for (let i = 0; i < n; i++)
       if (!namen.has(blockName(art, i))) fehler('Kopf', `Block ${art} ${i} fehlt in der Liste`);
   }
-  return {
-    art: 'v2',
-    kopf: { format: STAND_FORMAT_2, serie, datei, sicherungAm, uebernommenAm, vergleich, bloecke },
-  };
+  return { format: STAND_FORMAT_2, serie, datei, sicherungAm, uebernommenAm, vergleich, bloecke };
 }
 
 function blockInhalt(klar: string, e: BlockEintrag): readonly unknown[] {

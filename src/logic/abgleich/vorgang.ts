@@ -593,49 +593,6 @@ export async function vorgangSignieren(v: Vorgang, s: VorgangSignierer): Promise
 
 // ---- redaction ----------------------------------------------------------------------------------
 
-/**
- * Redaction preparation: removes content and salt of the given parts (numbered through the whole
- * transaction); head and signature stay. A block whose parts are all redacted (and that holds no lists)
- * becomes the marker.
- */
-export function vorgangSchwaerzen(v: Vorgang, indizes: readonly number[]): Vorgang {
-  const gesamt =
-    v.kopf.blocks === undefined ? v.teile.length : v.kopf.blocks.reduce((s, b) => s + b.n, 0);
-  for (const i of indizes)
-    if (!Number.isInteger(i) || i < 0 || i >= gesamt)
-      throw new VorgangFehler(`Teil ${i} gibt es nicht`);
-  const weg = new Set(indizes);
-  if (v.kopf.blocks === undefined)
-    return { ...v, teile: v.teile.map((t, i) => (weg.has(i) ? null : t)) };
-  let ab = 0;
-  const bloecke = (v.bloecke ?? []).map((b, bi) => {
-    const start = ab;
-    ab += v.kopf.blocks?.[bi]?.n ?? 0;
-    if (!b) return b;
-    const neu: VorgangBlock = {
-      ...b,
-      teile: b.teile.map((t, j) => (weg.has(start + j) ? { pruef: t.pruef, daten: null } : t)),
-    };
-    const leer =
-      neu.teile.length > 0 &&
-      neu.teile.every((t) => t.daten === null) &&
-      (neu.eindeutig?.length ?? 0) === 0 &&
-      (neu.voraussetzungen?.length ?? 0) === 0;
-    return leer ? null : neu;
-  });
-  return { ...v, bloecke };
-}
-
-/** Redacts whole blocks: each becomes the marker (its check value stays in the head). */
-export function vorgangBlockSchwaerzen(v: Vorgang, blockIndizes: readonly number[]): Vorgang {
-  const n = v.kopf.blocks?.length ?? 0;
-  for (const i of blockIndizes)
-    if (!Number.isInteger(i) || i < 0 || i >= n)
-      throw new VorgangFehler(`Block ${i} gibt es nicht`);
-  const weg = new Set(blockIndizes);
-  return { ...v, bloecke: (v.bloecke ?? []).map((b, i) => (weg.has(i) ? null : b)) };
-}
-
 /** Z6: the redacted form of a field: every entry keeps its dates, author and source, its value is gone. */
 export function feldSchwaerzen(f: Feld): Feld {
   return f.map((e) => (e.geschwaerzt === true ? e : { ...e, wert: null, geschwaerzt: true }));
@@ -1222,11 +1179,4 @@ export function vorgangBlockEinsetzen(v: Vorgang, g: GelesenerBlock): Vorgang {
   }
   const neu = bloecke.map((_, j) => (j === g.i ? g.block : v.bloecke?.[j]));
   return { ...v, bloecke: neu };
-}
-
-/** Head text and block texts together (any order, repeats; a wrong block throws): the transaction, perhaps incomplete. */
-export function vorgangMitBloecken(kopfText: string, blockTexte: readonly string[]): Vorgang {
-  let v = vorgangLesen(kopfText);
-  for (const t of blockTexte) v = vorgangBlockEinsetzen(v, vorgangBlockLesen(t));
-  return v;
 }

@@ -215,7 +215,7 @@ describe('the answer of the new device', () => {
     await expect(antwortLesen('kein json')).rejects.toThrow(KoppelnFehler);
     await expect(
       antwortLesen(JSON.stringify({ ...roh, format: 'bv-koppeln-antwort:1' })),
-    ).rejects.toThrow(/älteren Version/);
+    ).rejects.toThrow(KoppelnFehler);
   });
 
   it('the code covers every field: changing one changes the code', async () => {

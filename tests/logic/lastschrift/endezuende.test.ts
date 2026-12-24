@@ -41,14 +41,13 @@ import { IBAN_A } from 'sepa-lastschrift/testhilfen';
 import { beispielAbbildung } from '../speicher/beispielstand';
 
 const { bestand } = beispielAbbildung();
-const glaeubiger = { name: 'Beispielverein', iban: IBAN_A, glaeubigerId: 'DE98ZZZ09999999999' };
 const wer = { am: '2026-11-19T10:00:00', von: 'tester' };
 const zaehler = (p = 'e') => {
   let n = 0;
   return () => `${p}${++n}`;
 };
 const neu = zaehler();
-const lauf = (b: Bestand, tag: Tag = '2026-12-15') => einzugAusBestand(b, tag, { glaeubiger });
+const lauf = (b: Bestand, tag: Tag = '2026-12-15') => einzugAusBestand(b, tag);
 
 // note A: cut-off day 19.11., executed 23.11.
 const erster = lauf(bestand, '2026-11-19');
@@ -224,7 +223,7 @@ describe('a payment with an id settles only its own item', () => {
     expect(gehalten(b)).toBeGreaterThan(0);
   });
 
-  it('an older note without ids (before 2026-11-28) is still settled by the rule', () => {
+  it('a damaged note without ids and cut-off day is held back and settled by the rule', () => {
     const alt = (s: string) =>
       JSON.stringify(
         (JSON.parse(s) as Record<string, unknown>[]).map((p) => {

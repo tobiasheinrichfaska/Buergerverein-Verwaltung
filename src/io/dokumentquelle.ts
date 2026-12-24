@@ -1,6 +1,5 @@
 // Where a document's content comes from when it is not on this device: the club's server (Weg D). The real connection follows with the server; until then `keineQuelle` answers that
-// there is none, and tests use `FakeQuelle`.
-import { istKennung } from '../logic/dokumente/datei';
+// there is none.
 import { ServerFehler, type ServerClient } from './server/client';
 
 export class QuelleFehler extends Error {}
@@ -59,38 +58,4 @@ let aktuell: Dokumentquelle = keineQuelle;
 export const aktuelleQuelle = (): Dokumentquelle => aktuell;
 export function quelleSetzen(q: Dokumentquelle): void {
   aktuell = q;
-}
-
-/** In-memory source for tests: counts calls, can delay, fail or hand out wrong bytes. */
-export class FakeQuelle implements Dokumentquelle {
-  readonly inhalte = new Map<string, Uint8Array>();
-  holeAufrufe: string[] = [];
-  /** Waits this long before answering (lets tests overlap calls). */
-  verzoegerungMs = 0;
-  /** Set to make every call fail as „not reachable“. */
-  offline = false;
-  /** Answers with these bytes instead of the stored ones (a damaged or foreign delivery). */
-  falscheBytes: Uint8Array | undefined;
-
-  private async warte(): Promise<void> {
-    if (this.verzoegerungMs > 0) await new Promise((r) => setTimeout(r, this.verzoegerungMs));
-    if (this.offline) throw new QuelleNichtErreichbar('Der Server ist nicht erreichbar');
-  }
-  async hole(kennung: string): Promise<Uint8Array> {
-    this.holeAufrufe.push(kennung);
-    await this.warte();
-    if (this.falscheBytes) return this.falscheBytes;
-    const b = this.inhalte.get(kennung);
-    if (!b) throw new QuelleFehler('Der Server kennt dieses Dokument nicht');
-    return b;
-  }
-  async hat(kennung: string): Promise<boolean> {
-    await this.warte();
-    return this.inhalte.has(kennung);
-  }
-  async lege(kennung: string, bytes: Uint8Array): Promise<void> {
-    await this.warte();
-    if (!istKennung(kennung)) throw new QuelleFehler('Ungültige Kennung');
-    this.inhalte.set(kennung, bytes);
-  }
 }

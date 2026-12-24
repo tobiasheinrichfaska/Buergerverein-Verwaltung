@@ -50,9 +50,7 @@ describe('a future entry day', () => {
   it('charges nothing due before the entry and does not concern the collection yet', () => {
     const v = laufVorschau(b, { jahr: 2027, zeitraum: 'jahr', stichtag: '2027-01-01' });
     expect(v.zeilen).toHaveLength(0);
-    const einzug = einzugAusBestand(b, '2026-12-23', {
-      glaeubiger: { name: 'V', iban: 'DE89370400440532013000', glaeubigerId: 'DE98ZZZ09999999999' },
-    });
+    const einzug = einzugAusBestand(b, '2026-12-23');
     expect(einzug.ausgeschlossen.filter((a) => a.mitgliedschaftId === mid)).toEqual([]);
     expect(ohneZahlartListe(b, '2026-12-23')).toEqual([]);
     expect(ohneZahlartListe(b, '2027-03-01')).toHaveLength(1);

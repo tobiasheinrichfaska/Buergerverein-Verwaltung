@@ -86,12 +86,7 @@ says so. A module maps a file to the data model (`src/logic/import/modul.ts`).
   bitte prüfen“; check at the bank whether it ran, then „Wieder freigeben“.
 - A partly booked instalment is reported, not charged pro rata; members joining after an instalment's due day get
   „Monate ohne Rate“ and are not charged for those months.
-- Mixed versions: an older device knows neither the noted collections, the end-to-end ids, the return mark nor an
-  ended mandate and may collect them again. Bring all devices of a club to the new version before the next
-  collection (there is no minimum version check).
+- There is no minimum version check: after an update bring all devices of a club to the same version.
 - A family leaving is taken back or moved only when nothing else changed since and nothing was planned for later;
   otherwise it is refused, and the family goes on as a new membership (help topic „austritt“). Moving such a leaving
   to an earlier day has no way out by hand then.
-- A family leaving already moved with v0.1.0 (which did not take the roles along) can be refused too, although only
-  the leaving was touched. If somebody was removed or taken in between, a later move can lose that change: check the
-  family afterwards.

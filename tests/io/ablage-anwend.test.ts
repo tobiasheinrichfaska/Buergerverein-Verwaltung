@@ -114,8 +114,7 @@ describe('application state in the store', () => {
       standMitAnwend(mitStand((staende[5] as AnwendStand).bestand), staende[5] as AnwendStand, []),
     );
     const kopf = kopfLesen((await k.tresor.lesenText('bestand')) ?? '');
-    if (kopf.art !== 'v2') throw new Error('kein v2');
-    const meta = kopf.kopf.bloecke.find((b) => b.art === 'meta');
+    const meta = kopf.bloecke.find((b) => b.art === 'meta');
     expect(meta).toBeDefined();
     const slot = meta?.slot ?? blockSlot('x');
     const klar = (await k.tresor.lesenText(slot)) ?? '';

@@ -6,16 +6,13 @@ import {
   VorgangFehler,
   vorgangBlockEinsetzen,
   vorgangBlockLesen,
-  vorgangBlockSchwaerzen,
   vorgangBlockText,
   vorgangEindeutig,
   vorgangErzeugen,
   vorgangFehlendeBloecke,
   vorgangKopfText,
   vorgangLesen,
-  vorgangMitBloecken,
   vorgangPruefen,
-  vorgangSchwaerzen,
   vorgangSignieren,
   vorgangTeile,
   vorgangText,
@@ -24,6 +21,7 @@ import {
   type Vorgang,
   type VorgangEingabe,
 } from '../../../src/logic/abgleich/vorgang';
+import { vorgangBlockSchwaerzen, vorgangMitBloecken, vorgangSchwaerzen } from './vorgangHilfen';
 import { base64url } from '../../../src/logic/echtheit/base64url';
 import { SIGNATUR_ALGO } from '../../../src/logic/echtheit/geraetecode';
 
@@ -328,7 +326,6 @@ describe('large transactions: redaction', () => {
     expect(r.ok).toBe(true);
     expect(r.teile[1]).toBe('geschwaerzt');
     expect(r.teile[2]).toBe('ok');
-    expect(() => vorgangSchwaerzen(v, [1500])).toThrow(VorgangFehler);
   });
 
   it('a block redacted whole is replaced by a marker with its check value; the rest still checks', async () => {

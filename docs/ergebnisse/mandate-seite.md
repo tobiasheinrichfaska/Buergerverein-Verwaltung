@@ -2,11 +2,10 @@
 
 Nur lesend, kein Schreibschutz nötig. Logik rein in `src/logic/ansichten/mandate.ts`, Oberfläche `src/ui/seiten/Mandate.tsx`.
 
-- `mandateListe(b, tag, {ibanMaskiert, bisherEingezogen})`: je Mandat Nummer, Zahler, Referenz, Datum, IBAN, Sequenz (erst/folge nach SPG-Kennzeichen), letzte Nutzung (jüngste Zahlungsbuchung der Mitgliedschaft, bekannter Einzug, sonst Mandatsdatum – wie `einzug.ts`) und Status.
+- `mandateListe(b, tag, {ibanMaskiert})`: je Mandat Nummer, Zahler, Referenz, Datum, IBAN, Sequenz (erst/folge nach SPG-Kennzeichen), letzte Nutzung (jüngste Zahlungsbuchung der Mitgliedschaft, bekannter Einzug, sonst Mandatsdatum – wie `einzug.ts`) und Status.
 - Status, Reihenfolge der Prüfung: ruht (Mandat ohne Mitgliedschaftsbezug = Angehörige/r) · ohne Mitgliedschaft (Bezug zeigt ins Leere) · ohne IBAN · verfallen (letzte Nutzung vor 36 Monaten, `monatePlus`) · aktiv.
 - `mandateZaehler`, `mandateFiltern` (Suche ohne Groß-/Kleinschreibung und Umlaute, Statusfilter), `mandateWarnungen` (Zahlart s ohne Mandat; Mandat bei Zahlart ≠ s; nur am Tag aktive Mitgliedschaften).
 - Tests: `tests/logic/ansichten/mandate.test.ts` (Beispielsicherung A), Handtest `manual_tests/23_mandate.md`.
-- Offen: der Einzugsverlauf ist im Bestand nicht gespeichert, die Seite übergibt `bisherEingezogen` deshalb nicht; die „letzte Nutzung“ stützt sich auf Zahlungsbuchungen.
 
 ## Registrierung der Seite
 
