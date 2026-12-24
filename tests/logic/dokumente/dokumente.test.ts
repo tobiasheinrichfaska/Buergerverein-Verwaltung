@@ -7,7 +7,6 @@ import {
   artHinzufuegen,
   artenAm,
   dokumentAblegen,
-  dokumentArtAendern,
   dokumentEntfernen,
   dokumentUmbenennen,
   dokumentZuordnen,
@@ -126,18 +125,16 @@ describe('file a document', () => {
 describe('change, move, remove', () => {
   const neu = zaehler();
   const { bestand: b1, id } = dokumentAblegen(b0, neu, neuesDok, wer);
-  it('rename and type keep the old values in the history', () => {
+  it('rename keeps the old value in the history', () => {
     const w2 = { ...wer, am: '2026-11-21T09:00:00' };
-    let b = dokumentUmbenennen(b1, neu, id, 'Neu.pdf', w2);
-    b = dokumentArtAendern(b, neu, id, 'mandat', w2);
+    const b = dokumentUmbenennen(b1, neu, id, 'Neu.pdf', w2);
     const z = dokumentliste(b, '2026-11-21').find((x) => x.id === id)!;
-    expect(z).toMatchObject({ name: 'Neu.pdf', art: 'mandat' });
+    expect(z).toMatchObject({ name: 'Neu.pdf' });
     expect(dokumentliste(b, '2026-11-20').find((x) => x.id === id)!.name).toBe(
       'Beitrittserklärung.pdf',
     );
     const aend = b.protokoll.filter((p) => p.objektId === id && p.feld === 'name');
     expect(aend.at(-1)!.vorher[0]!.wert).toBe('Beitrittserklärung.pdf');
-    expect(() => dokumentArtAendern(b, neu, id, 'erfunden', w2)).toThrow(BestandFehler);
   });
   it('renaming twice on one day corrects instead of piling up', () => {
     let b = dokumentUmbenennen(b1, neu, id, 'Eins.pdf', wer);

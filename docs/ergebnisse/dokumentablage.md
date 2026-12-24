@@ -5,7 +5,7 @@ Entscheidungen des Projekts 20.11.2026: höchstens 10 MB je Datei, Warnung ab 50
 ## Was gebaut ist
 
 - `src/logic/dokumente/datei.ts`: Grenzen, erlaubte Dateiarten (PDF, Bilder, Text, Office/OpenDocument; ausführbare Dateien, Skripte, HTML/SVG abgelehnt), Dateinamen bereinigen, Dateikennung (SHA-256), Füllstand.
-- `src/logic/dokumente/dokumente.ts`: Dokumentarten als Daten, `dokumentAblegen`, Umbenennen, Art/Datum ändern, Zuordnen, Entfernen (Gültigkeitsende, Feld `gueltig`), Liste mit Filter, `verwaisteKennungen`.
+- `src/logic/dokumente/dokumente.ts`: Dokumentarten als Daten, `dokumentAblegen`, Umbenennen, Zuordnen, Entfernen (Gültigkeitsende, Feld `gueltig`), Liste mit Filter, `verwaisteKennungen`.
 - `src/io/dokumentablage.ts`: Dateien verschlüsselt (AES-GCM, Geräteschlüssel des Bestands, Platz `datei:<kennung>`) im selben `Kasten` (IndexedDB `bv-ablage`), Index `dateien-index` (Kennung → Größe, unverschlüsselt) für die Summe, gleiche Inhalte nur einmal, beschädigte/vertauschte Stücke werden nicht geliefert.
 - `src/ui/seiten/Ablegen.tsx`, `src/ui/seiten/Dokumente.tsx`; `manual_tests/18_dokumentablage.md`.
 - Kleine Änderungen an fremden Dateien: `src/logic/speicher/tresor.ts` (neu `verschliessenBytes`/`oeffnenBytes`, die Text-Funktionen rufen sie auf, Verhalten gleich), `src/io/ablage.ts` (`geraeteschluessel` exportiert).
@@ -23,7 +23,7 @@ In `src/ui/App.tsx` (Integration): `ablegen` → `<Ablegen />`, `dokumente` → 
 
 ## Zeilen für die CLAUDE.md-Tabelle
 
-| `src/logic/dokumente/{datei,dokumente}.ts` | Dokumentablage, reine Logik: Grenzen (10 MB je Datei, Warnung ab 500 MB), erlaubte Dateiarten, Dateinamen bereinigen, Kennung = SHA-256; `dokumentAblegen`, Umbenennen/Art/Datum/Zuordnen, `dokumentEntfernen` (Gültigkeitsende), Dokumentarten als Feld `dokumentarten` am Objekt `verein`, `dokumentliste` |
+| `src/logic/dokumente/{datei,dokumente}.ts` | Dokumentablage, reine Logik: Grenzen (10 MB je Datei, Warnung ab 500 MB), erlaubte Dateiarten, Dateinamen bereinigen, Kennung = SHA-256; `dokumentAblegen`, Umbenennen/Zuordnen, `dokumentEntfernen` (Gültigkeitsende), Dokumentarten als Feld `dokumentarten` am Objekt `verein`, `dokumentliste` |
 | `src/io/dokumentablage.ts` | Dateiinhalte verschlüsselt (Geräteschlüssel, Platz `datei:<kennung>`) im `Kasten`, Index für die Gesamtgröße, `dateiAnbieten` (Download über Blob-URL) |
 | `src/ui/seiten/Ablegen.tsx`, `Dokumente.tsx` | Seiten „Ablegen“ und „Dokumente“ |
 | `manual_tests/18_dokumentablage.md` | MT-18-01–18-06 |

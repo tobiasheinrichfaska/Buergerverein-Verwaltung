@@ -290,32 +290,6 @@ function endungWechsel(alt: string, neu: string): void {
   throw new BestandFehler(`Die Dateiendung darf nicht von „.${von}“ zu „.${zu}“ geändert werden.`);
 }
 
-/** Changes the type to one that is offered today. */
-export function dokumentArtAendern(
-  b: Bestand,
-  neu: Kennungen,
-  id: string,
-  neueArt: string,
-  wer: Wer,
-): Bestand {
-  const a = artNormalisieren(neueArt);
-  if (!artenAm(b, heuteVon(wer)).includes(a))
-    throw new BestandFehler(`Die Dokumentart „${a}“ gibt es nicht`);
-  return feldAendern(b, neu, id, 'typ', a, wer);
-}
-
-/** Changes the date of the document (the old date stays in the history). */
-export function dokumentDatumAendern(
-  b: Bestand,
-  neu: Kennungen,
-  id: string,
-  datum: Tag,
-  wer: Wer,
-): Bestand {
-  if (!istTag(datum)) throw new BestandFehler(`Kein gültiges Datum: ${datum}`);
-  return feldAendern(b, neu, id, 'datum', datum, wer);
-}
-
 /** Moves a document to another person and/or membership from today on. */
 export function dokumentZuordnen(
   b: Bestand,
