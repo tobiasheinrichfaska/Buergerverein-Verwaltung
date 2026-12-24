@@ -59,14 +59,27 @@ export function auszugText(bytes: Uint8Array): string {
   }
 }
 
-/** Text for a returned direct debit (with the reason when the bank gave one), else `undefined`. */
+const mitGrund = (titel: string, z: AuszugZeile): string =>
+  z.rueckgrund !== undefined && z.rueckgrund !== '' ? `${titel} – Grund: ${z.rueckgrund}` : titel;
+
+/**
+ * Text for a returned direct debit of the club (with the reason when the bank gave one), else `undefined`.
+ * Money coming in is never one.
+ */
 export function ruecklastschriftText(z: AuszugZeile): string | undefined {
-  if (z.ruecklastschrift !== true) return undefined;
-  return z.rueckgrund !== undefined && z.rueckgrund !== ''
-    ? `Rücklastschrift – Grund: ${z.rueckgrund}`
-    : 'Rücklastschrift';
+  if (z.ruecklastschrift !== true || z.betragCent > 0) return undefined;
+  return mitGrund('Rücklastschrift', z);
+}
+
+/**
+ * Text for money coming in as a reversal or with return information (a payment of the club came back), else
+ * `undefined`.
+ */
+export function rueckgabeText(z: AuszugZeile): string | undefined {
+  if ((z.ruecklastschrift !== true && z.storno !== true) || z.betragCent <= 0) return undefined;
+  return mitGrund('Rückgabe', z);
 }
 
 /** How many rows are returned direct debits. */
 export const ruecklaeufer = (a: { readonly zeilen: readonly AuszugZeile[] }): number =>
-  a.zeilen.filter((z) => z.ruecklastschrift === true).length;
+  a.zeilen.filter((z) => ruecklastschriftText(z) !== undefined).length;

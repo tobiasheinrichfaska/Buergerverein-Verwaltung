@@ -173,6 +173,21 @@ export function einzugsverlauf(b: Bestand): EinzugEintrag[] {
   );
 }
 
+/** End-to-end ids with a booked return: a booking of it, or its note item ended. */
+export function gebuchteRuecklastschriften(b: Bestand): ReadonlySet<string> {
+  const s = new Set<string>();
+  for (const o of b.objekte.values()) {
+    if (o.art !== 'kontobuchung') continue;
+    const e2e = wertAm(o.felder.ruecklastschriftVon, SPAETESTENS);
+    if (typeof e2e === 'string' && e2e !== '') s.add(e2e);
+  }
+  for (const e of einzugsverlauf(b))
+    for (const p of e.posten)
+      if (p.endeZuEndeId !== undefined && e.ruecklastschriften.has(p.mitgliedschaftId))
+        s.add(p.endeZuEndeId);
+  return s;
+}
+
 interface Bewegung {
   readonly datum: Tag;
   /** `zahlung`: money arrived; `soll`: a new claim; `minderung`: a claim lowered (`stornoSoll`). */

@@ -203,6 +203,29 @@ describe('Z5: member', () => {
     expect(ausgang(r)?.art).toBe('uebernommen');
     expect(objekteVon(r.stand.bestand)).toBe(objekteVon(y.bestand));
   });
+
+  it('leaving of a family: taken back on another device alike; a refusal makes no transaction', async () => {
+    const { b, neu, m1 } = klein();
+    const mid = m1.mitgliedschaftId;
+    const auf = (x: Bestand, personId: string, ab: string) =>
+      angehoerigenAufnehmen(
+        objektAnlegen(x, personId, 'person'),
+        neu,
+        { mitgliedschaftId: mid, personId, rolle: 'partner', ab },
+        wer,
+      );
+    const start = auf(b, 'person:p', '2026-01-01');
+    const x = await austrittErfassenVorgang(ctx('A'), start, neu, mid, { austritt: '2026-12-31' });
+    const y = await austrittZuruecknehmenVorgang(ctx('A', 2), x.bestand, neu, mid);
+    const r = einzeln(einzeln(anwendStandNeu(start), x.vorgang).stand, y.vorgang);
+    expect(ausgang(r)?.art).toBe('uebernommen');
+    expect(objekteVon(r.stand.bestand)).toBe(objekteVon(y.bestand));
+    // the other device knows the leaving from the applied transaction, and refuses alike
+    const geaendert = auf(einzeln(anwendStandNeu(start), x.vorgang).stand.bestand, 'person:q', TAG);
+    await expect(austrittZuruecknehmenVorgang(ctx('B'), geaendert, neu, mid)).rejects.toThrow(
+      /Aufnahme von person:q/,
+    );
+  });
 });
 
 describe('Z5: mandate, payment, reversal', () => {

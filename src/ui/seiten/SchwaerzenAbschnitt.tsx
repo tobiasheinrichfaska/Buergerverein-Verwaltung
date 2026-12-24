@@ -10,9 +10,11 @@ import {
   type Loeschauftrag,
   type Schwaerzungseintrag,
 } from '../../logic/abgleich/schwaerzen';
+import { personName } from '../../logic/mahnwesen/kandidaten';
 import { darf } from '../../logic/modell/bestand';
 import type { Bestand } from '../../logic/modell/typen';
 import type { SchwaerzungAuftrag } from '../../logic/server/protokoll';
+import { heute } from '../../logic/zeit';
 import { useAbgleich } from '../abgleichKontext';
 import { benutzerName } from '../benutzerName';
 import { erfolg, farbe, fehlerAus, rolle, type Meldung } from '../meldung';
@@ -129,6 +131,7 @@ export function SchwaerzenAbschnitt({ b, personId }: { b: Bestand; personId?: st
   const erlaubt = personId !== undefined && darf(benutzerName(), 'person.schwaerzen', personId);
   const geschwaerzt =
     personId !== undefined && (b.objekte.get(personId)?.felder.geschwaerztAm ?? []).length > 0;
+  const name = personId === undefined ? '' : personName(b, personId, heute());
 
   return (
     <>
@@ -171,11 +174,11 @@ export function SchwaerzenAbschnitt({ b, personId }: { b: Bestand; personId?: st
           ) : (
             <div style={{ display: 'grid', gap: 6 }}>
               <p role="alert" style={warnung}>
-                <strong>Unumkehrbar.</strong> Die Werte verschwinden auf allen Geräten, aus dem
-                Protokoll und aus den früheren Änderungen. Auf dem Server löscht der Verein sie
-                erst, wenn ein zweites Gerät eines anderen Benutzers mit dem Recht „Datenschutz“ den
-                Löschauftrag bestätigt. Alte Austausch- und Sicherungsdateien außerhalb der App (z.
-                B. auf einem USB-Stick) bleiben unberührt – sie bitte selbst löschen.
+                <strong>Unumkehrbar.</strong> Die Werte von {name} verschwinden auf allen Geräten,
+                aus dem Protokoll und aus den früheren Änderungen. Auf dem Server löscht der Verein
+                sie erst, wenn ein zweites Gerät eines anderen Benutzers mit dem Recht „Datenschutz“
+                den Löschauftrag bestätigt. Alte Austausch- und Sicherungsdateien außerhalb der App
+                (z. B. auf einem USB-Stick) bleiben unberührt – sie bitte selbst löschen.
               </p>
               <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                 <input
@@ -200,9 +203,16 @@ export function SchwaerzenAbschnitt({ b, personId }: { b: Bestand; personId?: st
                     })
                   }
                 >
-                  Ja, endgültig schwärzen
+                  Ja, endgültig schwärzen: {name}
                 </button>
-                <button type="button" style={knopf} onClick={() => setFrage(false)}>
+                <button
+                  type="button"
+                  style={knopf}
+                  onClick={() => {
+                    setFrage(false);
+                    setVerstanden(false);
+                  }}
+                >
                   Abbrechen
                 </button>
               </span>

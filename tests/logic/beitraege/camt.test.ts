@@ -63,7 +63,7 @@ describe('camtLesen', () => {
     expect(r.zeilen[1]?.zeile ?? 0).toBeGreaterThan(r.zeilen[0]?.zeile ?? 99999);
   });
 
-  it('marks a returned direct debit and flips the sign on RvslInd', () => {
+  it('reads a CRDT reversal as money coming in and names the creditor of the original', () => {
     const ruecklast = `<Ntry><Amt Ccy="EUR">30.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><RvslInd>true</RvslInd>
       <BookgDt><Dt>2026-11-05</Dt></BookgDt><NtryDtls><TxDtls>
       <RltdPties><Cdtr><Nm>Anna</Nm></Cdtr><CdtrAcct><Id><IBAN>DE89370400440532013000</IBAN></Id></CdtrAcct></RltdPties>
@@ -71,10 +71,25 @@ describe('camtLesen', () => {
     const r = camtLesen(huelle('08', ruecklast));
     expect(r.fehler).toEqual([]);
     expect(r.zeilen[0]).toMatchObject({
-      betragCent: -3000,
+      betragCent: 3000,
       ruecklastschrift: true,
       rueckgrund: 'AC04',
       name: 'Anna',
+    });
+  });
+
+  it('a reversal entry booked DBIT stays outgoing and names the debtor of the original', () => {
+    // ISO 20022: CdtDbtInd is the direction of the reversal entry itself (DBIT: the original was a credit)
+    const ruecklast = `<Ntry><Amt Ccy="EUR">30.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><RvslInd>true</RvslInd>
+      <BookgDt><Dt>2026-11-05</Dt></BookgDt><NtryDtls><TxDtls>
+      <RltdPties><Dbtr><Nm>Anna</Nm></Dbtr><DbtrAcct><Id><IBAN>DE89370400440532013000</IBAN></Id></DbtrAcct>
+      <Cdtr><Nm>Verein</Nm></Cdtr></RltdPties></TxDtls></NtryDtls></Ntry>`;
+    const r = camtLesen(huelle('08', ruecklast));
+    expect(r.fehler).toEqual([]);
+    expect(r.zeilen[0]).toMatchObject({
+      betragCent: -3000,
+      name: 'Anna',
+      iban: 'DE89370400440532013000',
     });
   });
 

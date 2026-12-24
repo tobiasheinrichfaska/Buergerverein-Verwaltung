@@ -23,5 +23,6 @@ Bereits eingetragen (erlaubt in der Aufgabe): `src/ui/App.tsx` (`beitraege` → 
 - Eine Zuordnung, die nach dem Stichtag beginnt oder endet, wird für spätere Raten desselben Laufs nicht neu beurteilt.
 - `laufBuchen` bucht nur noch nicht gebuchte Positionen (neu beurteilt am aktuellen Bestand); gibt es nichts
   Neues, wird mit „Schon gebucht“ abgelehnt statt einen leeren Lauf zu speichern.
-- Die Beitragsart-Gültigkeit (`gueltig`) wird wie in der Seite „Beitragsarten“ nicht geprüft.
+- Eine am Fälligkeitstag beendete Beitragsart wird nicht berechnet und je Zuordnung einmal gemeldet; die Seite
+  „Beitragsarten“ zählt ihre Zuordnungen dann nicht mehr mit.
 - MT-Nummer 14 angenommen.

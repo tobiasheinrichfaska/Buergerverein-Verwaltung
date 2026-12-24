@@ -85,6 +85,8 @@ Voraussetzung: Ein Mitglied mit einer offenen Forderung, die mehr als 30 Tage al
    Das Mitglied verschwindet aus der Liste.
 3. Die Zahlung mit „Stornieren“ und „Ja, stornieren“ zurücknehmen.
    Das Mitglied steht wieder in der Liste, mit derselben ältesten Forderung und demselben Alter wie in Schritt 1 (nicht 0 Tage).
+4. Einen Beitragslauf buchen, zurücknehmen und noch einmal buchen (Seite „Läufe“ › „Beitragslauf“).
+   Alter und älteste Forderung bleiben wie in Schritt 1; im Mahnschreiben steht der neue Beitrag nur einmal.
 
 ## MT-15-07: Mitglied öffnen während der Kontoauszug-Zuordnung
 

@@ -23,8 +23,10 @@ import {
   type Sicherungsinhalt,
 } from '../../logic/speicher/sicherung';
 import type { Vereinsstand } from '../../logic/speicher/vereinsstand';
+import { einspielenRechte } from '../../logic/rechte/einspielen';
 import { heute } from '../../logic/zeit';
 import { GESPEICHERT_WIRD, useBestand } from '../bestandKontext';
+import { benutzerName } from '../benutzerName';
 import { einspielenStatus, schreibvorgang } from '../schreibvorgaenge';
 import { VollstandSichern } from '../VollstandSichern';
 
@@ -282,6 +284,16 @@ function EinspielenInnen() {
     }
   };
 
+  // the backup brings its own rights: judged before anything is replaced
+  const rechteFolge =
+    gelesen &&
+    einspielenRechte(
+      gelesen.inhalt.stand.abbildung.bestand,
+      benutzerName(),
+      heute(),
+      b.stand?.abbildung.bestand,
+    );
+
   return (
     <div style={kasten}>
       <h3 style={{ margin: 0, fontSize: 17 }}>Sicherung einspielen</h3>
@@ -358,10 +370,16 @@ function EinspielenInnen() {
             Der jetzige Bestand auf diesem Gerät wird ersetzt. Das lässt sich nicht rückgängig
             machen.
           </p>
+          {rechteFolge && (
+            <p role="alert" style={{ margin: 0, color: '#cf222e' }}>
+              {rechteFolge.meldung}
+            </p>
+          )}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button
               type="button"
               style={knopf}
+              disabled={rechteFolge?.gesperrt === true}
               onClick={() => {
                 const { inhalt: g } = gelesen;
                 const grund = b.bestandErsetzen(g.stand);

@@ -66,6 +66,7 @@ export const MITGLIEDER: readonly Hilfethema[] = [
       'Teilnehmer der Mitgliedschaft sind verlinkt: ein Klick öffnet diese Person.',
       'Das Beitragskonto zeigt „offen“, „Guthaben“ oder „ausgeglichen“ und die letzten 20 Buchungen.',
       'Der „Verlauf“ unten nennt jede Änderung mit Datum, vorher und nachher, Herkunft und wer sie erfasst hat.',
+      'Wird „Eintritt“ auf einen früheren Tag berichtigt, gelten die Art der Mitgliedschaft, der Zahler und die Rollen aller, die damals mit eingetreten sind, ebenfalls ab diesem Tag. Wer am neuen Tag oder danach noch zu einer anderen Mitgliedschaft gehörte (abgetrennt, umgehängt oder später dazugekommen), behält seinen Beginn und zählt so nicht doppelt.',
     ],
     nochNicht: [
       'Bankverbindung und SEPA-Mandat lassen sich noch nicht neu erfassen, nur die übernommenen ändern.',
@@ -150,13 +151,27 @@ export const MITGLIEDER: readonly Hilfethema[] = [
       {
         titel: 'Ändern oder zurücknehmen',
         schritte: [
-          '„Austritt ändern …“ ändert den Tag.',
-          '„Austritt zurücknehmen“ macht den Austritt ungeschehen.',
+          '„Austritt ändern …“ ändert den Tag; bei einer Familie gehen die Teilnehmer auf den neuen Tag mit.',
+          '„Austritt zurücknehmen“ macht den Austritt ungeschehen; bei einer Familie sind danach alle wieder so dabei wie vor dem Erfassen.',
+          'Lehnt die App das bei einer Familie ab, ändert sie nichts und nennt, was im Weg steht: was seit dem Erfassen geändert wurde oder schon für später vorgemerkt war (siehe „Gut zu wissen“).',
+        ],
+      },
+      {
+        titel: 'Wenn die App das Zurücknehmen oder Verschieben ablehnt',
+        schritte: [
+          'Bietet die Meldung an, etwas zurückzuändern: Mit „Hauptmitglied wechseln …“ zum selben Tag wieder das bisherige Hauptmitglied bestimmen (das ändert auch den Zahler zurück) oder im Feld „Zahler (Person)“ zum selben Tag wieder den bisherigen Wert eintragen. Dann noch einmal versuchen.',
+          'Sonst den Austritt stehen lassen und die Familie ab dem Tag nach dem Austritt neu anlegen: auf der Seite „Neu“ (Bereich „Mitglieder“) das Hauptmitglied mit seinem Namen und diesem Tag als Eintritt.',
+          'Wenn dieser Tag da ist, auf der Seite „Dubletten“ den neuen Eintrag mit dem bisherigen zusammenführen und den bisherigen behalten. Fehlt das Paar dort, stimmen die Namen nicht überein.',
+          'Das Hauptmitglied öffnen. In der neuen Mitgliedschaft im Feld „Zahler (Person)“ über „Ändern / Verlauf“ und „korrigieren“ den Wert eintragen, der in der alten Mitgliedschaft in diesem Feld steht.',
+          'Im Kasten „Familie“ der neuen Mitgliedschaft die anderen mit „Person aufnehmen …“ ab demselben Tag aufnehmen und den Beitrag zuordnen. Die neue Mitgliedschaft hat eine neue Nummer.',
         ],
       },
     ],
     gutZuWissen: [
       'Bei einer Familienmitgliedschaft scheiden alle Teilnehmer am Austrittstag mit aus. Soll nur das Hauptmitglied gehen, nutzen Sie „Hauptmitglied tritt aus …“ im Kasten „Familie“.',
+      'Zurücknehmen und Verschieben gehen bei einer Familie nur, wenn eindeutig ist, was danach gilt. Abgelehnt wird es, wenn seit dem Erfassen das Hauptmitglied, eine Rolle, der Zahler oder die Personen der Familie geändert wurden (auch durch Entfernen, Abtrennen, Aufnehmen, Umhängen, Zusammenführen von Dubletten oder einen früheren Eintritt), oder wenn beim Erfassen schon etwas davon für nach dem Austrittstag vorgemerkt war. Den Austrittstag selbst dürfen Sie mehrmals verschieben.',
+      'Ist auch das Zurückändern nicht möglich, lässt sich der Austritt einer Familie nicht auf einen früheren Tag legen; der erfasste Tag bleibt.',
+      'Auch eine Korrektur im Feld „Austritt“ der Mitgliedschaft über „Ändern / Verlauf“ nimmt bei einer Familie die Teilnehmer mit und wird aus denselben Gründen abgelehnt. Ein Austrittstag, der erst an einem späteren Tag gelten soll („gilt ab“ oder „gilt bis“ in der Zukunft), wird bei einer Familie abgelehnt.',
       'Nach dem Austritt läuft die Aufbewahrungsfrist; danach schlägt die Seite „Datenschutz“ die Person als Löschkandidat vor.',
     ],
     verwandt: ['mitglied', 'familie', 'datenschutz'],
@@ -182,7 +197,7 @@ export const MITGLIEDER: readonly Hilfethema[] = [
         schritte: [
           '„Aus der Familie entfernen …“ (bei einem Angehörigen): mit dem „Letzter Tag in der Familie“.',
           '„Eigene Mitgliedschaft abtrennen …“: Die Person bekommt ab dem Tag eine eigene Mitgliedschaft mit eigener Nummer und eigenem Beitrag; ihr eigenes SEPA-Mandat und ihre Bankverbindung gehen mit.',
-          '„Umhängen …“: Einen Angehörigen in eine andere Familie bringen („Wer wird umgehängt“, dann „Ziel-Mitgliedschaft (Person) suchen“).',
+          '„Umhängen …“: Einen Angehörigen in eine andere Familie bringen („Wer wird umgehängt“, dann „Ziel-Mitgliedschaft (Person) suchen“). Zur Wahl stehen nur Mitgliedschaften, die am gewählten Tag laufen, jede einmal.',
           '„Hauptmitglied wechseln …“: Einen Angehörigen zum Hauptmitglied machen.',
           '„Hauptmitglied tritt aus …“: Das Hauptmitglied geht, ein Angehöriger übernimmt die Familie.',
         ],
@@ -190,6 +205,8 @@ export const MITGLIEDER: readonly Hilfethema[] = [
     ],
     gutZuWissen: [
       'Ändert sich dabei, wer bezahlt, fragt die App vor „Ausführen“ nach, wie der Zahlerwechsel vermerkt werden soll; eine der Möglichkeiten ankreuzen.',
+      'Ist ein Angehöriger schon für später als Hauptmitglied vorgemerkt, lässt er sich nicht für einen Tag davor entfernen, abtrennen oder umhängen. Dasselbe gilt für „Hauptmitglied tritt aus …“, wenn das bisherige Hauptmitglied für später wieder vorgemerkt ist. Erst mit „Hauptmitglied wechseln …“ zum vorgemerkten Tag ein anderes Hauptmitglied bestimmen.',
+      '„Hauptmitglied wechseln …“ und „Hauptmitglied tritt aus …“ werden auch abgelehnt, wenn für einen späteren Tag schon eine andere Person als Hauptmitglied vorgemerkt ist: Sonst gäbe es ab diesem Tag zwei. Erst den vorgemerkten Wechsel an seinem Tag mit „Hauptmitglied wechseln …“ ändern.',
       'Angehörige haben kein eigenes SEPA-Mandat. Hat eine Aktion weitere Daten mitbewegt (zum Beispiel Beitragszuordnungen), nennt die Seite das in einem Hinweis.',
     ],
     verwandt: ['familien', 'mitglied', 'austritt'],

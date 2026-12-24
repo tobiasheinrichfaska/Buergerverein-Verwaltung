@@ -34,7 +34,8 @@ final class Benutzer
         $st = $this->pdo->prepare('SELECT * FROM benutzer WHERE name = :n');
         $st->execute([':n' => $name]);
         $z = $st->fetch();
-        return $z === false ? null : $z;
+        // MariaDB compares names without case and accents; a variant would get its own login limit
+        return $z === false || $z['name'] !== $name ? null : $z;
     }
 
     public function anlegen(string $name, string $geheimnis, bool $lesen, bool $schreiben, string $bund, int $jetzt): void
@@ -60,13 +61,19 @@ final class Benutzer
 
     public function rechteSetzen(string $name, bool $lesen, bool $schreiben): bool
     {
+        if ($this->finden($name) === null) {
+            return false;
+        }
         $st = $this->pdo->prepare('UPDATE benutzer SET lesen = :l, schreiben = :s WHERE name = :n');
         $st->execute([':l' => ($lesen || $schreiben) ? 1 : 0, ':s' => $schreiben ? 1 : 0, ':n' => $name]);
-        return $this->finden($name) !== null;
+        return true;
     }
 
     public function entfernen(string $name): bool
     {
+        if ($this->finden($name) === null) {
+            return false;
+        }
         $this->pdo->prepare('DELETE FROM sitzungen WHERE benutzer = :n')->execute([':n' => $name]);
         $st = $this->pdo->prepare('DELETE FROM benutzer WHERE name = :n');
         $st->execute([':n' => $name]);
@@ -83,7 +90,8 @@ final class Benutzer
     public function pruefen(string $name, string $geheimnis): ?array
     {
         $z = $this->finden($name);
-        $hash = $z === null ? password_hash('dummy', PASSWORD_BCRYPT, ['cost' => $this->bcryptKosten]) : (string) $z['auth_hash'];
+        // a fixed stand-in of the same cost: making one here would double the time of an unknown name
+        $hash = $z === null ? sprintf('$2y$%02d$%s', $this->bcryptKosten, str_repeat('.', 53)) : (string) $z['auth_hash'];
         $ok = password_verify($geheimnis, $hash);
         return $ok && $z !== null ? $z : null;
     }

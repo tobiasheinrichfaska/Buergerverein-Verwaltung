@@ -42,7 +42,8 @@ Empfänger, Positionen, Summen, Zahlungsangaben und unten eine Fußzeile mit der
 ## MT-12-05: Lastschrift, Steuerbefreiung
 
 1. Zahlungsart „SEPA-Lastschrift“ wählen: Gläubiger-ID ist aus dem Verein vorbelegt; bei gewählter
-   Person kommen Mandatsreferenz und Käufer-IBAN (falls gespeichert).
+   Person kommen Mandatsreferenz und Käufer-IBAN (falls gespeichert). Wird das Mandat auf der Seite „Mandate“ beendet
+   und die Person neu gewählt, bleibt „Mandatsreferenz“ leer.
 2. Bei der Position Umsatzsteuer „steuerfrei / befreit (E)“ wählen.
 
 **Erwartet:** 1. Eine ungültige Käufer-IBAN (die erfundenen Beispieldaten haben nicht immer eine gültige

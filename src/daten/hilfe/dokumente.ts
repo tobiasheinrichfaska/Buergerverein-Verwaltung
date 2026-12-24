@@ -105,6 +105,7 @@ export const DOKUMENTE: readonly Hilfethema[] = [
       'Technische Erzeugung, keine steuerliche Beratung: Ob Steuersatz, Befreiung und Pflichtangaben im Einzelfall stimmen, entscheiden Sie oder Ihre Steuerberatung.',
       'Bei „steuerfrei / befreit (E)“ ist der „Befreiungsgrund“ Pflicht, zum Beispiel der Hinweis auf die Kleinunternehmerregelung.',
       'Die Rechnung wird nicht im Bestand gespeichert. Laden Sie XML und PDF, bevor Sie die Seite verlassen.',
+      'Als „Mandatsreferenz“ wird nur ein nutzbares Mandat vorbelegt: nicht beendet, nicht mit Rücklastschrift markiert und nicht verfallen, bei mehreren das jüngste.',
       'Zeichen, die die Standardschrift des PDF nicht kennt, erscheinen im PDF als „?“; die XML enthält sie richtig.',
     ],
     nochNicht: [
@@ -172,7 +173,9 @@ export const AUSWERTUNG: readonly Hilfethema[] = [
     ],
     gutZuWissen: [
       'Die Vorschau zeigt nur die ersten Zeilen; Text und CSV enthalten alle.',
+      'Bei der Quelle „Mitglieder“ steht der Saldo einer Familie nur in der Zeile des Hauptmitglieds. Nach dem Austritt ist das, wer am Austrittstag Hauptmitglied war. Stehen an einem Stichtag vor einer Zusammenführung noch beide Einträge in der Liste, steht er in der Zeile des behaltenen.',
       'Listen mit IBAN oder Anschrift sind Mitgliederdaten: nur verschlüsselt weitergeben.',
+      'Die Spalte „IBAN“ gibt es nur mit dem Leserecht auf „Mitglieder“. Es zählt das heutige Recht, auch bei einem früheren Stichtag.',
     ],
     verwandt: ['konfigurator', 'geburtstage'],
     stichwoerter: ['liste', 'bericht', 'export', 'csv', 'statistik'],

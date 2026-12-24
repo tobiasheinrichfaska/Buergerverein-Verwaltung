@@ -1,7 +1,9 @@
 // The club's own data (object `verein`): which fields the page shows and how a missing object is made.
 // The SPG import fills the first nine fields; the last three are needed for the e-invoice and are
 // entered by hand. Every field is a list of entries with validity like all others.
+import { ARTEN_FELD } from '../dokumente/dokumente';
 import { objektAnlegen } from '../modell/bestand';
+import { KENNUNG_FELD } from '../rechte/vertrauen';
 import type { Bestand, Objekt } from '../modell/typen';
 
 export const VEREIN_ID = 'verein';
@@ -42,6 +44,9 @@ export function vereinSicherstellen(b: Bestand): { bestand: Bestand; id: string 
   return { bestand: objektAnlegen(b, VEREIN_ID, 'verein'), id: VEREIN_ID };
 }
 
+/** Fields of the club object that other parts of the app keep there: never typed in by hand. */
+const INTERNE_FELDER: readonly string[] = [KENNUNG_FELD, ARTEN_FELD];
+
 /**
  * The fields to show: the known ones first (empty ones included, so a first value can be entered),
  * then any other field the object has (a field a later version added must not disappear).
@@ -50,7 +55,9 @@ export function vereinsfelderZeigen(
   o: Objekt | undefined,
 ): { feld: string; bezeichnung: string }[] {
   const bekannt = VEREINSFELDER.map((f) => f.feld);
-  const weitere = Object.keys(o?.felder ?? {}).filter((f) => !bekannt.includes(f));
+  const weitere = Object.keys(o?.felder ?? {}).filter(
+    (f) => !bekannt.includes(f) && !INTERNE_FELDER.includes(f),
+  );
   return [...bekannt, ...weitere].map((feld) => ({
     feld,
     bezeichnung: vereinsfeldBezeichnung(feld),

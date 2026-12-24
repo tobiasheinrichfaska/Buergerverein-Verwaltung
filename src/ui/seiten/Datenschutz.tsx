@@ -342,7 +342,12 @@ export function Datenschutz() {
       )}
 
       <Schreibschutz>
-        <SchwaerzenAbschnitt b={b} {...(personId !== undefined ? { personId } : {})} />
+        {/* a new person starts the section anew: an open confirmation must not move to somebody else */}
+        <SchwaerzenAbschnitt
+          key={personId ?? 'keine'}
+          b={b}
+          {...(personId !== undefined ? { personId } : {})}
+        />
       </Schreibschutz>
 
       <Schreibschutz>

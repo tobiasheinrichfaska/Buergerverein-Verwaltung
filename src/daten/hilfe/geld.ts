@@ -31,7 +31,7 @@ export const BEITRAEGE: readonly Hilfethema[] = [
         titel: 'Eine Beitragsart beenden',
         schritte: [
           'Oben den „Stichtag“ auf den letzten Tag stellen, an dem sie gelten soll.',
-          '„Beitragsart beenden“ wählen. Danach wird sie nicht mehr berechnet und nicht mehr angeboten.',
+          '„Beitragsart beenden“ wählen. Danach wird sie nicht mehr berechnet und nicht mehr angeboten; auch Auswertungen und die Jahressumme einer Familie zählen sie nicht mehr.',
         ],
       },
     ],
@@ -170,8 +170,9 @@ export const BEITRAEGE: readonly Hilfethema[] = [
       },
     ],
     gutZuWissen: [
-      'Es wird nichts automatisch gebucht, und jede Zeile lässt sich nur einmal buchen. Ist eine gleiche Zahlung (Mitgliedschaft, Tag, Betrag) schon gebucht, warnt die App und bietet „Trotzdem noch einmal buchen“ an.',
+      'Es wird nichts automatisch gebucht, und jede Zeile lässt sich nur einmal buchen. Ist eine gleiche Zahlung (Mitgliedschaft, Tag, Betrag) schon gebucht, warnt die App und bietet „Trotzdem noch einmal buchen“ an. Ebenso, wenn zur End-to-End-Referenz der Zeile schon eine Rücklastschrift gebucht ist: Das Geld ging zurück, die Gutschrift gehört dann nicht noch einmal auf das Beitragskonto.',
       'Rücklastschriften sind markiert und werden nicht als Zahlung gebucht. Trägt die Zeile die End-to-End-Referenz einer vermerkten Lastschrift, ordnet die App sie sicher zu: Tragen Sie die Bankgebühr ein (0, wenn keine berechnet wurde, sonst steht sie schon da) und wählen Sie „Rücklastschrift buchen“. Das bucht eine vorhandene Zahlung zurück, bucht die Bankgebühr, beendet den vermerkten Posten und markiert das Mandat; die nächste Lastschrift zieht es nicht noch einmal ein, das Mitglied kommt in den Mahnlauf. Ohne sichere Zuordnung steht „Keine sichere Zuordnung“ da und es wird nichts gebucht.',
+      'Kommt eine Zahlung des Vereins zurück (Eingang mit Rückgabegrund der Bank oder als Stornobuchung gekennzeichnet), ist das keine Rücklastschrift. Die Zeile sagt „Rückgabe“; „Als Zahlung buchen“ geht erst, wenn „Trotzdem als Zahlung buchen“ angehakt ist.',
       'Ist ein Einzug als eingezogen vermerkt, lesen Sie die Zahlungen nach der Gutschrift aus dem Auszug ein; eine Zahlung mit einem Datum vor dem Ausführungstag gilt nicht für den vermerkten Einzug.',
     ],
     nochNicht: [
@@ -328,7 +329,7 @@ export const SEPA: readonly Hilfethema[] = [
       'Zahlungen werden dem ältesten offenen Posten zuerst zugeordnet.',
       'Ausgetretene werden nicht automatisch gemahnt; sie stehen mit einem Hinweis in der Liste, bitte persönlich klären.',
       'Bei „Je Mitglied eine Datei“ fragt der Browser vielleicht, ob mehrere Downloads erlaubt sind.',
-      'Wer ein einziehbares SEPA-Mandat hat, wird nicht gemahnt, sondern nur mit dem Hinweis „Wird per SEPA-Lastschrift eingezogen: bitte den Einzug abwarten.“ gezeigt. Ein Mandat mit Rücklastschrift-Markierung, ein beendetes oder verfallenes Mandat zählt dabei nicht: Das Mitglied wird dann gemahnt.',
+      'Wer ein einziehbares SEPA-Mandat hat, wird nicht gemahnt, sondern nur mit dem Hinweis „Wird per SEPA-Lastschrift eingezogen: bitte den Einzug abwarten.“ gezeigt. Ein Mandat mit Rücklastschrift-Markierung, ein beendetes oder verfallenes Mandat zählt dabei nicht, ebenso keines, bei dem der Name des Kontoinhabers fehlt: Das Mitglied wird dann gemahnt.',
     ],
     verwandt: ['mahnvorlagen', 'rueckstaende'],
     stichwoerter: ['mahnung', 'erinnerung', 'mahnstufe', 'schreiben', 'brief'],
@@ -345,7 +346,8 @@ export const SEPA: readonly Hilfethema[] = [
         schritte: [
           '„Mindestbetrag (€), darüber wird gemahnt“ setzen.',
           'Je „Stufe“: „Bezeichnung“, „nach Tagen“, „Frist (Tage)“, „Mahngebühr (€)“, „Betreff“ und „Text“.',
-          'Bei „Gültig ab“ den Tag wählen und „Speichern“. „Änderungen verwerfen“ holt den gespeicherten Stand zurück.',
+          'Bei „Gültig ab“ den Tag wählen. Die Felder zeigen dann den Stand, der an diesem Tag gilt, auch einen vorgemerkten; was Sie selbst geändert haben, bleibt stehen.',
+          '„Speichern“. „Änderungen verwerfen“ holt den gespeicherten Stand zurück.',
         ],
       },
     ],

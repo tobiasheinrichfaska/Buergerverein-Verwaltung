@@ -49,6 +49,7 @@ export const VEREIN: readonly Hilfethema[] = [
       'War der Server beim Anlegen oder beim Ändern der Passphrase nicht erreichbar, holen Sie es mit „Am Vereinsserver nachholen“ beziehungsweise „Neue Passphrase am Vereinsserver nachholen“ nach.',
       'In der Liste „Benutzer des Vereins“ sperrt „Sperren“ einen Benutzer auf allen Geräten des Vereins; „Entsperren“ hebt das auf.',
       'Benutzer anlegen und sperren darf nur, wer „Benutzer und Rechte verwalten“ darf.',
+      'Sperren wird auch dann abgelehnt, wenn erst ab einem vorgemerkten späteren Tag niemand mehr die Rechte verwalten dürfte; die Meldung nennt den Tag.',
     ],
     verwandt: ['rechte', 'anmeldung', 'geraet-koppeln'],
     stichwoerter: ['benutzer', 'passphrase', 'passwort', 'abmelden', 'sperren', 'neuer benutzer'],
@@ -72,6 +73,7 @@ export const VEREIN: readonly Hilfethema[] = [
     gutZuWissen: [
       'Solange niemand Rechte vergeben hat, darf jeder angemeldete Benutzer alles. Wer zum ersten Mal speichert, bekommt selbst alle Rechte; alle anderen nur, was er ihnen gibt.',
       'Seiten ohne Leserecht verschwinden aus den Rädern; ohne Schreibrecht ist auf der Seite nichts änderbar.',
+      'Wer Rechte wegnimmt, nimmt sie auch allen Änderungen weg, die ab einem späteren Tag gelten, auch den vorgemerkten; was diese eingeschränkt haben, bleibt eingeschränkt. Eine vorgemerkte Änderung, die nur etwas hinzugefügt hätte, entfällt dabei, und später zurückgegebene Rechte bleiben dann bestehen. Eine vorgemerkte Einschränkung bleibt: Wer danach Rechte zurückgibt, sollte sie auch für diesen Tag prüfen. Gespeichert wird nur, wenn an jedem späteren Tag noch jemand Benutzer und Rechte verwalten darf.',
       'Die Rechte für „Familien“, „Datenschutz“ und „Ohne Zahlart“ gelten für einen Reiter oder Abschnitt einer anderen Seite. Damit man ihn erreicht, braucht es auch das Leserecht für diese Seite („Mitglieder“, „Einstellungen“, „Einzug“).',
       'Das Leserecht ist eine Regel der App und keine Verschlüsselung: Wer die Daten dieses Geräts in der Hand hat, kann alles lesen.',
     ],
@@ -163,7 +165,7 @@ export const VEREIN: readonly Hilfethema[] = [
       {
         titel: 'Nach Ablauf der Frist anonymisieren',
         schritte: [
-          'Unter „Löschkandidaten“ stehen alle, deren Austritt länger zurückliegt als die Frist.',
+          'Unter „Löschkandidaten“ stehen alle, deren Austritt länger zurückliegt als die Frist. Wer noch für eine laufende Mitgliedschaft bezahlt, fehlt dort: erst muss dort ein neuer Zahler eingetragen sein.',
           '„Anonymisieren …“ wählen und mit „Ja, anonymisieren“ bestätigen. Name, Anschrift, Kontakte und Bankdaten werden geleert.',
         ],
       },
@@ -191,7 +193,7 @@ export const VEREIN: readonly Hilfethema[] = [
           'Im Reiter „Datenschutz“ die Person wählen, zum Abschnitt „Schwärzen (Art. 17)“ gehen.',
           'Die Vorschau lesen: was entfernt wird und was bleibt (Mitgliedschaft, Beitragskonto, Mandate, Ehrungen bleiben zur Aufbewahrung).',
           'Den „Grund der Schwärzung“ eintragen, „Schwärzen …“ wählen.',
-          '„Verstanden: Das lässt sich nicht rückgängig machen.“ ankreuzen, „Ja, endgültig schwärzen“.',
+          '„Verstanden: Das lässt sich nicht rückgängig machen.“ ankreuzen und dann „Ja, endgültig schwärzen“ wählen. Warnung und Knopf nennen die Person; bei einem Wechsel der Person wird die Rückfrage verworfen.',
           'Nach dem Abgleich: „Löschauftrag senden“.',
           'Ein zweites Gerät eines anderen Benutzers mit dem Recht „Datenschutz“ bestätigt mit „Prüfen und bestätigen“; erst dann löscht der Server.',
         ],
@@ -231,6 +233,7 @@ export const ICH: readonly Hilfethema[] = [
           'Die „Passphrase der Sicherung“ eintragen, „Datei öffnen und prüfen“.',
           'Die Eckdaten unter „Inhalt der Sicherung“ prüfen (Stand, Personen, Dokumente).',
           '„Ja, Bestand ersetzen“ wählen. Der ganze Bestand auf diesem Gerät wird ersetzt.',
+          'Die Sicherung bringt ihre eigenen Rechte mit. Hätte die angemeldete Kennung darin keine, wird nicht eingespielt; dürfte sie weniger als heute auf diesem Gerät, steht vorher eine Warnung. Beide nennen die Kennungen, die die Rechte verwalten: Richten Sie das Gerät mit einer davon ein.',
         ],
       },
     ],

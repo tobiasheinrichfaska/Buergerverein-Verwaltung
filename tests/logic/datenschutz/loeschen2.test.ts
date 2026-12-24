@@ -99,3 +99,40 @@ describe('membership deleted in SPG without a leaving day (owner decision 7, MIT
     expect(loeschkandidaten(mitGeloescht(undefined), '2026-11-20')).toEqual([]);
   });
 });
+
+describe('the payer of a running membership is not anonymised', () => {
+  /** person:1 left in 2010 and pays for the membership of somebody else. */
+  const mitZahler = (zahler: Eintrag[], austritt?: string): Bestand => {
+    let b = objektAnlegen(basis(), 'mitgliedschaft:2', 'mitgliedschaft');
+    b = aendern(b, 'z1', 'mitgliedschaft:2', 'mitgliedsnummer', [e('42')], wer);
+    b = aendern(b, 'z2', 'mitgliedschaft:2', 'zahlerPersonId', zahler, wer);
+    if (austritt) b = aendern(b, 'z3', 'mitgliedschaft:2', 'austritt', [e(austritt)], wer);
+    return b;
+  };
+  const kandidaten = (b: Bestand) => loeschkandidaten(b, '2026-11-19').map((k) => k.personId);
+
+  it.each([
+    ['today', mitZahler([e('person:1')])],
+    [
+      'from a later day',
+      mitZahler([e('person:9', undefined, '2026-12-31'), e('person:1', '2027-01-01')]),
+    ],
+    ['until the leaving day still to come', mitZahler([e('person:1')], '2026-12-31')],
+  ])('payer %s: refused with the membership number, no candidate', (_, b) => {
+    expect(() => personAnonymisieren(b, zaehler(), 'person:1', wer)).toThrow(
+      /Zahler der Mitgliedschaft Nr\. 42/,
+    );
+    expect(kandidaten(b)).toEqual([]);
+  });
+
+  it.each([
+    ['the membership has ended', mitZahler([e('person:1')], '2011-01-01')],
+    [
+      'somebody else pays now',
+      mitZahler([e('person:1', undefined, '2020-12-31'), e('person:9', '2021-01-01')]),
+    ],
+  ])('%s: as before', (_, b) => {
+    expect(kandidaten(b)).toEqual(['person:1']);
+    expect(() => personAnonymisieren(b, zaehler(), 'person:1', wer)).not.toThrow();
+  });
+});

@@ -21,6 +21,8 @@ hat Zahlart „s“, ein gültiges Mandat und einen offenen Betrag.
    Der Text des Mitglieds beginnt mit „Guten Tag <Kontoinhaber>“.
 3. Beim Mitglied den „Name des Kontoinhabers“ wieder leeren und zur Seite „Einzug“ zurück.
    Das Mitglied steht unter „Nicht eingezogen“ › „Name des Kontoinhabers fehlt“ mit dem Grund „Das Konto lautet auf einen anderen, sein Name fehlt …“.
+4. Reiter „Mahnlauf“ der Seite „Läufe“ öffnen (das Mitglied hat einen offenen Betrag).
+   Beim Mitglied steht nicht „bitte den Einzug abwarten“; es lässt sich zum Mahnen auswählen.
 
 ## MT-25-01b: Partnerkonto im Einzug
 

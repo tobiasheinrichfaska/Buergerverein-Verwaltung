@@ -272,10 +272,14 @@ final class App
         return 'login:' . substr(hash('sha256', $name . "\0" . $geraetId), 0, 24);
     }
 
-    /** Only FAILED logins count: at 5 failures in this minute, even the right secret waits (429). */
-    private function fehlversucheHoechstens(string $schluessel, int $jetzt): void
+    /**
+     * Only FAILED logins count: at 5 failures in this minute, even the right secret waits (429). The attempt
+     * is counted before the secret is checked, so parallel ones cannot all pass; a correct secret takes its
+     * count back.
+     */
+    private function versuchZaehlen(string $schluessel, int $jetzt): void
     {
-        if ($this->rate->stand($schluessel) >= 5) {
+        if (!$this->rate->zaehlen($schluessel, 5)) {
             throw new HttpFehler(429, 'zu-viele-anfragen', ['Retry-After' => (string) (60 - $jetzt % 60)]);
         }
     }
@@ -453,7 +457,7 @@ final class App
 
     private function schwaerzungenListe(Anfrage $a, ?Inhalt $i, ?array $g, array $m, int $jetzt): Antwort
     {
-        return Antwort::json(200, ['schwaerzungen' => $this->schwaerzungen->liste()]);
+        return Antwort::json(200, ['schwaerzungen' => $this->schwaerzungen->liste($jetzt)]);
     }
 
     // -------------------------------------------------------------- packages
@@ -523,7 +527,9 @@ final class App
     private function dokumentHolen(Anfrage $a, ?Inhalt $i, ?array $g, array $m, int $jetzt): Antwort
     {
         $pfad = $this->ablage->dokumentPfad($m[0]);
-        if (!is_file($pfad)) {
+        $zeile = $this->ablage->dokumentZeile($m[0]);
+        // a cut-off file counts as missing, so the client sends it again
+        if (!is_file($pfad) || ($zeile !== null && filesize($pfad) !== (int) $zeile['groesse'])) {
             throw new HttpFehler(404, 'nicht-gefunden');
         }
         $laenge = (int) filesize($pfad);
@@ -625,7 +631,12 @@ final class App
         $ids = array_column($this->ablage->vollstaende(), 'id');
         $w = Aufbewahrung::auswaehlen($ids);
         foreach ($w['loeschen'] as $id) {
-            $this->ablage->vollstandLoeschen($id);
+            try {
+                $this->ablage->vollstandLoeschen($id);
+            } catch (\RuntimeException $e) {
+                // the upload itself succeeded; the next one tries again
+                error_log('bv-server: retention: ' . $e->getMessage());
+            }
         }
         if ($w['loeschen'] !== []) {
             $this->schwaerzungen->protokoll($jetzt, 'aufbewahrung', null, count($w['loeschen']) . ' Vollstände entfernt, keine Pakete');
@@ -696,12 +707,12 @@ final class App
             throw new HttpFehler(400, 'ungueltige-anfrage');
         }
         $schluessel = $this->loginSchluessel($d['name'], (string) $g['id']);
-        $this->fehlversucheHoechstens($schluessel, $jetzt);
+        $this->versuchZaehlen($schluessel, $jetzt);
         $n = $this->benutzer->pruefen($d['name'], $d['auth']);
         if ($n === null) {
-            $this->rate->zaehlen($schluessel, PHP_INT_MAX);
             throw new HttpFehler(401, 'anmeldung-falsch');
         }
+        $this->rate->zuruecknehmen($schluessel, $jetzt);
         if ((int) $n['lesen'] !== 1) {
             throw new HttpFehler(403, 'nicht-erlaubt');
         }
@@ -734,11 +745,11 @@ final class App
         }
         $name = (string) $this->nutzer['name'];
         $schluessel = $this->loginSchluessel($name, (string) $g['id']);
-        $this->fehlversucheHoechstens($schluessel, $jetzt);
+        $this->versuchZaehlen($schluessel, $jetzt);
         if ($this->benutzer->pruefen($name, $d['authAlt']) === null) {
-            $this->rate->zaehlen($schluessel, PHP_INT_MAX);
             throw new HttpFehler(401, 'anmeldung-falsch');
         }
+        $this->rate->zuruecknehmen($schluessel, $jetzt);
         $this->benutzer->geheimnisSetzen($name, $d['authNeu'], $bund, (string) $a->kopf('x-sitzung'));
         return Antwort::json(200, ['ok' => true]);
     }

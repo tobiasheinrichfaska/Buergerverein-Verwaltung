@@ -23,7 +23,8 @@ Pfade mit „(Verein)“ gibt es nur auf Geräten mit Verbindung zum Vereinsserv
 - [ ] **Neues Mitglied anlegen** — Person, Anschrift, Kontakte und Einzelmitgliedschaft mit freier Mitgliedsnummer.
 - [ ] **Feld ändern oder korrigieren** — „Ändern / Verlauf“: neuer Wert ab einem Tag, der Verlauf bleibt.
 - [ ] **Anschrift oder Kontakt hinzufügen** — erscheint im Detail.
-- [ ] **Austritt erfassen, ändern, zurücknehmen** — bei Familien scheiden alle Teilnehmer mit aus.
+- [ ] **Austritt erfassen, ändern, zurücknehmen** — bei Familien scheiden alle Teilnehmer mit aus; ist Ändern oder
+  Zurücknehmen dort nicht eindeutig, wird es abgelehnt.
 - [ ] **Familie bearbeiten** — aufnehmen, entfernen, abtrennen, umhängen, Hauptmitglied wechseln oder austreten.
 - [ ] **Familienübersicht** — Reiter „Familien“ mit Hinweisen und Sprung zum Mitglied.
 - [ ] **Beitrag zuordnen und beenden** — an der Mitgliedschaft.

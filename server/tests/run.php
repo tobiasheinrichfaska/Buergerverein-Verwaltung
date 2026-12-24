@@ -424,6 +424,147 @@ $tests['Dokumente: Prüfsumme, Ablage außerhalb der Wurzel, HEAD/GET/DELETE'] =
     $w->aufraeumen();
 };
 
+/** A tiny file system in memory whose files take at most `$platz` bytes: a full disk. */
+final class KleinePlatte
+{
+    public static int $platz = PHP_INT_MAX;
+    public static bool $loeschbar = true;
+    /** @var array<string,string> */
+    public static array $dateien = [];
+    /** @var resource|null */
+    public $context;
+    private string $pfad = '';
+    private string $daten = '';
+
+    public function stream_open(string $pfad, string $modus): bool
+    {
+        $this->pfad = $pfad;
+        return true;
+    }
+
+    public function stream_write(string $d): int
+    {
+        $teil = substr($d, 0, max(0, self::$platz - strlen($this->daten)));
+        $this->daten .= $teil;
+        return strlen($teil);
+    }
+
+    public function stream_flush(): bool
+    {
+        return true;
+    }
+
+    public function stream_close(): void
+    {
+        self::$dateien[$this->pfad] = $this->daten;
+    }
+
+    public function stream_metadata(): bool
+    {
+        return true;
+    }
+
+    /** @return array<string,int>|false */
+    public function url_stat(string $pfad, int $flags): array|false
+    {
+        return isset(self::$dateien[$pfad]) ? ['mode' => 0100600, 'size' => strlen(self::$dateien[$pfad])] : false;
+    }
+
+    public function mkdir(): bool
+    {
+        return true;
+    }
+
+    public function rename(string $von, string $nach): bool
+    {
+        self::$dateien[$nach] = self::$dateien[$von];
+        unset(self::$dateien[$von]);
+        return true;
+    }
+
+    public function unlink(string $pfad): bool
+    {
+        if (!self::$loeschbar) {
+            return false;
+        }
+        unset(self::$dateien[$pfad]);
+        return true;
+    }
+}
+
+$tests['Ablage: voller Speicher legt nichts Abgeschnittenes ab, die alte Datei bleibt'] = function (): void {
+    $w = new Welt();
+    stream_wrapper_register('platte', KleinePlatte::class);
+    $ablage = new Buergerverein\Server\Dateiablage($w->pdo, 'platte://s');
+    $alt = str_repeat('a', 300);
+    $ablage->vollstandAblegen('2026-11-20', Buergerverein\Server\Inhalt::ausText($alt), 'g', 1);
+    KleinePlatte::$platz = 1000;
+    $neu = str_repeat('b', 2000);
+    $versuch = function (callable $f): ?string {
+        try {
+            @$f();
+        } catch (Buergerverein\Server\HttpFehler $e) {
+            return $e->status . ' ' . $e->kennung;
+        }
+        return null;
+    };
+    gleich($versuch(fn () => $ablage->vollstandAblegen('2026-11-20', Buergerverein\Server\Inhalt::ausText($neu), 'g', 2)), '507 speicher-voll', 'full state refused');
+    gleich(KleinePlatte::$dateien[$ablage->vollstandPfad('2026-11-20')] ?? null, $alt, 'the old full state is untouched');
+    gleich((int) $ablage->vollstandZeile('2026-11-20')['groesse'], 300, 'and so is its row');
+    $k = hash('sha256', $neu);
+    gleich($versuch(fn () => $ablage->dokumentAblegen($k, Buergerverein\Server\Inhalt::ausText($neu), 'g', 2)), '507 speicher-voll', 'document refused');
+    gleich($ablage->dokumentZeile($k), null, 'no row');
+    pruefe(!isset(KleinePlatte::$dateien[$ablage->dokumentPfad($k)]), 'no file');
+    gleich(array_filter(array_keys(KleinePlatte::$dateien), fn ($p) => str_contains($p, '.tmp-')), [], 'no temp file left');
+    stream_wrapper_unregister('platte');
+    KleinePlatte::$platz = PHP_INT_MAX;
+    KleinePlatte::$dateien = [];
+    $w->aufraeumen();
+};
+
+$tests['Ablage: lässt sich eine Datei nicht löschen, bleibt die Zeile und es ist ein Fehler'] = function (): void {
+    $w = new Welt();
+    stream_wrapper_register('platte', KleinePlatte::class);
+    $ablage = new Buergerverein\Server\Dateiablage($w->pdo, 'platte://s');
+    $k = hash('sha256', 'inhalt');
+    $ablage->dokumentAblegen($k, Buergerverein\Server\Inhalt::ausText('inhalt'), 'g', 1);
+    $ablage->vollstandAblegen('2026-11-20', Buergerverein\Server\Inhalt::ausText('voll'), 'g', 1);
+    KleinePlatte::$loeschbar = false;
+    foreach ([fn () => $ablage->dokumentLoeschen($k), fn () => $ablage->vollstandLoeschen('2026-11-20')] as $f) {
+        $fehler = false;
+        try {
+            $f();
+        } catch (\RuntimeException) {
+            $fehler = true;
+        }
+        pruefe($fehler, 'deleting fails loudly');
+    }
+    pruefe($ablage->dokumentZeile($k) !== null && $ablage->vollstandZeile('2026-11-20') !== null, 'the rows stay');
+    KleinePlatte::$loeschbar = true;
+    pruefe($ablage->dokumentLoeschen($k) && $ablage->vollstandLoeschen('2026-11-20'), 'later it works');
+    stream_wrapper_unregister('platte');
+    KleinePlatte::$dateien = [];
+    $w->aufraeumen();
+};
+
+$tests['Dokumente: eine abgeschnittene Datei gilt als fehlend und wird neu geschrieben'] = function (): void {
+    $w = new Welt();
+    $g = $w->geraet();
+    $bytes = random_bytes(500);
+    $k = hash('sha256', $bytes);
+    gleich($g->dokument($w, $bytes)->status, 201, 'stored');
+    $pfad = (new Buergerverein\Server\Dateiablage($w->pdo, $w->speicher))->dokumentPfad($k);
+    file_put_contents($pfad, substr($bytes, 0, 200));
+    clearstatcache();
+    gleich($g->hole($w, "/dokumente/$k", 'HEAD')->status, 404, 'HEAD: not there');
+    gleich($g->hole($w, "/dokumente/$k")->status, 404, 'GET: not there');
+    gleich($g->dokument($w, $bytes)->status, 200, 'sent again');
+    clearstatcache();
+    gleich(file_get_contents($pfad), $bytes, 'repaired');
+    gleich($g->hole($w, "/dokumente/$k", 'HEAD')->laenge, 500, 'HEAD: there again');
+    $w->aufraeumen();
+};
+
 $tests['Vollstände: ablegen, ersetzen, Liste, Abruf, Datum, Größe'] = function (): void {
     $w = new Welt(['vollstand_bytes' => 2000]);
     $g = $w->geraet();
@@ -732,6 +873,81 @@ $tests['Schwärzen: zwei Geräte zweier berechtigter Benutzer, dann sofort gelö
 };
 
 
+$tests['Schwärzen: scheitert das Löschen der Dateien, wird es bei jeder Wiederholung zu Ende geführt'] = function (): void {
+    $w = new Welt();
+    $a = $w->geraet();
+    $b = $w->geraet($a);
+    gleich($a->json($w, 'POST', '/geraete/rechteauszug', ['eintraege' => [
+        ['geraetId' => $a->id, 'benutzer' => 'anna', 'datenschutz' => true],
+        ['geraetId' => $b->id, 'benutzer' => 'berta', 'datenschutz' => true],
+    ]])->status, 200, 'extract');
+    $sqlite = $w->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite';
+    $sperren = fn () => $w->pdo->exec('CREATE TRIGGER bv_nein BEFORE DELETE ON dokumente '
+        . ($sqlite ? "BEGIN SELECT RAISE(ABORT, 'nein'); END" : "FOR EACH ROW SIGNAL SQLSTATE '45000'"));
+    $put = fn (string $bytes) => $w->senden($a->anfrage('PUT', '/vollstaende/2026-11-20', $bytes, 'application/octet-stream'));
+    $liste = fn (string $id) => array_values(array_filter($a->hole($w, '/schwaerzungen')->dekodiert()['schwaerzungen'], static fn ($x) => $x['id'] === $id))[0];
+    $gibt = fn (string $bytes) => $w->pdo->query("SELECT COUNT(*) FROM dokumente WHERE kennung = '" . hash('sha256', $bytes) . "'")->fetchColumn() > 0;
+
+    // repeated by signing again
+    foreach (['eins', 'zwei'] as $d) {
+        gleich($a->dokument($w, $d)->status, 201, 'document');
+    }
+    gleich($put('alt')->status, 201, 'old full state');
+    $text = auftrag([], [hash('sha256', 'eins'), hash('sha256', 'zwei')], ['2026-11-20']);
+    auftragSignieren($w, $a, $text);
+    $sperren();
+    gleich(auftragSignieren($w, $b, $text)->status, 500, 'a deletion fails');
+    gleich($liste(hash('sha256', $text))['ausgefuehrt'], null, 'not reported as carried out');
+    gleich($a->hole($w, '/vollstaende/2026-11-20')->status, 404, 'the full state is gone all the same');
+    $w->uhr->t += 60;
+    gleich($put('neu')->status, 201, 'a later full state of the same day');
+    $w->pdo->exec('DROP TRIGGER bv_nein');
+    $r = auftragSignieren($w, $b, $text);
+    gleich($r->status, 200, 'repeat');
+    pruefe($r->dekodiert()['ausgefuehrt'] !== null, 'now carried out');
+    gleich($r->dekodiert()['ergebnis'], ['pakete' => 0, 'dokumente' => 2, 'vollstaende' => 1], 'counts of the order');
+    pruefe(!$gibt('eins') && !$gibt('zwei'), 'documents gone');
+    gleich(file_get_contents($a->hole($w, '/vollstaende/2026-11-20')->datei), 'neu', 'the later full state stays');
+
+    // finished by the list, too: the devices send no repeat
+    $a->dokument($w, 'drei');
+    $t2 = auftrag([], [hash('sha256', 'drei')], [], 'C:4');
+    auftragSignieren($w, $a, $t2);
+    $sperren();
+    gleich(auftragSignieren($w, $b, $t2)->status, 500, 'fails again');
+    gleich($liste(hash('sha256', $t2))['ausgefuehrt'], null, 'the list still answers while it fails');
+    $w->pdo->exec('DROP TRIGGER bv_nein');
+    pruefe($liste(hash('sha256', $t2))['ausgefuehrt'] !== null, 'finished by the list');
+    pruefe(!$gibt('drei'), 'document gone');
+    $arten = array_column($a->hole($w, '/geraete')->dekodiert()['protokoll'], 'art');
+    gleich(count(array_keys($arten, 'schwaerzung-ausgefuehrt', true)), 2, 'logged once each');
+    $w->aufraeumen();
+};
+
+$tests['Schwärzen: ein nachgeholtes Löschen lässt den Vollstand derselben Sekunde stehen'] = function (): void {
+    $w = new Welt();
+    $a = $w->geraet();
+    $b = $w->geraet($a);
+    gleich($a->json($w, 'POST', '/geraete/rechteauszug', ['eintraege' => [
+        ['geraetId' => $a->id, 'benutzer' => 'anna', 'datenschutz' => true],
+        ['geraetId' => $b->id, 'benutzer' => 'berta', 'datenschutz' => true],
+    ]])->status, 200, 'extract');
+    $put = fn (string $bytes) => $w->senden($a->anfrage('PUT', '/vollstaende/2026-11-20', $bytes, 'application/octet-stream'));
+    gleich($put('alt')->status, 201, 'old full state');
+    $text = auftrag([], [], ['2026-11-20']);
+    auftragSignieren($w, $a, $text);
+    pruefe(auftragSignieren($w, $b, $text)->dekodiert()['ausgefuehrt'] !== null, 'carried out');
+    gleich($put('neu')->status, 201, 'the redacted full state, laid within the same second');
+    // a database from before the column: the order carried out earlier is checked once more
+    $w->pdo->exec('UPDATE schwaerzungen SET dateien_geloescht = NULL');
+    $w->uhr->t += 86400;
+    gleich($a->hole($w, '/schwaerzungen')->status, 200, 'list');
+    $r = $a->hole($w, '/vollstaende/2026-11-20');
+    gleich($r->status, 200, 'the new full state is still there');
+    gleich(file_get_contents($r->datei), 'neu', 'unchanged');
+    $w->aufraeumen();
+};
+
 // ------------------------------------------------------------------ F': users, write lock, proposals
 
 function geheimnis(string $zeichen): string
@@ -806,6 +1022,93 @@ $tests['F′: Aufbewahrung der Vollstände (4 Tage, 4 Wochen, 12 Monate)'] = fun
     // a week: of seven days in one week the newest 4 days stay; the week keeps its newest (already there)
     $woche = Buergerverein\Server\Aufbewahrung::auswaehlen(['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07']);
     gleich($woche['behalten'], ['2026-11-07', '2026-11-06', '2026-11-05', '2026-11-04'], 'same week and month: the newest four');
+};
+
+/** Runs `$bei` whenever a user row is read: stands for a request arriving while another one is being checked. */
+final class HakenAbfrage extends PDOStatement
+{
+    public static ?Closure $bei = null;
+
+    public function execute(?array $params = null): bool
+    {
+        if (self::$bei !== null && str_starts_with($this->queryString, 'SELECT * FROM benutzer WHERE')) {
+            (self::$bei)();
+        }
+        return parent::execute($params);
+    }
+}
+
+$tests['F′: Anmeldebegrenzung gilt auch für gleichzeitige Versuche'] = function (): void {
+    [$w, $v] = fWelt();
+    [$g, $s] = fNutzer($w, $v, 'anna', true, true);
+    $falsch = [
+        'Anmeldung' => fn () => sx($w, $g, null, 'POST', '/benutzer/anmelden', ['name' => 'anna', 'auth' => geheimnis('x')]),
+        'Passphrase' => fn () => sx($w, $g, $s, 'POST', '/benutzer/passphrase', ['authAlt' => geheimnis('x'), 'authNeu' => geheimnis('b'), 'bund' => '{}']),
+    ];
+    $w->pdo->setAttribute(PDO::ATTR_STATEMENT_CLASS, [HakenAbfrage::class]);
+    foreach ($falsch as $wo => $versuch) {
+        $w->uhr->t += 60;
+        $geprueft = 0;
+        $antworten = [];
+        HakenAbfrage::$bei = function () use (&$geprueft, &$antworten, $versuch): void {
+            if (++$geprueft < 12) {
+                $antworten[] = $versuch()->status;
+            }
+        };
+        $antworten[] = $versuch()->status;
+        HakenAbfrage::$bei = null;
+        gleich($geprueft, 5, "$wo: only five secrets are checked");
+        sort($antworten);
+        gleich($antworten, [401, 401, 401, 401, 401, 429], "$wo: the sixth waits");
+    }
+    $w->uhr->t += 60;
+    for ($i = 0; $i < 8; $i++) {
+        fLogin($w, $g, 'anna', 'a');   // successful logins still do not count
+    }
+    $w->aufraeumen();
+};
+
+$tests['F′: ein Name in anderer Schreibweise ist ein anderer Name (MariaDB vergleicht ohne Groß/Klein)'] = function (): void {
+    [$w, $v] = fWelt();
+    if ($w->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
+        // as MariaDB's default collation does
+        $w->pdo->exec('DROP TABLE benutzer');
+        $w->pdo->exec('CREATE TABLE benutzer (name VARCHAR(64) NOT NULL PRIMARY KEY COLLATE NOCASE, auth_hash VARCHAR(255) NOT NULL, lesen INTEGER NOT NULL DEFAULT 1, schreiben INTEGER NOT NULL DEFAULT 0, bund TEXT NOT NULL, angelegt BIGINT NOT NULL, letzte_anmeldung BIGINT NULL)');
+    }
+    [$g] = fNutzer($w, $v, 'anna', true, false);
+    foreach (['Anna', 'ANNA'] as $name) {
+        $r = sx($w, $g, null, 'POST', '/benutzer/anmelden', ['name' => $name, 'auth' => geheimnis('a')]);
+        gleich($r->status, 401, "login as $name");
+    }
+    $b = new Buergerverein\Server\Benutzer($w->pdo, 4);
+    gleich($b->finden('Anna'), null, 'not found');
+    gleich($b->rechteSetzen('Anna', true, true), false, 'no rights change');
+    gleich((int) $b->finden('anna')['schreiben'], 0, 'rights untouched');
+    gleich($b->entfernen('Anna'), false, 'not removed');
+    pruefe($b->finden('anna') !== null, 'still there');
+    $w->aufraeumen();
+};
+
+$tests['F′: ein unbekannter Name braucht so lange wie ein falsches Geheimnis'] = function (): void {
+    $w = new Welt();
+    $b = new Buergerverein\Server\Benutzer($w->pdo, 10);
+    $b->anlegen('anna', geheimnis('a'), true, false, '{}', 1);
+    // computing time of this process, not the clock: other programs on the machine must not decide the test
+    $rechenzeit = function (): int {
+        $r = getrusage();
+        return ($r['ru_utime.tv_sec'] + $r['ru_stime.tv_sec']) * 1000000 + $r['ru_utime.tv_usec'] + $r['ru_stime.tv_usec'];
+    };
+    $dauer = ['anna' => PHP_INT_MAX, 'niemand' => PHP_INT_MAX];
+    for ($i = 0; $i < 9; $i++) {
+        foreach (array_keys($dauer) as $name) {
+            $t = $rechenzeit();
+            gleich($b->pruefen($name, geheimnis('x')), null, "wrong: $name");
+            $dauer[$name] = min($dauer[$name], $rechenzeit() - $t);
+        }
+    }
+    $verhaeltnis = $dauer['niemand'] / $dauer['anna'];
+    pruefe($verhaeltnis > 0.6 && $verhaeltnis < 1.5, sprintf('unknown/known time %.2f', $verhaeltnis));
+    $w->aufraeumen();
 };
 
 $tests['F′: Benutzer, Anmeldung, Schlüssel nur nach richtigem Login'] = function (): void {

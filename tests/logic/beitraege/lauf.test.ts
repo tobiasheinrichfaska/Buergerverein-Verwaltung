@@ -11,6 +11,7 @@ import {
 } from '../../../src/logic/beitraege/lauf';
 import {
   beitragsartAnlegen,
+  beitragsartBeenden,
   beitragszuordnungAnlegen,
   beitragszuordnungBeenden,
 } from '../../../src/logic/modell/beitraege';
@@ -419,5 +420,27 @@ describe('Beitragslauf: Warnung bei Sollbuchungen aus anderer Quelle (SPG-Import
     expect(laufVorschau(r, einst).mitFremdenSollbuchungen).toBe(1);
     expect(laufVorschau(r, { ...einst, jahr: 2028 }).mitFremdenSollbuchungen).toBe(0);
     expect(laufVorschau(b, einst).mitFremdenSollbuchungen).toBe(0);
+  });
+});
+
+describe('Beitragslauf: beendete Beitragsart', () => {
+  it('charges nothing after the last day, says why once, and counts it no more', () => {
+    const neu = zaehler();
+    const { b } = klein([{ euro: 30, zahlweise: 'm' }]);
+    const art = def([...b.objekte.values()].find((o) => o.art === 'beitragsart')).id;
+    const beendet = beitragsartBeenden(b, neu, art, '2026-12-31', wer);
+    const einst = { jahr: 2027, zeitraum: 'jahr' as const, stichtag };
+    const v = laufVorschau(beendet, einst);
+    expect(v.anzahlNeu).toBe(0);
+    expect(v.nichtZuordenbar.map((x) => x.grund)).toEqual([
+      'Beitragsart E0 ist am Fälligkeitstag beendet: nicht berechnet, bitte Zuordnung prüfen',
+    ]);
+    // the months up to the last day are charged as before
+    expect(laufVorschau(beendet, { ...einst, jahr: 2026 }).anzahlNeu).toBe(12);
+    expect(beitragsarten(beendet, '2026-12-31').gesamtAnzahl).toBe(1);
+    expect(beitragsarten(beendet, '2027-01-01')).toMatchObject({
+      gesamtAnzahl: 0,
+      gesamtJahressummeCent: 0,
+    });
   });
 });

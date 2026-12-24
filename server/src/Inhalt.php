@@ -38,7 +38,10 @@ final class Inhalt
                 throw new HttpFehler(413, 'zu-gross');
             }
             hash_update($hash, $teil);
-            fwrite($strom, $teil);
+            if (fwrite($strom, $teil) !== strlen($teil)) {
+                fclose($strom);
+                throw self::voll();
+            }
         }
         rewind($strom);
         return new self($strom, $summe, hash_final($hash));
@@ -61,7 +64,13 @@ final class Inhalt
         return $t === false ? '' : $t;
     }
 
-    /** Copy the bytes into a file (mode 0600). */
+    /** The disk or the temp folder took less than sent: never keep a cut-off file. */
+    private static function voll(): HttpFehler
+    {
+        return new HttpFehler(507, 'speicher-voll');
+    }
+
+    /** Copy the bytes into a file (mode 0600); throws when not all of them arrive there. */
     public function inDatei(string $ziel): void
     {
         rewind($this->strom);
@@ -70,7 +79,10 @@ final class Inhalt
             throw new \RuntimeException('cannot write');
         }
         chmod($ziel, 0600);
-        stream_copy_to_stream($this->strom, $f);
-        fclose($f);
+        $kopiert = stream_copy_to_stream($this->strom, $f);
+        $geschrieben = fflush($f);
+        if (!fclose($f) || !$geschrieben || $kopiert !== $this->groesse) {
+            throw self::voll();
+        }
     }
 }

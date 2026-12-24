@@ -30,7 +30,11 @@ Voraussetzung: App mit dem Beispielverein (oder einem übernommenen Bestand), an
 1. Einen camt.053-Auszug mit einer Rücklastschrift (Eintrag mit `RtrInf`, z. B. Grund `AC04`) einlesen, deren
    End-to-End-Referenz keinem vermerkten Einzug gehört.
 2. Über den Zeilen steht „Der Auszug enthält 1 Rücklastschrift(en) …“. Die Zeile trägt rot „Rücklastschrift – Grund: AC04: Die Lastschrift kam zurück. Bitte nicht als Zahlung buchen.“ Darunter: „Keine sichere Zuordnung: … Es wird nichts gebucht.“
-3. Bei einer solchen Rücklastschrift als Ausgang (Minusbetrag) gibt es keinen Buchen-Knopf. Steht sie ausnahmsweise als Eingang im Auszug, ist „Als Zahlung buchen“ gesperrt, bis „Trotzdem als Zahlung buchen“ angehakt ist. Mit bekannter Referenz siehe MT-27-12.
+3. Bei einer solchen Rücklastschrift als Ausgang (Minusbetrag) gibt es keinen Buchen-Knopf. Mit bekannter Referenz siehe MT-27-12.
+   Ein Eintrag mit `RtrInf` als Eingang (`CRDT`, auch mit `RvslInd` = `true`: eine Zahlung des Vereins kam zurück) steht
+   mit Plusbetrag und „Rückgabe – Grund: …“ da, zählt nicht bei den Rücklastschriften, und „Als Zahlung buchen“ ist
+   gesperrt, bis „Trotzdem als Zahlung buchen“ angehakt ist. Ebenso ein Eingang mit `RvslInd` = `true` ohne `RtrInf`;
+   die Zeile sagt dann nur „Rückgabe“.
 4. Nach dem Einlesen sind die Salden unter „Rückstände“ unverändert.
 
 ## MT-27-05: Sammelbuchung, jede Zeile für sich
@@ -176,6 +180,11 @@ Voraussetzung: MT-27-11 Schritt 2 (Zahlung mit Referenz gebucht) und ein erfunde
    Das Mitglied wird gemahnt (Kästchen), nicht mit „bitte den Einzug abwarten“ übergangen.
 6. Den Auszug noch einmal einlesen.
    Die Zeile sagt „Diese Rücklastschrift ist schon gebucht.“ und bietet keinen Knopf.
-7. Ein Auszug ohne `Chrgs` (Gebühr nicht genannt).
+   Auch die Gutschrift aus MT-27-11 noch einmal einlesen: „Achtung: Zu dieser Lastschrift ist schon eine
+   Rücklastschrift gebucht: das Geld ging zurück.“; „Als Zahlung buchen“ ist gesperrt, bis „Trotzdem noch einmal
+   buchen“ angehakt ist. Dasselbe, wenn die Rücklastschrift vor der Gutschrift gebucht wurde.
+7. Eine Überweisung und eine Belastung, deren `<EndToEndId>` nur `NOTPROVIDED` lautet: die Überweisung buchen,
+   dann den Auszug noch einmal lesen. Die Belastung bietet keine Rücklastschrift an.
+8. Ein Auszug ohne `Chrgs` (Gebühr nicht genannt).
    Das Feld ist leer, darunter „Der Auszug nennt keine Gebühr: bitte den Betrag von der Bank eintragen.“ Es wird nie
    ein Betrag vorbelegt, den die Bank nicht genannt hat.

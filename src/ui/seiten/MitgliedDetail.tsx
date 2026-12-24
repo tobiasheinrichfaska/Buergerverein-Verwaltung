@@ -25,7 +25,8 @@ import {
   umhaengen,
 } from '../../logic/modell/familie';
 import type { ZahlerwechselVermerk } from '../../logic/modell/kontoinhaber';
-import { mitgliederliste, suchen } from '../../logic/ansichten/mitgliederliste';
+import { austrittNachziehen, eintrittNachziehen } from '../../logic/modell/mitglied';
+import { familienTreffer, mitgliederliste, suchen } from '../../logic/ansichten/mitgliederliste';
 import type { Bestand } from '../../logic/modell/typen';
 import { useBestand } from '../bestandKontext';
 import { SpeicherHinweis } from '../SpeicherHinweis';
@@ -371,13 +372,19 @@ export function MitgliedDetailSeite({
   const speichern = (objektId: string, feld: string, nachher: Feld, grund: string) => {
     if (!darf(benutzerName(), 'feld-aendern', objektId)) throw new Error('Nicht erlaubt');
     const id = `app-${crypto.randomUUID()}`;
+    const wer = {
+      am: jetzt(),
+      von: benutzerName(),
+      geraet: GERAET,
+      ...(grund ? { grund } : {}),
+    };
+    const r = aendern(b, id, objektId, feld, nachher, wer);
+    const neu = () => crypto.randomUUID();
+    // an earlier entry day takes along what began on the old one, a changed leaving day the family's
+    // participations (same change)
+    const mit = feld === 'eintritt' ? eintrittNachziehen(b, r, neu, objektId, wer) : r;
     return bestandSchreiben(
-      aendern(b, id, objektId, feld, nachher, {
-        am: jetzt(),
-        von: benutzerName(),
-        geraet: GERAET,
-        ...(grund ? { grund } : {}),
-      }),
+      feld === 'austritt' ? austrittNachziehen(b, r, neu, objektId, wer) : mit,
     );
   };
   const uebernehmen = (bau: (neu: () => string) => Bestand) =>
@@ -582,11 +589,11 @@ function FamilienaktionenInnen({
     m.objekt.felder.some((f) => f.feld === 'art' && f.wert === 'familie');
   const gefunden = ersteN(
     suche.trim()
-      ? [
-          ...new Map(
-            suchen(mitgliederliste(b, heute()), suche).map((z) => [z.personId, z]),
-          ).values(),
-        ].filter((z) => z.personId !== personId)
+      ? familienTreffer(
+          suchen(mitgliederliste(b, tag || heute()), suche),
+          art === 'umhaengen' ? 'umhaengen' : 'aufnehmen',
+          { personId, mitgliedschaftId: m.objekt.id },
+        )
       : [],
     6,
     SUCHE_EINGRENZEN,
@@ -734,7 +741,7 @@ function FamilienaktionenInnen({
               </label>
               <ul style={{ margin: 0, paddingLeft: 16 }}>
                 {treffer.map((z) => (
-                  <li key={z.personId}>
+                  <li key={art === 'umhaengen' ? z.mitgliedschaftId : z.personId}>
                     <label>
                       <input
                         type="radio"

@@ -20,7 +20,7 @@ export type Kennungen = () => string;
 const wertText = (w: Wert | undefined) => (w === null || w === undefined ? '' : String(w));
 
 /** A person's name for a hint: first and last name on the day, the id if the person has no name. */
-function namePerson(b: Bestand, personId: string, tag: Tag): string {
+export function namePerson(b: Bestand, personId: string, tag: Tag): string {
   const p = b.objekte.get(personId);
   const namen = [
     wertText(wertAm(p?.felder.vorname, tag)),
@@ -141,8 +141,9 @@ function geplantesEnde(z: Objekt, tag: Tag): Tag | undefined {
 /**
  * Moves fee assignments (in force the day before `ab`) to another membership or person (`bezug` replaces
  * parts of the reference): a copy applies from `ab` on and keeps a planned end; the original ends the day
- * before, so nobody is charged twice (the history stays). An assignment that ends anyway before `ab` is
- * left as it is.
+ * before, so nobody is charged twice (the history stays). The copy names its original
+ * (`bezug.uebernommenVon`), so the fee run sees what was booked for it. An assignment that ends anyway
+ * before `ab` is left as it is.
  */
 export function zuordnungenMitnehmen(
   b: Bestand,
@@ -158,7 +159,7 @@ export function zuordnungenMitnehmen(
     const ende = geplantesEnde(z, davor);
     if (ende !== undefined && ende < ab) continue;
     const id = `beitragszuordnung:${neu()}`;
-    r = objektAnlegen(r, id, 'beitragszuordnung', { ...z.bezug, ...bezug });
+    r = objektAnlegen(r, id, 'beitragszuordnung', { ...z.bezug, ...bezug, uebernommenVon: z.id });
     r = kopieren(r, neu, z, id, wer, ['gueltig']);
     const gueltig: Eintrag = { ...eintrag(true, ab, wer), ...(ende ? { gueltigBis: ende } : {}) };
     r = aendern(r, `fam-${neu()}`, id, 'gueltig', [gueltig], wer);
@@ -218,6 +219,23 @@ export function angehoerigenAufnehmen(
   return r;
 }
 
+/**
+ * A participation must not end before a planned head period of the person: ending leaves out what starts
+ * later, so the family would have no head from that day, while the payer still names the person. Nor may
+ * somebody else become head before it: the planned entry would stay, so the family would have two heads.
+ */
+function keinWechselVorgemerkt(b: Bestand, t: Objekt, letzterTag: Tag): void {
+  const ab = (t.felder.rolle ?? [])
+    .map((e) => (e.wert === 'haupt' ? (e.gueltigAb ?? '') : ''))
+    .filter((x) => x > letzterTag)
+    .sort()[0];
+  if (ab === undefined) return;
+  const tag = ab.split('-').reverse().join('.');
+  throw new BestandFehler(
+    `${namePerson(b, t.bezug.personId ?? '', ab)} ist ab dem ${tag} als Hauptmitglied vorgemerkt. Erst mit „Hauptmitglied wechseln …“ zum ${tag} ein anderes Hauptmitglied bestimmen.`,
+  );
+}
+
 /** A dependant leaves the family on a day (last day of the participation); the head cannot be removed. */
 export function angehoerigenEntfernen(
   b: Bestand,
@@ -231,6 +249,7 @@ export function angehoerigenEntfernen(
   if (wertText(wertAm(t.felder.rolle, bis)) === 'haupt')
     throw new BestandFehler('Das Hauptmitglied bleibt in seiner Mitgliedschaft');
   if (!offenNach(t, bis)) throw new BestandFehler('Die Teilnahme ist an diesem Tag schon beendet');
+  keinWechselVorgemerkt(b, t, bis);
   const nachher = endenAm(t.felder.rolle ?? [], bis, wer);
   const r = aendern(b, `fam-${neu()}`, teilnahmeId, 'rolle', nachher, wer);
   // the person's own fee assignments in the family end with the participation
@@ -288,6 +307,7 @@ export function abtrennen(
   if (rolle === 'haupt') throw new BestandFehler('Das Hauptmitglied kann sich nicht abtrennen');
   if (!offenNach(t, davor))
     throw new BestandFehler('Die Teilnahme ist an diesem Tag schon beendet');
+  keinWechselVorgemerkt(b, t, davor);
   const person = objekt(b, personId);
 
   let r = aendern(
@@ -374,12 +394,18 @@ export function umhaengen(
   if (rolle === 'haupt') throw new BestandFehler('Die Rolle „haupt“ kann nicht vergeben werden');
   const ziel = objekt(b, zielMitgliedschaftId);
   if (ziel.art !== 'mitgliedschaft') throw new BestandFehler('Keine Mitgliedschaft');
+  // the leaving and the deletion as recorded today
+  const heute = wer.am.slice(0, 10);
+  const austritt = wertText(wertAm(ziel.felder.austritt, heute));
+  if ((austritt !== '' && austritt < ab) || wertText(wertAm(ziel.felder.geloescht, heute)) !== '')
+    throw new BestandFehler('Die Zielmitgliedschaft ist an diesem Tag beendet');
   if (
     !teilnahmenAm(b, zielMitgliedschaftId, ab).some((x) => wertAm(x.felder.rolle, ab) === 'haupt')
   )
     throw new BestandFehler('Die Zielmitgliedschaft hat an diesem Tag kein Hauptmitglied');
   if (!offenNach(t, davor))
     throw new BestandFehler('Die Teilnahme ist an diesem Tag schon beendet');
+  keinWechselVorgemerkt(b, t, davor);
   const nachher = endenAm(t.felder.rolle ?? [], davor, wer);
   let r = aendern(b, `fam-${neu()}`, teilnahmeId, 'rolle', nachher, wer);
   // the person's own fee assignments move with them
@@ -462,6 +488,14 @@ export function hauptmitgliedWechseln(
     throw new BestandFehler('Die Person gehört an diesem Tag nicht zu dieser Mitgliedschaft');
   if (!alt) throw new BestandFehler('Die Mitgliedschaft hat an diesem Tag kein Hauptmitglied');
   if (alt.id === neuT.id) throw new BestandFehler('Die Person ist schon Hauptmitglied');
+  // a change planned on `ab` itself is redirected; one for a later day has to be settled first
+  for (const t of b.objekte.values())
+    if (
+      t.art === 'teilnahme' &&
+      t.bezug.mitgliedschaftId === mitgliedschaftId &&
+      t.bezug.personId !== neuePersonId
+    )
+      keinWechselVorgemerkt(b, t, ab);
   let r = aendern(
     b,
     `fam-${neu()}`,
@@ -544,6 +578,7 @@ export function hauptmitgliedAustreten(
     (x) => wertAm(x.felder.rolle, austritt) === 'haupt',
   );
   if (!alt) throw new BestandFehler('Die Mitgliedschaft hat an diesem Tag kein Hauptmitglied');
+  keinWechselVorgemerkt(b, alt, austritt);
   const w = hauptmitgliedWechseln(
     b,
     neu,

@@ -50,6 +50,9 @@ Voraussetzung: Test-Instanz oder lokale App, frisch eingerichtet (erfundene Date
 1. Als „anna“ bei „bert“ das Recht „Benutzer und Rechte verwalten“ abhaken und speichern (sie bleibt allein Verwalterin).
 2. Bei „anna“ selbst das Recht „Benutzer und Rechte verwalten“ abhaken und speichern: Meldung „Mindestens ein Benutzer muss Benutzer und Rechte verwalten dürfen.“
 
+3. „bert“ das Recht wieder geben und „anna“ es mit „Gültig ab“ im nächsten Monat nehmen. Dann „bert“ sperren.
+   **Erwartet:** rote Meldung „Mindestens ein Benutzer … Am … gäbe es keinen.“; „bert“ bleibt nicht gesperrt.
+
 ## MT-30-08: Gültig ab
 
 1. Für „bert“ unter „Rechte“ das Lesen von „Auswertungen“ anhaken, „Gültig ab“ auf morgen stellen, speichern.
@@ -112,3 +115,18 @@ Voraussetzung: Rechte sind vergeben. Testbenutzer „carl“ hat Lesen und Schre
    Die Seite „Einzug“ ist wieder da; ein schon gewählter Stichtag ist erhalten.
 9. Die Seite „Rückstände“ öffnen und bei einer Zeile „Mitglied öffnen“ klicken.
    Das Mitglied erscheint; „Austritt erfassen …“, „Anschrift hinzufügen“ und „Kontakt hinzufügen“ sind grau.
+
+## Rechte mit späteren und früheren Tagen
+
+1. Als Verwalterin „Bert“ das Recht „Benutzer und Rechte verwalten“ geben und es ihm mit „Gültig ab“ im nächsten Monat wieder nehmen.
+2. Sich selbst das Recht ab heute nehmen wollen.
+   **Erwartet:** rote Meldung „Mindestens ein Benutzer … Am … gäbe es keinen.“; nichts geändert.
+3. Sich ab heute ein Seitenrecht nehmen, danach ein weiteres mit „Gültig ab“ vor einem Monat.
+   **Erwartet:** beide Seitenrechte fehlen heute; das zuerst genommene kommt nicht zurück.
+4. „Bert“ alle Rechte geben und mit „Gültig ab“ im nächsten Monat eine Seite wegnehmen. Danach ab heute eine andere Seite
+   wegnehmen.
+   **Erwartet:** ab heute fehlt die zweite Seite, ab dem nächsten Monat fehlen beide; die vorgemerkte Einschränkung
+   bleibt.
+5. „Bert“ nur „Mitglieder“ geben, mit „Gültig ab“ morgen zusätzlich „Einzug“. Danach ab heute alle Seiten wegnehmen
+   und gleich darauf ab heute „Mitglieder“ wiedergeben. Am nächsten Tag (oder mit vorgestelltem Gerätedatum) als „Bert“
+   anmelden. **Erwartet:** „Bert“ hat „Mitglieder“; „Einzug“ ist nicht zurückgekommen.

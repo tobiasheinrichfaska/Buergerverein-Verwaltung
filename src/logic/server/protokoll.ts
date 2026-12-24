@@ -125,6 +125,7 @@ const TEXTE: Readonly<Record<string, string>> = {
   'nicht-erlaubt': 'Dieses Gerät darf das nicht (nur Verwalter-Geräte).',
   'ungueltige-anfrage': 'Der Server hat die Anfrage nicht verstanden.',
   intern: 'Auf dem Server ist ein Fehler aufgetreten.',
+  'speicher-voll': 'Auf dem Server ist kein Speicherplatz frei: Die Datei wurde nicht gespeichert.',
   'nicht-berechtigt':
     'Dieses Gerät ist am Server nicht für den Datenschutz eingetragen (Rechteauszug eines Verwalter-Geräts fehlt).',
   'signatur-falsch': 'Die Signatur des Löschauftrags stimmt nicht.',

@@ -8,6 +8,8 @@ Stand 19.11.2026. Getestet mit `dist/index.html` und dem Beispielverein (erfunde
 2. Beim Hauptmitglied der alten Familie „Umhängen …“ wählen, ein Kind wählen, die Ehefrau über die Suche als Ziel wählen, gleiches Datum, „Ausführen“.
 
 **Erwartet:** Das Kind erscheint bei der Ehefrau als Teilnehmer (Rolle „Kind“), ihre Mitgliedschaft ist „Familie“; in der alten Familie ist das Kind ab dem Datum beendet. Verlauf zeigt jeden Schritt.
+Die Trefferliste der Zielsuche nennt jede laufende Familie nur einmal (mit dem Hauptmitglied), beendete Mitgliedschaften und die eigene
+fehlen.
 
 ## MT-11-02: Hauptmitglied wechseln / tritt aus
 
@@ -39,3 +41,20 @@ Voraussetzung: In einer Familie ist ein Angehöriger schon zum 31.12. dieses Jah
    Hauptmitglied; bitte rechtzeitig wechseln.“
 2. Beim neuen Hauptmitglied die Teilnahme mit „Ändern / Verlauf“ öffnen.
    Der Eintrag „Hauptmitglied“ endet am 31.12.; er ist nicht unbefristet.
+
+## MT-11-05: Ein vorgemerkter Hauptmitglied-Wechsel wird nicht abgeschnitten
+
+1. Bei einer Familie „Hauptmitglied wechseln …“ wählen, den Angehörigen wählen, den 01.01. des nächsten Jahres eintragen, „Ausführen“.
+2. Beim selben Angehörigen „Aus der Familie entfernen …“ wählen, letzten Tag 31.12. dieses Jahres, „Ausführen“.
+   **Erwartet:** rote Meldung „… ist ab dem 01.01.… als Hauptmitglied vorgemerkt …“; nichts geändert. Ebenso bei
+   „Eigene Mitgliedschaft abtrennen …“ und „Umhängen …“ zum 01.01.
+3. „Hauptmitglied wechseln …“ zum 01.01. wählen, das bisherige Hauptmitglied wählen, „Ausführen“, dann Schritt 2 wiederholen.
+   **Erwartet:** Der Angehörige wird entfernt, die Familie behält ihr Hauptmitglied.
+4. Bei einer anderen Familie „Hauptmitglied wechseln …“ zum 01.01. auf den Angehörigen ausführen, danach zum 01.06.
+   desselben Jahres zurück auf das bisherige Hauptmitglied. Dann beim (noch) Hauptmitglied „Hauptmitglied tritt aus …“
+   wählen, den Angehörigen wählen, letzten Tag 31.12. dieses Jahres, „Ausführen“.
+   **Erwartet:** rote Meldung „… ist ab dem 01.06.… als Hauptmitglied vorgemerkt …“; nichts geändert.
+5. Bei einer Familie mit mindestens zwei Angehörigen „Hauptmitglied wechseln …“ zum 01.03. des nächsten Jahres auf den
+   ersten ausführen, danach zum 01.01. desselben Jahres den zweiten wählen.
+   **Erwartet:** rote Meldung „… ist ab dem 01.03.… als Hauptmitglied vorgemerkt …“; nichts geändert. Nach „Hauptmitglied
+   wechseln …“ zum 01.03. auf den zweiten geht der Wechsel zum 01.01.

@@ -18,7 +18,8 @@
 // a reversal has art `stornoSoll`, the same marker plus `storniertId` (the booking it cancels) and the
 // date of the original, so the balance of any day stays right.
 import { mitgliedschaftAktivAm, satzAm, zaehlendeZuordnungen } from '../ansichten/beitragsarten';
-import { inCent } from '../modell/beitraege';
+import { FELD_ZUSAMMENGEFUEHRT } from '../ansichten/dubletten';
+import { beendetAm, inCent } from '../modell/beitraege';
 import { aendern, BestandFehler, objektAnlegen, type Wer } from '../modell/bestand';
 import { istTag, wertAm } from '../modell/eintraege';
 import type { Kennungen } from '../modell/familie';
@@ -245,6 +246,40 @@ function gebuchtSchluessel(b: Bestand): Set<string> {
   return s;
 }
 
+/** A person and everybody merged into them (`zusammengefuehrtMit`), directly or over several merges. */
+function mitZusammengefuehrten(b: Bestand): (personId: string | undefined) => string[] {
+  const eingegangen = new Map<string, string[]>();
+  for (const o of b.objekte.values()) {
+    if (o.art !== 'person') continue;
+    const ziel = text(o, FELD_ZUSAMMENGEFUEHRT, '9999-12-31');
+    if (ziel !== '') eingegangen.set(ziel, [...(eingegangen.get(ziel) ?? []), o.id]);
+  }
+  return (personId) => {
+    const alle = new Set([personId ?? '']);
+    // a set grows while it is walked, and takes each id once: a circle of merges ends too
+    for (const p of alle) for (const q of eingegangen.get(p) ?? []) alle.add(q);
+    return [...alle];
+  };
+}
+
+/**
+ * Where an assignment may have been charged before: its own membership, person and fee type, and those of
+ * the assignments it was copied from (`bezug.uebernommenVon`: split off, re-hung, persons merged), each
+ * also under the persons merged into theirs. The first one is the assignment's own.
+ */
+function stellen(b: Bestand, z: Objekt, personen: (personId: string | undefined) => string[]) {
+  const r: { mid: string; personId: string; art: string }[] = [];
+  const gesehen = new Set<Objekt>();
+  for (let o: Objekt | undefined = z; o && !gesehen.has(o);) {
+    gesehen.add(o);
+    const mid = o.bezug.mitgliedschaftId ?? '';
+    const art = o.bezug.beitragsartId ?? o.id;
+    for (const personId of personen(o.bezug.personId)) r.push({ mid, personId, art });
+    o = b.objekte.get(o.bezug.uebernommenVon ?? '');
+  }
+  return r;
+}
+
 function mitgliedName(b: Bestand, mid: string, tag: Tag): { nummer: string; name: string } {
   const m = b.objekte.get(mid);
   const nummer = text(m, 'mitgliedsnummer', tag);
@@ -267,6 +302,7 @@ export function laufVorschau(b: Bestand, e: LaufEinstellung): LaufVorschau {
     throw new BestandFehler('Das Jahr ist ungültig');
   if (!istTag(e.stichtag)) throw new BestandFehler(`Stichtag: kein gültiger Tag (${e.stichtag})`);
   const gebucht = gebuchtSchluessel(b);
+  const personen = mitZusammengefuehrten(b);
   // R7A-1: cover keys of the positions already in this preview; a second assignment of the same fee type
   // (import, two devices offline, or one made before the check covered later starts) books nothing
   const inDieserVorschau = new Set<string>();
@@ -275,7 +311,7 @@ export function laufVorschau(b: Bestand, e: LaufEinstellung): LaufVorschau {
   const gemeldet = new Set<string>();
   const erwartet = new Map<
     string,
-    { mid: string; code: string; monate: { monat: number; schluessel: string }[] }
+    { mid: string; code: string; monate: { monat: number; schluessel: string[] }[] }
   >();
   const nachMitgliedschaft = new Map<string, LaufPosition[]>();
   // GLD-6 (owner decision 13): every instalment is judged on its own due day (the first of its month):
@@ -300,17 +336,22 @@ export function laufVorschau(b: Bestand, e: LaufEinstellung): LaufVorschau {
       const kennung = text(z, 'zahlweise', faellig).trim().toLowerCase();
       const zw = ZAHLWEISEN[kennung];
       const code = String(art?.bezug.code ?? '');
+      // the cover keys of a month: the assignment's own, then those it may have been charged under before
+      const wo = stellen(b, z, personen);
+      const schluesselVon = (m: number) =>
+        wo.map((s) => deckungsSchluessel(s.mid, s.personId, s.art, e.jahr, m));
+      // an ended fee type is not charged, whatever the assignment says
+      if (art && satz !== null && beendetAm(art, faellig)) {
+        if (inCent(satz) > 0 && (!zw || zw.monate.includes(monat)))
+          meldung(
+            `Beitragsart ${code} ist am Fälligkeitstag beendet: nicht berechnet, bitte Zuordnung prüfen`,
+          );
+        continue;
+      }
       // the assignment counts this month: some instalment must cover it (checked after the loop)
       if (zw && satz !== null && inCent(satz) > 0) {
-        const k = deckungsSchluessel(
-          mid,
-          z.bezug.personId,
-          z.bezug.beitragsartId ?? z.id,
-          e.jahr,
-          monat,
-        );
         const liste = erwartet.get(z.id) ?? { mid, code, monate: [] };
-        liste.monate.push({ monat, schluessel: k });
+        liste.monate.push({ monat, schluessel: schluesselVon(monat) });
         erwartet.set(z.id, liste);
       }
       // only the months the payment mode has an instalment in (a missing mode is reported once)
@@ -339,9 +380,8 @@ export function laufVorschau(b: Bestand, e: LaufEinstellung): LaufVorschau {
           : zw.kuerzel === 'M'
             ? `${e.jahr}-M${String(monat).padStart(2, '0')}`
             : `${e.jahr}-${zw.kuerzel}${i + 1}`;
-      const schluessel = abgedeckt(zw.kuerzel, monat).map((m) =>
-        deckungsSchluessel(mid, z.bezug.personId, z.bezug.beitragsartId ?? z.id, e.jahr, m),
-      );
+      const monate = abgedeckt(zw.kuerzel, monat).map(schluesselVon);
+      const schluessel = monate.map((k) => k[0] as string);
       if (schluessel.some((k) => inDieserVorschau.has(k))) {
         if (!doppeltGemeldet.has(z.id))
           meldung(
@@ -351,15 +391,20 @@ export function laufVorschau(b: Bestand, e: LaufEinstellung): LaufVorschau {
         continue;
       }
       for (const k of schluessel) inDieserVorschau.add(k);
-      const gedeckt = schluessel.map((k) => gebucht.has(k));
+      const gedeckt = monate.map((k) => k.some((x) => gebucht.has(x)));
+      // months an earlier position of this preview charges where the fee was before
+      const vorher = monate.map((k) => k.slice(1).some((x) => inDieserVorschau.has(x)));
+      const belegt = gedeckt.map((g, n) => g || vorher[n]);
       // part of the instalment's months is booked already (the mode changed to a longer one during the
       // year, GLD-16): neither booked again nor silently „schon gebucht“; the club books the rest by hand
-      if (gedeckt.some(Boolean) && !gedeckt.every(Boolean)) {
+      if (belegt.some(Boolean) && !belegt.every(Boolean)) {
         meldung(
-          `${zw.kuerzel === 'J' ? 'Jahresbeitrag' : periodeText(zw.kuerzel, monat)} ${e.jahr}: teilweise schon gebucht (${gedeckt.filter(Boolean).length} von ${gedeckt.length} Monaten), bitte von Hand buchen`,
+          `${zw.kuerzel === 'J' ? 'Jahresbeitrag' : periodeText(zw.kuerzel, monat)} ${e.jahr}: teilweise schon gebucht (${belegt.filter(Boolean).length} von ${belegt.length} Monaten), bitte von Hand buchen`,
         );
         continue;
       }
+      // all of them charged there by this preview: nothing to add
+      if (belegt.every(Boolean) && !gedeckt.every(Boolean)) continue;
       const pos: LaufPosition = {
         zuordnungId: z.id,
         mitgliedschaftId: mid,
@@ -382,7 +427,7 @@ export function laufVorschau(b: Bestand, e: LaufEinstellung): LaufVorschau {
   // or the instalment's due day lay before the start) is reported, never charged pro rata
   for (const [zid, x] of [...erwartet].sort(([a], [c]) => a.localeCompare(c))) {
     const ohne = x.monate.filter(
-      (m) => !gebucht.has(m.schluessel) && !inDieserVorschau.has(m.schluessel),
+      (m) => !m.schluessel.some((k) => gebucht.has(k) || inDieserVorschau.has(k)),
     );
     if (ohne.length === 0 || doppeltGemeldet.has(zid)) continue;
     if (nichtZuordenbar.some((n) => n.zuordnungId === zid)) continue;

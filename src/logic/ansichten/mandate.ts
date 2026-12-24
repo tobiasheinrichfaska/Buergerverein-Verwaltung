@@ -3,6 +3,7 @@
 // `src/logic/lastschrift/einzug.ts` (the last real direct debit, GLD-14, else the mandate day; the caller
 // may pass the days of the last collections it knows). Ended mandates and mandates marked by a returned
 // debit (owner decisions 8 and 9) have a state of their own.
+import { eintrittAm } from '../modell/mitglied';
 import { monatePlus } from 'sepa-lastschrift';
 import { ibanMaskieren } from '../datenschutz/auskunft';
 import { wertAm } from '../modell/eintraege';
@@ -174,7 +175,7 @@ export function mandateWarnungen(
   const mandatNichtGenutzt: MandatWarnung[] = [];
   for (const m of alle) {
     if (m.art !== 'mitgliedschaft') continue;
-    const eintritt = text(m, 'eintritt', tag);
+    const eintritt = eintrittAm(m, tag);
     const austritt = text(m, 'austritt', tag);
     if (
       text(m, 'geloescht', tag) !== '' ||
