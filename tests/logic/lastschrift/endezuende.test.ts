@@ -224,7 +224,7 @@ describe('a payment with an id settles only its own item', () => {
     expect(gehalten(b)).toBeGreaterThan(0);
   });
 
-  it('an older note without ids (before 2026-11-28) is still settled by the rule', () => {
+  it('a damaged note without ids and cut-off day is held back and settled by the rule', () => {
     const alt = (s: string) =>
       JSON.stringify(
         (JSON.parse(s) as Record<string, unknown>[]).map((p) => {

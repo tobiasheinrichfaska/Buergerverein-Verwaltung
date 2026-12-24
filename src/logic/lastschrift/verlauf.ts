@@ -11,7 +11,7 @@
 // - a payment without a known id is matched by a rule that rather holds back than collects twice: only
 //   payments dated from the execution day on (an earlier one cannot be this collection) settle notes, each
 //   cent once, the oldest note first, and a payment first covers the claims that arose after the run's
-//   cut-off day (`stichtag` of the note; older notes have none, then the execution day) and are in no
+//   cut-off day (`stichtag` of the note; the execution day if it has no usable one) and are in no
 //   later note: a fee the member paid while the collection's money was on its way is not that money
 //   (R3-3), and a later note takes its claims out of that pool on its own cut-off day (R3-2);
 // - a reversed payment (returned debit, wrong booking) settles nothing: the amount is held again until
@@ -36,7 +36,7 @@ export interface EinzugPosten {
   readonly mandatId: string;
   readonly betragCent: number;
   readonly sequenz: Sequenztyp;
-  /** End-to-end id of the item in the pain.008 file; notes made before 2026-11-28 have none. */
+  /** End-to-end id of the item in the pain.008 file. A damaged note without it is still read and held back. */
   readonly endeZuEndeId?: string;
 }
 
@@ -56,7 +56,7 @@ export interface EinzugEintrag {
   readonly freigaben: ReadonlyMap<string, Freigabe>;
   /** Membership id → day of the returned debit booked for its item. */
   readonly ruecklastschriften: ReadonlyMap<string, Tag>;
-  /** Cut-off day of the run (its balances); notes made before 2026-11-28 have none. */
+  /** Cut-off day of the run (its balances); left out when the note has no usable one. */
   readonly stichtag?: Tag;
 }
 
@@ -464,7 +464,7 @@ export function einzugFreigeben(
  * Mandate id → day of its last real direct debit (GLD-14, owner decision 11; 29): a noted item counts unless it
  * was released without a payment for it that stands (not reversed). A returned item still counts: the debit
  * was presented, so the mandate was used (owner decision 29). For an item with an
- * end-to-end id only a payment with that id counts; for an older item without one, any payment of the
+ * end-to-end id only a payment with that id counts; for an item without one, any payment of the
  * membership from the execution day on.
  */
 export function bisherEingezogen(b: Bestand): Map<string, Tag> {
