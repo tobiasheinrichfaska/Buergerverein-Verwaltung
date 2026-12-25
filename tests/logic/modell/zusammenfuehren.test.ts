@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { FELD_ZUSAMMENGEFUEHRT, dublettenFinden } from '../../../src/logic/ansichten/dubletten';
+import { dublettenFinden } from '../../../src/logic/ansichten/dubletten';
 import { mitgliederliste } from '../../../src/logic/ansichten/mitgliederliste';
 import { aendern, BestandFehler, objektAnlegen, type Wer } from '../../../src/logic/modell/bestand';
 import { wertAm } from '../../../src/logic/modell/eintraege';
-import { personenZusammenfuehren } from '../../../src/logic/modell/zusammenfuehren';
+import {
+  FELD_ZUSAMMENGEFUEHRT,
+  personenZusammenfuehren,
+} from '../../../src/logic/modell/zusammenfuehren';
 import type { Bestand, Objektart, Wert } from '../../../src/logic/modell/typen';
 import { beispielAbbildung } from '../speicher/beispielstand';
 

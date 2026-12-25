@@ -15,7 +15,7 @@ import {
   austauschLesen,
   austauschText,
 } from '../../../src/logic/abgleich/austausch';
-import { sha256Bytes, sha256Hex } from '../../../src/logic/abgleich/sha256';
+import { sha256Bytes, sha256Hex } from '../../../src/logic/sha256';
 import { seiteVon } from '../../../src/logic/abgleich/seiten';
 import {
   VorgangFehler,

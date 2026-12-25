@@ -2,11 +2,7 @@
 // the reasons. Pure logic over the stock; nothing is changed here.
 import { wertAm } from '../modell/eintraege';
 import type { Bestand, Objekt, Tag, Wert } from '../modell/typen';
-
-/** Field on a person that marks it as merged into another one (value = the kept person's id). */
-export const FELD_ZUSAMMENGEFUEHRT = 'zusammengefuehrtMit';
-/** Field on a person: every entry's value is the id of a person that was judged „not a duplicate“. */
-export const FELD_KEINE_DUBLETTE = 'keineDublette';
+import { FELD_KEINE_DUBLETTE, FELD_ZUSAMMENGEFUEHRT } from '../modell/zusammenfuehren';
 
 export type Grund =
   | 'geburtsdatum-abweichend'

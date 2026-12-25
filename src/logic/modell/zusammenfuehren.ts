@@ -4,13 +4,17 @@
 // kept person from the day of the merge, and the dropped person is marked with
 // the field `zusammengefuehrtMit` (value = the kept id, from the day of the merge). Differing person
 // values are not taken over but reported. Every step runs through `aendern` (the field before/after).
-import { FELD_ZUSAMMENGEFUEHRT, FELD_KEINE_DUBLETTE } from '../ansichten/dubletten';
 import { endenAm, tagDavor } from './bearbeiten';
 import { aendern, BestandFehler, objektAnlegen, type Wer } from './bestand';
 import { EintragFehler, wertAm } from './eintraege';
 import { inKraftAm, zuordnungZaehltAb } from './beitraege';
 import { zuordnungenMitnehmen, type Kennungen } from './familie';
 import type { Bestand, Eintrag, Objekt, Objektart, Wert } from './typen';
+
+/** Field on a person that marks it as merged into another one (value = the kept person's id). */
+export const FELD_ZUSAMMENGEFUEHRT = 'zusammengefuehrtMit';
+/** Field on a person: every entry's value is the id of a person that was judged „not a duplicate“. */
+export const FELD_KEINE_DUBLETTE = 'keineDublette';
 
 /** A person value that differs between the two persons (the kept one stays as it is). */
 export interface Konflikt {

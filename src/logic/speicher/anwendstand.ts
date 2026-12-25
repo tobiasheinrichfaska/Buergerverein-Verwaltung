@@ -16,7 +16,7 @@ import {
   type GeraetNummern,
   type Zurueckgestellt,
 } from '../abgleich/anwenden';
-import { sha256Hex } from '../abgleich/sha256';
+import { sha256Hex } from '../sha256';
 import {
   AUSGANG_ARTEN,
   VorgangFehler,

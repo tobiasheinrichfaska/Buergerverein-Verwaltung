@@ -10,7 +10,7 @@
 //  - `<n>`: the n-th row of the same hash inside one statement (two identical transfers on one day are two
 //    rows); the order of the rows does not matter, identical rows are interchangeable.
 // The hash is SHA-256 cut to 128 bits: the key holds no IBAN, no name and no purpose in plain text.
-import { sha256Hex } from '../abgleich/sha256';
+import { sha256Hex } from '../sha256';
 import type { Bestand, Objekt, Tag } from '../modell/typen';
 
 /** What the key reads of a row; the camt extras are optional (CSV rows have none). */

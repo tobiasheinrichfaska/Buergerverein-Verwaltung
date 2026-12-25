@@ -7,7 +7,7 @@ import { istTag, wertAm } from '../modell/eintraege';
 import { beendetAm, inCent } from '../modell/beitraege';
 import type { Bestand, Objekt, Tag } from '../modell/typen';
 import { mitgliedschaftAktivAm, satzAm, zaehlendeZuordnungen } from './beitragsarten';
-import { FELD_ZUSAMMENGEFUEHRT } from './dubletten';
+import { FELD_ZUSAMMENGEFUEHRT } from '../modell/zusammenfuehren';
 import { nimmtTeil } from './mitgliedDetail';
 import { geburtstagImJahr } from './geburtstage';
 

@@ -12,9 +12,8 @@
 // The club's id is the field `vereinskennung` of the object `verein`, written once by the genesis.
 import { kennungNormal } from '../benutzer/regeln';
 import type { Bestand, Feld, Wert } from '../modell/typen';
+import { KENNUNG_FELD, VEREIN_OBJEKT } from '../modell/verein';
 
-export const VEREIN_OBJEKT = 'verein';
-export const KENNUNG_FELD = 'vereinskennung';
 export const STATUS_AKTIV = 'aktiv';
 export const STATUS_GESPERRT = 'gesperrt';
 

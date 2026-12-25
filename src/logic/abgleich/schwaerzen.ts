@@ -21,7 +21,7 @@ import type { Ausgang, Vorgang } from './vorgang';
 import { darfSeiteSchreiben } from '../rechte/rechte';
 import { benutzerGesperrt, geraetBenutzer, geraetStatus } from '../rechte/vertrauen';
 import type { Tag } from '../modell/typen';
-import { sha256Hex } from './sha256';
+import { sha256Hex } from '../sha256';
 import {
   VorgangFehler,
   feldSchwaerzen,

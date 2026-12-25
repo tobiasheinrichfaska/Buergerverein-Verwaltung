@@ -8,7 +8,8 @@
 // of an imported number is recognised. Pure.
 import type { Bestand, Objekt } from '../modell/typen';
 import { rechteObjektId } from '../rechte/rechte';
-import { VEREIN_OBJEKT, benutzerObjektId, geraetObjektId } from '../rechte/vertrauen';
+import { VEREIN_OBJEKT } from '../modell/verein';
+import { benutzerObjektId, geraetObjektId } from '../rechte/vertrauen';
 import { eindeutigAusBestand } from '../speicher/anwendstand';
 import { genesisTeile, type GenesisEingabe } from './genesis';
 import { VORGANG_GRENZEN, VorgangFehler, type TeilInhalt, type VerlaufZeile } from './vorgang';

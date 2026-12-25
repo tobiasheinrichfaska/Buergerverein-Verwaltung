@@ -1,6 +1,7 @@
 import { Schreibschutz } from '../Schreibschutz';
 import { useMemo, useState } from 'react';
-import { dublettenFinden, FELD_KEINE_DUBLETTE, type Fund } from '../../logic/ansichten/dubletten';
+import { dublettenFinden, type Fund } from '../../logic/ansichten/dubletten';
+import { FELD_KEINE_DUBLETTE } from '../../logic/modell/zusammenfuehren';
 import { aendern } from '../../logic/modell/bestand';
 import { wertAm } from '../../logic/modell/eintraege';
 import { personenZusammenfuehren } from '../../logic/modell/zusammenfuehren';

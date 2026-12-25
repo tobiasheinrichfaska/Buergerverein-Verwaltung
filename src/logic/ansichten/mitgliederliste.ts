@@ -1,7 +1,7 @@
 // The member list (page „Mitglieder“): one row per person taking part in a membership, as it stands
 // on a day. Pure logic over the stock.
 import { standAm } from '../modell/bestand';
-import { FELD_ZUSAMMENGEFUEHRT } from './dubletten';
+import { FELD_ZUSAMMENGEFUEHRT } from '../modell/zusammenfuehren';
 import { hauptanschriftenAm } from './hauptanschrift';
 import { nimmtTeil } from './mitgliedDetail';
 import type { Bestand, Tag, Wert } from '../modell/typen';

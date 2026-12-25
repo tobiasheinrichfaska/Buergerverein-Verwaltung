@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   dublettenFinden,
-  FELD_KEINE_DUBLETTE,
   levenshtein,
   normalisieren,
 } from '../../../src/logic/ansichten/dubletten';
+import { FELD_KEINE_DUBLETTE } from '../../../src/logic/modell/zusammenfuehren';
 import { aendern, objektAnlegen, type Wer } from '../../../src/logic/modell/bestand';
 import type { Bestand, Objektart, Wert } from '../../../src/logic/modell/typen';
 

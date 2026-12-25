@@ -40,10 +40,9 @@ import {
   tagOhneVerwalter,
 } from '../rechte/rechte';
 import { GERAET_KENNUNG, LETZTER_VERWALTER, letzterVerwalter } from '../rechte/geraeteVerwalten';
+import { KENNUNG_FELD, VEREIN_OBJEKT } from '../modell/verein';
 import {
-  KENNUNG_FELD,
   STATUS_GESPERRT,
-  VEREIN_OBJEKT,
   benutzerObjektId,
   geraeteAktiv,
   geraetObjektId,
@@ -53,7 +52,7 @@ import {
   vereinskennung,
   vorgangZulaessig,
 } from '../rechte/vertrauen';
-import { sha256Hex } from './sha256';
+import { sha256Hex } from '../sha256';
 import { seiteVon } from './seiten';
 import {
   FELD_GESCHWAERZT,

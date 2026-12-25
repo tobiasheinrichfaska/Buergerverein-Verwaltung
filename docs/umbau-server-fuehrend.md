@@ -146,4 +146,7 @@ Ab P12(d) (alte Tabellen fallen) geht es nur noch über den Tag zurück; deshalb
 | Paket | Stand |
 |---|---|
 | Rückfallpunkt | Tag `vor-server-umbau` gesetzt |
-| P0b, TA, TB | in Arbeit (Welle 0) |
+| P0b | Skript in `test`; die Messwerte des Hosters fehlen noch |
+| TB | in `test` |
+| TA | fertig: `modell` importiert keinen Nachbarordner mehr, `beitraege` nichts mehr aus `abgleich`; Wächter: `tests/build/importzyklen.test.ts` |
+| P0d | offen |
