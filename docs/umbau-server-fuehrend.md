@@ -149,4 +149,4 @@ Ab P12(d) (alte Tabellen fallen) geht es nur noch über den Tag zurück; deshalb
 | P0b | Skript in `test`; die Messwerte des Hosters fehlen noch |
 | TB | in `test` |
 | TA | fertig: `modell` importiert keinen Nachbarordner mehr, `beitraege` nichts mehr aus `abgleich`; Wächter: `tests/build/importzyklen.test.ts` |
-| P0d | offen |
+| P0d | fertig: `docs/leseinventar.md` (Seite → Objektarten, Quellen der Vorschläge, Kandidaten für P12); der Import braucht keine Vorschläge (E4) |
