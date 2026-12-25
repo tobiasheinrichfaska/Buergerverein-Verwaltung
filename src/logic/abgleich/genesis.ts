@@ -9,13 +9,8 @@ import type { Eintrag, Wert } from '../modell/typen';
 import { alleRechte, rechteAlsText, rechteObjektId } from '../rechte/rechte';
 import type { GeraeteDaten } from '../rechte/geraeteVerwalten';
 import { kennungNormal } from '../benutzer/regeln';
-import {
-  KENNUNG_FELD,
-  STATUS_AKTIV,
-  VEREIN_OBJEKT,
-  benutzerObjektId,
-  geraetObjektId,
-} from '../rechte/vertrauen';
+import { KENNUNG_FELD, VEREIN_OBJEKT } from '../modell/verein';
+import { STATUS_AKTIV, benutzerObjektId, geraetObjektId } from '../rechte/vertrauen';
 import type { TeilInhalt } from './vorgang';
 
 export interface GenesisEingabe {

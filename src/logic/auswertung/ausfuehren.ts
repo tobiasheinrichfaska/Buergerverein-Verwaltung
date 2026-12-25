@@ -10,7 +10,7 @@ import { mitgliederliste, type Mitgliedszeile } from '../ansichten/mitgliederlis
 import { beendetAm, inCent, inKraftAm, SATZ_FELD } from '../modell/beitraege';
 import { istTag, wertAm } from '../modell/eintraege';
 import type { Bestand, Objekt, Tag } from '../modell/typen';
-import { FELD_ZUSAMMENGEFUEHRT } from '../ansichten/dubletten';
+import { FELD_ZUSAMMENGEFUEHRT } from '../modell/zusammenfuehren';
 import {
   AuswertungFehler,
   definitionPruefen,

@@ -18,7 +18,7 @@
 // a reversal has art `stornoSoll`, the same marker plus `storniertId` (the booking it cancels) and the
 // date of the original, so the balance of any day stays right.
 import { mitgliedschaftAktivAm, satzAm, zaehlendeZuordnungen } from '../ansichten/beitragsarten';
-import { FELD_ZUSAMMENGEFUEHRT } from '../ansichten/dubletten';
+import { FELD_ZUSAMMENGEFUEHRT } from '../modell/zusammenfuehren';
 import { beendetAm, inCent } from '../modell/beitraege';
 import { aendern, BestandFehler, objektAnlegen, type Wer } from '../modell/bestand';
 import { istTag, wertAm } from '../modell/eintraege';

@@ -7,6 +7,7 @@ import { beitragszuordnungBeenden, inKraftAm } from './beitraege';
 import { naechsteMitgliedsnummer } from './mitglied';
 import { aendern, BestandFehler, objektAnlegen, type Wer } from './bestand';
 import { eintragAm, wertAm } from './eintraege';
+import { namePerson } from './person';
 import {
   ZAHLERWECHSEL_VERMERKE,
   type Bestaetigung,
@@ -18,18 +19,6 @@ import type { Bestand, Eintrag, Feld, Objekt, Tag, Wert } from './typen';
 export type Kennungen = () => string;
 
 const wertText = (w: Wert | undefined) => (w === null || w === undefined ? '' : String(w));
-
-/** A person's name for a hint: first and last name on the day, the id if the person has no name. */
-export function namePerson(b: Bestand, personId: string, tag: Tag): string {
-  const p = b.objekte.get(personId);
-  const namen = [
-    wertText(wertAm(p?.felder.vorname, tag)),
-    wertText(wertAm(p?.felder.nachname, tag)),
-  ]
-    .map((x) => x.trim())
-    .filter((x) => x !== '');
-  return namen.length > 0 ? namen.join(' ') : personId;
-}
 
 function eintrag(wert: Wert, ab: Tag | undefined, wer: Wer): Eintrag {
   return {

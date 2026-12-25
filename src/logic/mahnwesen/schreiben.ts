@@ -1,7 +1,7 @@
 // The dunning letter: German text from a template with strictly checked placeholders. One file per member
 // or one collective file. Payment details come from the club's data (`verein`), the greeting from the person.
 import { einziehbarAm } from '../lastschrift/einzug';
-import { vereinObjekt } from '../ansichten/vereinsdaten';
+import { vereinObjekt } from '../modell/verein';
 import { wertAm } from '../modell/eintraege';
 import type { Bestand, Objekt, Tag } from '../modell/typen';
 import { datumDe, euro, mahnungen, offenePosten, personName, type Mahnung } from './kandidaten';

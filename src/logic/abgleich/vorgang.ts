@@ -11,7 +11,7 @@ import type { Aenderung, Feld, Objektart, Quelle } from '../modell/typen';
 import { base64url, fromBase64url } from '../echtheit/base64url';
 import { SIGNATUR_ALGO, oeffentlichImportieren } from '../echtheit/geraetecode';
 import { feldLesen } from './austausch';
-import { sha256Bytes, sha256Hex } from './sha256';
+import { sha256Bytes, sha256Hex } from '../sha256';
 
 export const VORGANG_FORMAT = 'bv-vorgang:1';
 export const BLOCK_FORMAT = 'bv-vorgang-block:1';

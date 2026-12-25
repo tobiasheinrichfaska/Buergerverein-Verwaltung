@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   VEREINSFELDER,
-  vereinObjekt,
   vereinSicherstellen,
   vereinsfelderZeigen,
 } from '../../../src/logic/ansichten/vereinsdaten';
+import { vereinObjekt } from '../../../src/logic/modell/verein';
 import { aendern } from '../../../src/logic/modell/bestand';
 import { neuerWertAb } from '../../../src/logic/modell/bearbeiten';
 import { wertAm } from '../../../src/logic/modell/eintraege';

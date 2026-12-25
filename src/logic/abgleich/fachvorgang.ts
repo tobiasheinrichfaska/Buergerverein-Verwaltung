@@ -50,7 +50,11 @@ import {
   type Austritt,
   type NeuesMitglied,
 } from '../modell/mitglied';
-import { personenZusammenfuehren } from '../modell/zusammenfuehren';
+import {
+  FELD_KEINE_DUBLETTE,
+  FELD_ZUSAMMENGEFUEHRT,
+  personenZusammenfuehren,
+} from '../modell/zusammenfuehren';
 import type { Bestand, Feld, Tag } from '../modell/typen';
 import {
   einzugFreigeben,
@@ -59,13 +63,12 @@ import {
   type EinzugAngaben,
 } from '../lastschrift/verlauf';
 import type { EinzugErgebnis } from '../lastschrift/einzug';
-import { FELD_KEINE_DUBLETTE, FELD_ZUSAMMENGEFUEHRT } from '../ansichten/dubletten';
 import { mahnlaufBuchen, mahnlaufRueckgaengig } from '../mahnwesen/lauf';
 import { mahnungen, type Mahnkandidat } from '../mahnwesen/kandidaten';
 import { EINDEUTIG, voraussetzungPruef } from './anwenden';
 import { AUFNAHME_PRAEFIX, EINZUG_POSTEN_PRAEFIX, HAUPT_PRAEFIX } from './gruende';
 import { vorgangAufzeichnen, type Aufzeichnung } from './aufzeichnen';
-import { sha256Hex } from './sha256';
+import { sha256Hex } from '../sha256';
 import { SCHWAERZEN_SEITE, bestandSchwaerzen, schwaerzungsTeile, zieleAus } from './schwaerzen';
 import {
   VorgangFehler,

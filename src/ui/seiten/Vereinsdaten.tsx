@@ -1,10 +1,7 @@
 import { wertAm } from '../../logic/modell/eintraege';
 import { aendern, darf } from '../../logic/modell/bestand';
-import {
-  vereinObjekt,
-  vereinSicherstellen,
-  vereinsfelderZeigen,
-} from '../../logic/ansichten/vereinsdaten';
+import { vereinObjekt } from '../../logic/modell/verein';
+import { vereinSicherstellen, vereinsfelderZeigen } from '../../logic/ansichten/vereinsdaten';
 import { vereinFeldHinweis } from '../../logic/pruefung/verein';
 import type { Feld } from '../../logic/modell/typen';
 import { heute, jetzt } from '../../logic/zeit';

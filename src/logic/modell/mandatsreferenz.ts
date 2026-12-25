@@ -3,8 +3,8 @@
 // `mandatsreferenzPruefen` (pruefung/pruefungen.ts) hold for every result: at most 35 characters
 // of letters, digits and + ? / - : ( ) . , ' — nothing else.
 import { wertAm } from './eintraege';
-import { vereinObjekt } from '../ansichten/vereinsdaten';
 import type { Bestand } from './typen';
+import { vereinObjekt } from './verein';
 
 const HOECHSTLAENGE = 35;
 const STANDARD_KENNUNG = 'BV';

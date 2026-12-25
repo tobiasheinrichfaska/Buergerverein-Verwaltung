@@ -24,7 +24,7 @@ import { TAUSCH_ALGO, istPunkt, oeffentlichImportieren } from '../echtheit/gerae
 import { objektAnlegen } from '../modell/bestand';
 import type { Bestand, Objekt } from '../modell/typen';
 import type { TeilInhalt } from './vorgang';
-import { sha256Hex } from './sha256';
+import { sha256Hex } from '../sha256';
 import { benutzerStatus, geraetBenutzer, geraetStatus } from '../rechte/vertrauen';
 
 export const EPOCHE_PRAEFIX = 'schluessel:';

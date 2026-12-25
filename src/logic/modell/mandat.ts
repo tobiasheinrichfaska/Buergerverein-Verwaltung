@@ -1,7 +1,7 @@
 // Creating a SEPA mandate in the app (until now mandates only came from the SPG import). The reference is
 // checked with `mandatsreferenzPruefen` and must not be taken yet on this stock (ignoring case); in the
 // merge model the reference is also registered as the uniqueness key `mandatsreferenz:` of the transaction.
-import { mandatsreferenzPruefen } from '../pruefung/pruefungen';
+import { mandatsreferenzPruefen } from 'sepa-lastschrift';
 import { aendern, BestandFehler, objektAnlegen, type Wer } from './bestand';
 import { istTag } from './eintraege';
 import type { Kennungen } from './familie';

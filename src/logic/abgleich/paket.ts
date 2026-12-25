@@ -18,7 +18,7 @@
 import { fromBase64url } from '../echtheit/base64url';
 import { SIGNATUR_ALGO, oeffentlichImportieren } from '../echtheit/geraetecode';
 import { SERVER_GRENZEN } from '../server/protokoll';
-import { sha256Bytes } from './sha256';
+import { sha256Bytes } from '../sha256';
 import type { Packer } from './vollstand';
 import {
   VorgangFehler,

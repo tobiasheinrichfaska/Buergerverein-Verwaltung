@@ -2,12 +2,13 @@
 // individual membership (number = next free one), and the leaving of a whole membership with its
 // participations. Everything runs through `aendern`, so every step is in the log with the field before
 // and after; nothing is ever removed — a withdrawn leaving is a correcting entry.
-import { KENNUNG_FELD, VEREIN_OBJEKT } from '../rechte/vertrauen';
 import { endenAm, eintragErsetzen, neuerWertAb } from './bearbeiten';
 import { aendern, BestandFehler, objektAnlegen, type Wer } from './bestand';
 import { eintragAm, gleich, istTag, wertAm } from './eintraege';
-import { namePerson, type Kennungen } from './familie';
+import type { Kennungen } from './familie';
+import { namePerson } from './person';
 import { tagPlus } from './tage';
+import { KENNUNG_FELD, VEREIN_OBJEKT } from './verein';
 import type { Aenderung, Bestand, Eintrag, Feld, Objekt, Tag, Wert } from './typen';
 
 export const KONTAKTARTEN = [

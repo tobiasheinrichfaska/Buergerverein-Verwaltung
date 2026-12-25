@@ -3,7 +3,7 @@
 // entered by hand. Every field is a list of entries with validity like all others.
 import { ARTEN_FELD } from '../dokumente/dokumente';
 import { objektAnlegen } from '../modell/bestand';
-import { KENNUNG_FELD } from '../rechte/vertrauen';
+import { KENNUNG_FELD, vereinObjekt } from '../modell/verein';
 import type { Bestand, Objekt } from '../modell/typen';
 
 export const VEREIN_ID = 'verein';
@@ -32,10 +32,6 @@ export const VEREINSFELDER: readonly Vereinsfeld[] = [
 
 export const vereinsfeldBezeichnung = (feld: string): string =>
   VEREINSFELDER.find((f) => f.feld === feld)?.bezeichnung ?? feld;
-
-/** The club's object, if the stock has one. */
-export const vereinObjekt = (b: Bestand): Objekt | undefined =>
-  [...b.objekte.values()].find((o) => o.art === 'verein');
 
 /** The stock with a `verein` object (made without fields when missing); the id of the object. */
 export function vereinSicherstellen(b: Bestand): { bestand: Bestand; id: string } {
